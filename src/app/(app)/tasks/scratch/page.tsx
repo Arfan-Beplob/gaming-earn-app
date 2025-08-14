@@ -147,9 +147,11 @@ export default function ScratchCardPage() {
     }
 
     const handleScratchComplete = (scratchedPercent: number) => {
-        if (isCardScratched || scratchedPercent < 50 || !userId) return;
+        if (isCardScratched || scratchedPercent < 50) return;
 
         setIsCardScratched(true);
+        if (!userId) return;
+
         setIsSubmitting(true);
         const reward = currentReward;
         
