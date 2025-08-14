@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { ref, onValue } from 'firebase/database';
+import { ref, onValue, runTransaction, push } from 'firebase/database';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -29,10 +29,16 @@ const withdrawalMethods = [
     { name: 'মোবাইল রিচার্জ', icon: Smartphone, min: 10, color: 'text-sky-500', bgColor: 'bg-sky-500/10' },
 ]
 
+type WithdrawalMethod = typeof withdrawalMethods[0];
+
 export default function WalletPage() {
     const [currentBalance, setCurrentBalance] = useState(0);
-    const [selectedMethod, setSelectedMethod] = useState<typeof withdrawalMethods[0] | null>(null);
+    const [selectedMethod, setSelectedMethod] = useState<WithdrawalMethod | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [accountNumber, setAccountNumber] = useState('');
+    const [amount, setAmount] = useState('');
+    const [userId, setUserId] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const { toast } = useToast();
 
      useEffect(() => {
@@ -41,6 +47,7 @@ export default function WalletPage() {
             try {
                 const user = JSON.parse(userStr);
                 if (user.uid) {
+                    setUserId(user.uid);
                     const userRef = ref(db, 'users/' + user.uid + '/balance');
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         const balance = snapshot.val() || 0;
@@ -54,19 +61,76 @@ export default function WalletPage() {
         }
     }, []);
 
-    const handleWithdrawClick = (method: typeof withdrawalMethods[0]) => {
+    const handleWithdrawClick = (method: WithdrawalMethod) => {
         if(currentBalance < method.min) return;
         setSelectedMethod(method);
         setIsDialogOpen(true);
     };
     
-    const handleConfirmWithdrawal = () => {
-        setIsDialogOpen(false);
-        // TODO: Implement actual withdrawal logic with Firebase
-        toast({
-            title: "অনুরোধ সফল",
-            description: `আপনার ${selectedMethod?.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
-        });
+    const handleConfirmWithdrawal = async () => {
+        if (!selectedMethod || !userId || isSubmitting) return;
+
+        const withdrawalAmount = parseFloat(amount);
+        if (isNaN(withdrawalAmount) || withdrawalAmount <= 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'সঠিক পরিমাণ লিখুন।' });
+            return;
+        }
+        if (withdrawalAmount < selectedMethod.min) {
+            toast({ variant: 'destructive', title: 'ভুল', description: `সর্বনিম্ন উইথড্র পরিমাণ ৳${selectedMethod.min}` });
+            return;
+        }
+        if (withdrawalAmount > currentBalance) {
+            toast({ variant: 'destructive', title: 'ব্যালেন্স নেই', description: 'আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।' });
+            return;
+        }
+        if (accountNumber.length < 11) { // Basic validation
+             toast({ variant: 'destructive', title: 'ভুল নম্বর', description: 'সঠিক অ্যাকাউন্ট নম্বর লিখুন।' });
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        const transactionData = {
+            type: 'উত্তোলন',
+            description: `${selectedMethod.name} উইথড্র`,
+            amount: -withdrawalAmount, // Negative amount for withdrawal
+            accountNumber: accountNumber,
+            date: new Date().toISOString(),
+            status: 'অপেক্ষমান'
+        };
+
+        try {
+            const userRef = ref(db, 'users/' + userId);
+            await runTransaction(userRef, (currentData) => {
+                if (currentData) {
+                    if ((currentData.balance || 0) >= withdrawalAmount) {
+                         currentData.balance -= withdrawalAmount;
+                         return currentData;
+                    }
+                }
+                return; // Abort transaction
+            });
+
+            const transactionsRef = ref(db, `users/${userId}/transactions`);
+            await push(transactionsRef, transactionData);
+            
+            toast({
+                title: "অনুরোধ সফল",
+                description: `আপনার ${selectedMethod.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
+            });
+            setIsDialogOpen(false);
+            setAmount('');
+            setAccountNumber('');
+        } catch (error) {
+             console.error("Withdrawal failed: ", error);
+             toast({
+                variant: "destructive",
+                title: "ব্যর্থ",
+                description: "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -96,7 +160,7 @@ export default function WalletPage() {
                                         "text-center p-4 transition-all duration-300",
                                         isDisabled ? "opacity-50 bg-slate-50 cursor-not-allowed" : "cursor-pointer hover:shadow-xl hover:border-primary"
                                     )}
-                                    onClick={() => handleWithdrawClick(method)}
+                                    onClick={() => !isDisabled && handleWithdrawClick(method)}
                                 >
                                     <div className={cn("p-4 rounded-full inline-block mb-3", method.bgColor)}>
                                         <method.icon className={cn("w-8 h-8", method.color)} />
@@ -112,7 +176,7 @@ export default function WalletPage() {
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
-                    <ScrollArea className="max-h-[80vh]">
+                    <ScrollArea className="max-h-[80vh] pr-2">
                         <div className="p-1">
                             <DialogHeader>
                                 {selectedMethod && (
@@ -128,15 +192,15 @@ export default function WalletPage() {
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="py-6 space-y-4">
-                                <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" />
-                                <Input placeholder={`টাকার পরিমাণ (সর্বোচ্চ ৳${currentBalance.toLocaleString('bn-BD')})`} type="number" className="h-12 text-center" />
+                                <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
+                                <Input placeholder={`টাকার পরিমাণ (সর্বনিম্ন ৳${selectedMethod?.min})`} type="number" className="h-12 text-center" value={amount} onChange={(e) => setAmount(e.target.value)} />
                             </div>
                              <Separator />
-                            <DialogFooter className="pt-4 !flex-col !gap-2 sm:!flex-row">
-                                <DialogClose asChild>
-                                    <Button variant="outline" className="w-full">বাতিল করুন</Button>
-                                </DialogClose>
-                                <Button onClick={handleConfirmWithdrawal} className="w-full">নিশ্চিত করুন</Button>
+                            <DialogFooter className="pt-4">
+                                <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>বাতিল করুন</Button>
+                                <Button onClick={handleConfirmWithdrawal} disabled={isSubmitting}>
+                                    {isSubmitting ? 'প্রসেসিং...' : 'নিশ্চিত করুন'}
+                                </Button>
                             </DialogFooter>
                         </div>
                     </ScrollArea>
