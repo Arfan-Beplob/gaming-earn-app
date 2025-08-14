@@ -6,6 +6,7 @@ import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { UserPlus, Gamepad2 } from 'lucide-react';
+import { getDatabase, ref, set } from "firebase/database";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
+import { db } from '@/lib/firebase';
 
 const formSchema = z.object({
   name: z.string().min(3, { message: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' }),
@@ -38,13 +40,31 @@ export function RegisterForm() {
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
-    console.log(values);
-    toast({
-      title: 'নিবন্ধন সফল',
-      description: 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।',
-    });
-    router.push(`/login?email=${values.email}`);
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    try {
+        // Using email as a key, replacing dots with underscores for Firebase
+        const userId = values.email.replace(/\./g, '_');
+        await set(ref(db, 'users/' + userId), {
+            name: values.name,
+            email: values.email,
+            balance: 0,
+            daily_earnings: 0,
+            isAdmin: values.email === 'admin@gamingearn.com',
+        });
+
+        toast({
+            title: 'নিবন্ধন সফল',
+            description: 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।',
+        });
+        router.push(`/login?email=${values.email}`);
+    } catch (error) {
+        console.error("Registration failed:", error);
+        toast({
+            variant: "destructive",
+            title: 'নিবন্ধন ব্যর্থ',
+            description: 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+        });
+    }
   };
 
   return (

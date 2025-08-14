@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { ref, onValue } from 'firebase/database';
+import { db } from '@/lib/firebase';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500' },
@@ -25,10 +27,29 @@ const withdrawalMethods = [
 ]
 
 export default function WalletPage() {
-    const [currentBalance] = useState(1250);
+    const [currentBalance, setCurrentBalance] = useState(0);
     const [selectedMethod, setSelectedMethod] = useState<typeof withdrawalMethods[0] | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const { toast } = useToast();
+
+     useEffect(() => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                if (user.uid) {
+                    const userRef = ref(db, 'users/' + user.uid + '/balance');
+                    const unsubscribe = onValue(userRef, (snapshot) => {
+                        const balance = snapshot.val() || 0;
+                        setCurrentBalance(balance);
+                    });
+                    return () => unsubscribe();
+                }
+            } catch (e) {
+                console.error("Failed to fetch balance from Firebase", e);
+            }
+        }
+    }, []);
 
     const handleWithdrawClick = (method: typeof withdrawalMethods[0]) => {
         setSelectedMethod(method);
@@ -37,6 +58,7 @@ export default function WalletPage() {
     
     const handleConfirmWithdrawal = () => {
         setIsDialogOpen(false);
+        // TODO: Implement actual withdrawal logic with Firebase
         toast({
             title: "অনুরোধ সফল",
             description: `আপনার ${selectedMethod?.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
@@ -50,7 +72,7 @@ export default function WalletPage() {
             <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground">
                 <CardContent className="p-6 text-center">
                     <p className="text-lg">বর্তমান ব্যালেন্স</p>
-                    <p className="text-5xl font-bold">৳{currentBalance}</p>
+                    <p className="text-5xl font-bold">৳{currentBalance.toLocaleString('bn-BD')}</p>
                 </CardContent>
             </Card>
 
@@ -69,7 +91,7 @@ export default function WalletPage() {
                                    <p className="text-sm text-slate-500">সর্বনিম্ন: ৳{method.min}</p>
                                </div>
                            </div>
-                           <Button size="sm" onClick={() => handleWithdrawClick(method)}>
+                           <Button size="sm" onClick={() => handleWithdrawClick(method)} disabled={currentBalance < method.min}>
                                উইথড্র
                                <ArrowRight className="w-4 h-4 ml-2" />
                            </Button>
@@ -88,7 +110,7 @@ export default function WalletPage() {
                     </DialogHeader>
                     <div className="py-6 space-y-4">
                         <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" />
-                        <Input placeholder="টাকার পরিমাণ" type="number" className="h-12 text-center" />
+                        <Input placeholder={`টাকার পরিমাণ (সর্বোচ্চ ৳${currentBalance.toLocaleString('bn-BD')})`} type="number" className="h-12 text-center" />
                     </div>
                      <Separator />
                     <div className="flex justify-between items-center pt-4">

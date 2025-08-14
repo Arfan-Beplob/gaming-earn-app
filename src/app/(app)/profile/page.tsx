@@ -4,16 +4,11 @@ import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Edit, History, LogOut, Mail, Phone, ShieldCheck, User } from "lucide-react";
+import { ChevronRight, Edit, History, LogOut, ShieldCheck, User } from "lucide-react";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-
-const mockUser = {
-    name: 'মোঃ ইউজার',
-    email: 'user@gamingearn.com',
-};
 
 const menuItems = [
     { label: "আমার প্রোফাইল", icon: User, href: "/profile/edit" },
@@ -21,8 +16,13 @@ const menuItems = [
     { label: "প্রাইভেসি পলিসি", icon: ShieldCheck, href: "/privacy" },
 ];
 
+interface UserData {
+    name: string;
+    email: string;
+}
+
 export default function ProfilePage() {
-    const [user, setUser] = useState(mockUser);
+    const [user, setUser] = useState<UserData>({ name: 'লোড হচ্ছে...', email: '' });
     const router = useRouter();
     const { toast } = useToast();
 
@@ -31,12 +31,15 @@ export default function ProfilePage() {
         if (storedUserStr) {
             try {
                 const storedUser = JSON.parse(storedUserStr);
-                setUser(prev => ({ ...prev, name: storedUser.name, email: storedUser.email }));
+                setUser({ name: storedUser.name, email: storedUser.email });
             } catch (e) {
                 console.error("Failed to parse user from localStorage", e);
+                 router.push('/login');
             }
+        } else {
+             router.push('/login');
         }
-    }, [])
+    }, [router])
     
     const handleLogout = () => {
         localStorage.removeItem('user');
@@ -55,7 +58,7 @@ export default function ProfilePage() {
                 <CardHeader className="items-center text-center !pb-4">
                     <Avatar className="h-28 w-28 mb-4 border-4 border-primary/50">
                         <AvatarImage src="https://placehold.co/150x150.png" data-ai-hint="user avatar" />
-                        <AvatarFallback className="text-4xl">{user.name.charAt(0)}</AvatarFallback>
+                        <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <CardTitle className="text-2xl">{user.name}</CardTitle>
                 </CardHeader>

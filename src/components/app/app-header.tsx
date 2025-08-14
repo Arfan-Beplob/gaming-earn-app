@@ -2,49 +2,66 @@
 
 import { useRouter } from 'next/navigation';
 import { Bell } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ref, onValue } from 'firebase/database';
 
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useEffect, useState } from 'react';
 import { Badge } from '../ui/badge';
+import { db } from '@/lib/firebase';
+
+interface UserData {
+    name: string;
+    balance: number;
+}
 
 export function AppHeader() {
-  const router = useRouter();
-  const [userName, setUserName] = useState('মোঃ ইউজার');
-  const [userBalance, setUserBalance] = useState(80);
+  const [userData, setUserData] = useState<UserData>({ name: 'লোড হচ্ছে...', balance: 0 });
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
     if (userStr) {
         try {
             const user = JSON.parse(userStr);
-            setUserName(user.name || 'মোঃ ইউজার');
+            if(user.uid) {
+                const userRef = ref(db, 'users/' + user.uid);
+                const unsubscribe = onValue(userRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        setUserData(snapshot.val());
+                    } else {
+                        // Handle case where user is in localStorage but not DB
+                         setUserData({ name: 'ব্যবহারকারী', balance: 0 });
+                    }
+                });
+                return () => unsubscribe(); // Cleanup listener
+            }
         } catch(e) {
             console.error("Failed to parse user from localStorage", e);
+            setUserData({ name: 'ব্যবহারকারী', balance: 0 });
         }
     }
   }, []);
 
 
-  const userInitial = userName ? userName.charAt(0).toUpperCase() : 'U';
+  const userInitial = userData.name ? userData.name.charAt(0).toUpperCase() : 'U';
 
   return (
     <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
       <div className="container flex h-20 items-center justify-between">
         <div className="flex items-center gap-3">
             <Avatar className="h-12 w-12 border-2 border-primary/50">
-                <AvatarImage src={`https://placehold.co/100x100.png`} alt={userName} data-ai-hint="profile avatar" />
+                <AvatarImage src={`https://placehold.co/100x100.png`} alt={userData.name} data-ai-hint="profile avatar" />
                 <AvatarFallback>{userInitial}</AvatarFallback>
             </Avatar>
             <div>
                 <p className="text-sm text-slate-500">স্বাগতম</p>
-                <p className="font-bold text-slate-800">{userName}</p>
+                <p className="font-bold text-slate-800">{userData.name}</p>
             </div>
         </div>
         
         <div className="flex items-center space-x-2">
            <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-            ৳{userBalance}
+            ৳{userData.balance?.toLocaleString('bn-BD') || '0'}
           </Badge>
           <Button variant="ghost" size="icon" className="rounded-full relative">
             <Bell className="h-6 w-6 text-slate-600" />

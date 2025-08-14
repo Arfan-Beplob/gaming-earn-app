@@ -4,45 +4,71 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, RotateCw, ArrowLeft } from "lucide-react";
+import { CheckCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
 
-const Wheel = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
-    const numSegments = rewards.length;
-    const anglePerSegment = 360 / numSegments;
-    const colors = ["#FFC107", "#FF9800", "#FF5722", "#F44336", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5"];
+const rewards = [10, 5, 20, 0, 15, 2, 50, 1];
+const NUM_SEGMENTS = rewards.length;
+const ANGLE_PER_SEGMENT = 360 / NUM_SEGMENTS;
 
-    return (
-        <motion.div
-            animate={{ rotate: rotation }}
-            transition={{ duration: 4, ease: "easeOut" }}
-            className="relative w-full h-full rounded-full border-8 border-yellow-300 shadow-2xl"
-            style={{ background: `conic-gradient(from 0deg, ${rewards.map((_, i) => `${colors[i % colors.length]} ${i * anglePerSegment}deg ${(i + 1) * anglePerSegment}deg`).join(', ')})` }}
-        >
-            {rewards.map((reward, i) => (
-                <div
+const WheelSVG = ({ rotation }: { rotation: number }) => (
+    <motion.svg
+        viewBox="0 0 300 300"
+        className="w-full h-full"
+        animate={{ rotate: rotation }}
+        transition={{ duration: 5, ease: "circOut" }}
+    >
+        <defs>
+            <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+                <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000000" floodOpacity="0.3"/>
+            </filter>
+        </defs>
+        <g filter="url(#shadow)">
+            <circle cx="150" cy="150" r="145" fill="#fde047" stroke="#fbbf24" strokeWidth="10" />
+            {rewards.map((reward, i) => {
+                const startAngle = i * ANGLE_PER_SEGMENT;
+                const endAngle = (i + 1) * ANGLE_PER_SEGMENT;
+                const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+                const x1 = 150 + 145 * Math.cos(Math.PI * startAngle / 180);
+                const y1 = 150 + 145 * Math.sin(Math.PI * startAngle / 180);
+                const x2 = 150 + 145 * Math.cos(Math.PI * endAngle / 180);
+                const y2 = 150 + 145 * Math.sin(Math.PI * endAngle / 180);
+                const colors = ["#fca5a5", "#fdba74", "#fcd34d", "#a7f3d0", "#a5f3fc", "#a78bfa", "#f9a8d4", "#fbcfe8"];
+                return (
+                    <path
+                        key={i}
+                        d={`M150,150 L${x1},${y1} A145,145 0 ${largeArcFlag},1 ${x2},${y2} Z`}
+                        fill={colors[i % colors.length]}
+                    />
+                );
+            })}
+        </g>
+        {rewards.map((reward, i) => {
+            const angle = (i * ANGLE_PER_SEGMENT) + (ANGLE_PER_SEGMENT / 2);
+            return (
+                <text
                     key={i}
-                    className="absolute w-1/2 h-1/2 origin-bottom-right flex items-center justify-center"
-                    style={{
-                        transform: `rotate(${i * anglePerSegment + anglePerSegment / 2}deg) translateY(-25%)`,
-                        clipPath: `polygon(50% 100%, 0 0, 100% 0)`,
-                    }}
+                    x="150"
+                    y="150"
+                    dy="8"
+                    transform={`translate(0, 0) rotate(${angle} 150 150) translate(80, 0) rotate(-${angle})`}
+                    fill="#44403c"
+                    fontSize="24"
+                    fontWeight="bold"
+                    textAnchor="middle"
                 >
-                    <span
-                        className="text-2xl font-bold text-white"
-                        style={{ transform: 'rotate(90deg)' }}
-                    >
-                       ৳{reward}
-                    </span>
-                </div>
-            ))}
-        </motion.div>
-    );
-};
+                   ৳{reward}
+                </text>
+            );
+        })}
+    </motion.svg>
+);
 
 
 export default function SpinWheelPage() {
@@ -50,10 +76,32 @@ export default function SpinWheelPage() {
     const [spinResult, setSpinResult] = useState<number | null>(null);
     const [spinsLeft, setSpinsLeft] = useState(5);
     const [rotation, setRotation] = useState(0);
+    const [userBalance, setUserBalance] = useState(0);
+    const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
-
-    const rewards = [10, 5, 20, 0, 15, 2, 50, 1];
-    const spinDuration = 4; // seconds
+    
+    useEffect(() => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                setUserId(user.uid);
+                if (user.uid) {
+                    const userRef = ref(db, 'users/' + user.uid);
+                    const unsubscribe = onValue(userRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            const data = snapshot.val();
+                            setUserBalance(data.balance || 0);
+                            // TODO: Add logic for daily spin limit from DB
+                        }
+                    });
+                    return () => unsubscribe();
+                }
+            } catch (e) {
+                console.error("Failed to parse user from localStorage", e);
+            }
+        }
+    }, []);
 
     const handleSpin = () => {
         if (spinsLeft <= 0) {
@@ -64,7 +112,7 @@ export default function SpinWheelPage() {
             });
             return;
         }
-        if (isSpinning) return;
+        if (isSpinning || !userId) return;
 
         setIsSpinning(true);
         setSpinResult(null);
@@ -72,21 +120,32 @@ export default function SpinWheelPage() {
 
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
-        // Each segment is 360 / 8 = 45 degrees.
-        const angle = randomIndex * (360 / rewards.length);
+        const angle = randomIndex * ANGLE_PER_SEGMENT;
         
-        // Add multiple rotations and center the pointer on the segment
-        const newRotation = rotation + 360 * 5 - angle - (360 / rewards.length / 2);
+        const newRotation = rotation + 360 * 6 - angle - (ANGLE_PER_SEGMENT / 2);
         setRotation(newRotation);
 
         setTimeout(() => {
             setIsSpinning(false);
             setSpinResult(reward);
+
+            if (reward > 0) {
+                 const userRef = ref(db, 'users/' + userId);
+                 runTransaction(userRef, (currentData) => {
+                     if (currentData) {
+                         currentData.balance = (currentData.balance || 0) + reward;
+                         currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
+                         // TODO: Update transaction history
+                     }
+                     return currentData;
+                 });
+            }
+
             toast({
                 title: "অভিনন্দন!",
                 description: `আপনি ৳${reward} জিতেছেন!`,
             });
-        }, spinDuration * 1000);
+        }, 5000); // 5 seconds spin
     };
 
     return (
@@ -100,7 +159,7 @@ export default function SpinWheelPage() {
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">স্পিন হুইল</h1>
                     <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                        ৳80
+                        ৳{userBalance.toLocaleString('bn-BD')}
                     </Badge>
                 </div>
             </header>
@@ -108,15 +167,17 @@ export default function SpinWheelPage() {
             <main className="container py-6 space-y-6">
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="relative w-64 h-64 md:w-80 md:h-80 mb-8 flex items-center justify-center">
-                           <div className="absolute w-[95%] h-[95%] flex items-center justify-center">
-                                <Wheel rotation={rotation} rewards={rewards} />
+                         <div className="relative w-72 h-72 md:w-80 md:h-80 mb-8 flex items-center justify-center">
+                           <div className="absolute w-full h-full flex items-center justify-center">
+                                <WheelSVG rotation={rotation} />
                            </div>
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
                                 <div className="w-0 h-0 
                                   border-l-[20px] border-l-transparent
                                   border-r-[20px] border-r-transparent
-                                  border-t-[30px] border-t-rose-500 shadow-lg">
+                                  border-t-[30px] border-t-rose-500 shadow-lg"
+                                  style={{filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.5))'}}
+                                  >
                                 </div>
                             </div>
                            <div 

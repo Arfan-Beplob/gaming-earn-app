@@ -1,9 +1,14 @@
 export const dynamic = 'force-dynamic';
 
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit } from "lucide-react";
 import Link from 'next/link';
+import { useEffect, useState } from "react";
+import { ref, onValue } from "firebase/database";
+import { db } from "@/lib/firebase";
 
 const earningCards = [
     { title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
@@ -28,18 +33,49 @@ const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof ea
     </Link>
 )
 
+interface UserData {
+    balance: number;
+    daily_earnings: number;
+}
+
 export default function DashboardPage() {
+  const [userData, setUserData] = useState<UserData>({ balance: 0, daily_earnings: 0 });
+
+  useEffect(() => {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        if (user.uid) {
+          const userRef = ref(db, 'users/' + user.uid);
+          const unsubscribe = onValue(userRef, (snapshot) => {
+            if (snapshot.exists()) {
+              const data = snapshot.val();
+              setUserData({
+                balance: data.balance || 0,
+                daily_earnings: data.daily_earnings || 0,
+              });
+            }
+          });
+          return () => unsubscribe();
+        }
+      } catch (e) {
+        console.error("Failed to fetch user data from Firebase", e);
+      }
+    }
+  }, []);
+
   return (
     <div className="space-y-6">
       <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground">
         <CardContent className="p-6 flex justify-between items-center">
             <div>
                 <p className="text-lg">আমার উপার্জন</p>
-                <p className="text-4xl font-bold">৳1250</p>
+                <p className="text-4xl font-bold">৳{userData.balance.toLocaleString('bn-BD')}</p>
             </div>
              <div>
                 <p className="text-md">আজকের উপার্জন</p>
-                <p className="text-2xl font-bold text-right">৳80</p>
+                <p className="text-2xl font-bold text-right">৳{userData.daily_earnings.toLocaleString('bn-BD')}</p>
             </div>
         </CardContent>
       </Card>

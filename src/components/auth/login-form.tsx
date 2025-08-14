@@ -5,8 +5,8 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Gamepad2, LogIn, KeyRound } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Gamepad2 } from 'lucide-react';
+import { ref, get, child } from "firebase/database";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -19,12 +19,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
-import { Separator } from '../ui/separator';
+import { db } from '@/lib/firebase';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'সঠিক ইমেল ঠিকানা লিখুন।' }),
   password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
 });
+
+const hardcodedPasswords: { [key: string]: string } = {
+    'user@gamingearn.com': 'userpass',
+    'admin@gamingearn.com': 'adminpass'
+};
 
 export function LoginForm() {
   const router = useRouter();
@@ -39,28 +44,50 @@ export function LoginForm() {
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
-    // Hardcoded admin and user credentials for demonstration
-    if (values.email === 'admin@gamingearn.com' && values.password === 'adminpass') {
-      localStorage.setItem('user', JSON.stringify({ email: values.email, isAdmin: true, name: 'অ্যাডমিন' }));
-      toast({
-        title: 'প্রশাসক হিসেবে লগইন সফল',
-        description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
-      });
-      router.push('/admin/dashboard');
-    } else if (values.email === 'user@gamingearn.com' && values.password === 'userpass') {
-      localStorage.setItem('user', JSON.stringify({ email: values.email, isAdmin: false, name: 'মোঃ ইউজার' }));
-      toast({
-        title: 'লগইন সফল',
-        description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
-      });
-      router.push('/dashboard');
-    } else {
-      toast({
-        variant: 'destructive',
-        title: 'লগইন ব্যর্থ',
-        description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
-      });
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    const userId = values.email.replace(/\./g, '_');
+    const dbRef = ref(db);
+    
+    try {
+        const snapshot = await get(child(dbRef, `users/${userId}`));
+        if (snapshot.exists()) {
+            // NOTE: In a real app, you'd verify a hashed password.
+            // Here, we're just checking against hardcoded passwords for simplicity.
+            if (hardcodedPasswords[values.email] === values.password) {
+                const userData = snapshot.val();
+                localStorage.setItem('user', JSON.stringify({ uid: userId, ...userData }));
+
+                toast({
+                    title: 'লগইন সফল',
+                    description: `${userData.isAdmin ? 'অ্যাডমিন ড্যাশবোর্ডে' : 'গেমিং আর্ন-এ'} আপনাকে স্বাগতম।`,
+                });
+
+                if (userData.isAdmin) {
+                    router.push('/admin/dashboard');
+                } else {
+                    router.push('/dashboard');
+                }
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'লগইন ব্যর্থ',
+                    description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+                });
+            }
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'লগইন ব্যর্থ',
+                description: 'এই ইমেইল দিয়ে কোনো একাউন্ট রেজিস্টার করা নেই।',
+            });
+        }
+    } catch (error) {
+        console.error("Login failed:", error);
+         toast({
+            variant: 'destructive',
+            title: 'লগইন ব্যর্থ',
+            description: 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+        });
     }
   };
 
