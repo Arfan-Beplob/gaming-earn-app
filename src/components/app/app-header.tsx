@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -13,34 +14,44 @@ import { db } from '@/lib/firebase';
 interface UserData {
     name: string;
     balance: number;
+    photoURL?: string;
 }
 
 export function AppHeader() {
   const [userData, setUserData] = useState<UserData>({ name: 'লোড হচ্ছে...', balance: 0 });
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
+    // This component mounts on every page, so we use it to get the user ID
+    // and then listen for real-time updates.
     const userStr = localStorage.getItem('user');
     if (userStr) {
         try {
             const user = JSON.parse(userStr);
-            if(user.uid) {
-                const userRef = ref(db, 'users/' + user.uid);
-                const unsubscribe = onValue(userRef, (snapshot) => {
-                    if (snapshot.exists()) {
-                        setUserData(snapshot.val());
-                    } else {
-                        // Handle case where user is in localStorage but not DB
-                         setUserData({ name: 'ব্যবহারকারী', balance: 0 });
-                    }
-                });
-                return () => unsubscribe(); // Cleanup listener
+            if(user.uid && user.uid !== userId) { // Check if user ID has changed
+                setUserId(user.uid);
             }
         } catch(e) {
             console.error("Failed to parse user from localStorage", e);
-            setUserData({ name: 'ব্যবহারকারী', balance: 0 });
+             setUserData({ name: 'ব্যবহারকারী', balance: 0 });
         }
     }
-  }, []);
+  }, []); // Runs once on mount to get initial UID
+
+  useEffect(() => {
+    // This effect runs when the userId is set or changes.
+    if(userId){
+        const userRef = ref(db, 'users/' + userId);
+        const unsubscribe = onValue(userRef, (snapshot) => {
+            if (snapshot.exists()) {
+                setUserData(snapshot.val());
+            } else {
+                 setUserData({ name: 'ব্যবহারকারী', balance: 0 });
+            }
+        });
+        return () => unsubscribe(); // Cleanup listener
+    }
+  }, [userId]); // Dependency array ensures this runs when userId changes
 
 
   const userInitial = userData.name ? userData.name.charAt(0).toUpperCase() : 'U';
@@ -50,7 +61,7 @@ export function AppHeader() {
       <div className="container flex h-20 items-center justify-between">
         <div className="flex items-center gap-3">
             <Avatar className="h-12 w-12 border-2 border-primary/50">
-                <AvatarImage src={`https://placehold.co/100x100.png`} alt={userData.name} data-ai-hint="profile avatar" />
+                <AvatarImage src={userData.photoURL || `https://placehold.co/100x100.png`} alt={userData.name} data-ai-hint="profile avatar" />
                 <AvatarFallback>{userInitial}</AvatarFallback>
             </Avatar>
             <div>

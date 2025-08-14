@@ -1,17 +1,21 @@
+
 'use client';
 
 import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Edit, History, LogOut, ShieldCheck, User } from "lucide-react";
-import { useEffect, useState } from 'react';
+import { ChevronRight, Edit, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift } from "lucide-react";
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { ref, onValue, update, get } from "firebase/database";
+import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "firebase/storage";
+import { db } from '@/lib/firebase';
+import { Separator } from '@/components/ui/separator';
 
 const menuItems = [
-    { label: "আমার প্রোফাইল", icon: User, href: "/profile/edit" },
     { label: "লেনদেনের ইতিহাস", icon: History, href: "/history" },
     { label: "প্রাইভেসি পলিসি", icon: ShieldCheck, href: "/privacy" },
 ];
@@ -19,27 +23,46 @@ const menuItems = [
 interface UserData {
     name: string;
     email: string;
+    photoURL?: string;
+    balance?: number;
+    referrals?: number;
+    referralCode?: string;
+    daily_earnings?: number;
 }
 
 export default function ProfilePage() {
-    const [user, setUser] = useState<UserData>({ name: 'লোড হচ্ছে...', email: '' });
+    const [user, setUser] = useState<UserData | null>(null);
+    const [userId, setUserId] = useState<string | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
     const router = useRouter();
     const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const storedUserStr = localStorage.getItem('user');
-        if (storedUserStr) {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
             try {
-                const storedUser = JSON.parse(storedUserStr);
-                setUser({ name: storedUser.name, email: storedUser.email });
+                const localUser = JSON.parse(userStr);
+                if (localUser.uid) {
+                    setUserId(localUser.uid);
+                    const userRef = ref(db, 'users/' + localUser.uid);
+                    const unsubscribe = onValue(userRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            setUser(snapshot.val());
+                        } else {
+                            router.push('/login');
+                        }
+                    });
+                    return () => unsubscribe();
+                }
             } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-                 router.push('/login');
+                console.error("Failed to parse user or fetch data", e);
+                router.push('/login');
             }
         } else {
-             router.push('/login');
+            router.push('/login');
         }
-    }, [router])
+    }, [router]);
     
     const handleLogout = () => {
         localStorage.removeItem('user');
@@ -48,37 +71,139 @@ export default function ProfilePage() {
           description: 'আপনি সফলভাবে লগ আউট করেছেন।',
         });
         router.push('/login');
-      };
+    };
+
+    const handleAvatarClick = () => {
+        fileInputRef.current?.click();
+    };
+
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file || !userId) return;
+
+        setIsUploading(true);
+
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = async () => {
+            const dataUrl = reader.result as string;
+            const storage = getStorage();
+            const imageRef = storageRef(storage, `avatars/${userId}`);
+
+            try {
+                await uploadString(imageRef, dataUrl, 'data_url');
+                const photoURL = await getDownloadURL(imageRef);
+                
+                const userRef = ref(db, 'users/' + userId);
+                await update(userRef, { photoURL });
+
+                setUser(prev => prev ? { ...prev, photoURL } : null);
+                
+                toast({
+                    title: 'সফল',
+                    description: 'আপনার প্রোফাইল ছবি আপডেট করা হয়েছে।',
+                });
+
+            } catch (error) {
+                console.error("Image upload failed:", error);
+                toast({
+                    variant: 'destructive',
+                    title: 'ব্যর্থ',
+                    description: 'ছবি আপলোড করা যায়নি। আবার চেষ্টা করুন।',
+                });
+            } finally {
+                setIsUploading(false);
+            }
+        };
+        reader.onerror = (error) => {
+            console.error("File reading failed:", error);
+            toast({
+                variant: 'destructive',
+                title: 'ব্যর্থ',
+                description: 'ফাইলটি পড়া যায়নি।',
+            });
+            setIsUploading(false);
+        };
+    };
+
+    const copyReferralCode = () => {
+        if(user?.referralCode) {
+            navigator.clipboard.writeText(user.referralCode);
+            toast({
+                title: 'সফল',
+                description: 'আপনার রেফারেল কোড কপি করা হয়েছে!',
+            });
+        }
+    }
+
+    if (!user) {
+        return (
+            <div className="flex items-center justify-center min-h-screen bg-background">
+                <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            </div>
+        );
+    }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-24">
              <h1 className="text-2xl font-bold text-slate-800">প্রোফাইল</h1>
 
-            <Card className="shadow-lg">
-                <CardHeader className="items-center text-center !pb-4">
-                    <Avatar className="h-28 w-28 mb-4 border-4 border-primary/50">
-                        <AvatarImage src="https://placehold.co/150x150.png" data-ai-hint="user avatar" />
-                        <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <CardTitle className="text-2xl">{user.name}</CardTitle>
+            <Card className="shadow-lg overflow-hidden">
+                 <CardHeader className="items-center text-center !pb-4 bg-slate-50 relative">
+                     <div className="relative group">
+                        <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
+                            <AvatarImage src={user.photoURL || "https://placehold.co/150x150.png"} data-ai-hint="user avatar" />
+                            <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <button 
+                            onClick={handleAvatarClick}
+                            disabled={isUploading}
+                            className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                            {isUploading ? 
+                                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : 
+                                <Upload className="w-8 h-8" />
+                            }
+                        </button>
+                        <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+                     </div>
+                    <CardTitle className="text-2xl pt-4">{user.name}</CardTitle>
+                    <CardDescription>{user.email}</CardDescription>
+                    <div className="flex items-center gap-2 pt-2">
+                        <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
+                         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
+                            <Copy className="h-4 w-4 text-primary" />
+                        </Button>
+                    </div>
                 </CardHeader>
-                <CardContent className="text-center">
-                    <p className="text-muted-foreground">{user.email}</p>
-                    <Button variant="outline" className="w-full mt-6 rounded-full border-primary text-primary hover:bg-primary/10 hover:text-primary">
-                        <Edit className="mr-2 h-4 w-4" />
-                        প্রোফাইল এডিট
-                    </Button>
+                <CardContent className="p-0">
+                    <div className="grid grid-cols-3 text-center">
+                        <div className="p-4">
+                            <p className="text-2xl font-bold text-primary">৳{user.balance?.toLocaleString('bn-BD') || 0}</p>
+                            <p className="text-sm text-slate-500">ব্যালেন্স</p>
+                        </div>
+                        <div className="p-4 border-x">
+                            <p className="text-2xl font-bold text-teal-500">{user.daily_earnings?.toLocaleString('bn-BD') || 0}</p>
+                            <p className="text-sm text-slate-500">আজকের উপার্জন</p>
+                        </div>
+                        <div className="p-4">
+                            <p className="text-2xl font-bold text-indigo-500">{user.referrals || 0}</p>
+                            <p className="text-sm text-slate-500">রেফারেল</p>
+                        </div>
+                    </div>
                 </CardContent>
             </Card>
 
             <Card>
-                <CardContent className="p-4">
-                    <ul className="space-y-2">
+                <CardContent className="p-2">
+                    <ul className="space-y-1">
                         {menuItems.map(item => (
                             <li key={item.label}>
                                 <Link href={item.href} className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-100 transition-colors">
                                     <div className="flex items-center gap-4">
-                                        <item.icon className="h-6 w-6 text-slate-500" />
+                                        <div className="p-2 bg-slate-100 rounded-full">
+                                            <item.icon className="h-6 w-6 text-slate-500" />
+                                        </div>
                                         <span className="font-semibold text-slate-700">{item.label}</span>
                                     </div>
                                     <ChevronRight className="h-5 w-5 text-slate-400" />
