@@ -2,16 +2,15 @@ export const dynamic = 'force-dynamic';
 
 import { TaskCard } from "@/components/app/task-card";
 import type { Task } from "@/lib/types";
-import { Gamepad2, PenSquare, Rocket } from "lucide-react";
 
-const availableTasks: Task[] = [
+const availableTasks: Omit<Task, 'icon'>[] = [
   {
     id: "1",
     title: "সার্ভে পূরণ করুন",
     description: "আমাদের নতুন পণ্য সম্পর্কে আপনার মতামত দিন।",
     earning: 50,
     timeToComplete: "5 মিনিট",
-    icon: PenSquare,
+    iconName: "PenSquare",
     category: "Survey"
   },
   {
@@ -20,7 +19,7 @@ const availableTasks: Task[] = [
     description: "স্কোর করুন এবং পয়েন্ট অর্জন করুন।",
     earning: 100,
     timeToComplete: "10 মিনিট",
-    icon: Gamepad2,
+    iconName: "Gamepad2",
     category: "Game"
   },
   {
@@ -29,7 +28,7 @@ const availableTasks: Task[] = [
     description: "আপনার বন্ধুদের আমন্ত্রণ জানান এবং বোনাস পান।",
     earning: 200,
     timeToComplete: "2 মিনিট",
-    icon: Rocket,
+    iconName: "Rocket",
     category: "Social"
   },
     {
@@ -38,7 +37,7 @@ const availableTasks: Task[] = [
     description: "আমাদের নতুন ব্র্যান্ডের জন্য একটি লোগো তৈরি করুন।",
     earning: 500,
     timeToComplete: "১ ঘন্টা",
-    icon: PenSquare,
+    iconName: "PenSquare",
     category: "Design"
   },
 ];
@@ -55,7 +54,7 @@ export default function DashboardPage() {
         <h2 className="text-2xl font-bold font-headline mb-6">সকল কাজ</h2>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {availableTasks.map((task) => (
-            <TaskCard key={task.id} task={task} />
+            <TaskCard key={task.id} task={task as Task} />
           ))}
         </div>
       </div>

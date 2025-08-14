@@ -4,14 +4,24 @@ import type { Task } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Timer, ArrowRight } from "lucide-react";
+import { Timer, ArrowRight, LucideIcon, icons } from "lucide-react";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 
+type IconName = keyof typeof icons;
+
+const Icon = ({ name, ...props }: { name: IconName } & React.ComponentProps<LucideIcon>) => {
+  const LucideIcon = icons[name];
+  if (!LucideIcon) {
+    return null; // Or return a default icon
+  }
+  return <LucideIcon {...props} />;
+};
+
+
 export function TaskCard({ task }: { task: Task }) {
   const { toast } = useToast();
-  const Icon = task.icon;
-
+  
   const handleStartTask = () => {
     toast({
         title: `"${task.title}" শুরু হয়েছে`,
@@ -27,7 +37,7 @@ export function TaskCard({ task }: { task: Task }) {
         <Card className="h-full flex flex-col overflow-hidden">
             <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-4">
                 <div className="p-3 bg-primary/10 rounded-lg">
-                    <Icon className="w-6 h-6 text-primary" />
+                    {task.iconName && <Icon name={task.iconName as IconName} className="w-6 h-6 text-primary" />}
                 </div>
                 <div className="flex-1">
                     <CardTitle className="text-lg font-headline">{task.title}</CardTitle>

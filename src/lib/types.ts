@@ -1,4 +1,6 @@
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon, icons } from "lucide-react";
+
+type IconName = keyof typeof icons;
 
 export interface Task {
   id: string;
@@ -6,7 +8,7 @@ export interface Task {
   description: string;
   earning: number;
   timeToComplete: string;
-  icon: LucideIcon;
+  iconName: IconName;
   category: string;
 }
 
