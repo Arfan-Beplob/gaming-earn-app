@@ -6,7 +6,7 @@ import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2 } from 'lucide-react';
-import { ref, set, get, child } from "firebase/database";
+import { ref, set, get, child, runTransaction, push } from "firebase/database";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +25,7 @@ const formSchema = z.object({
   name: z.string().min(3, { message: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' }),
   email: z.string().email({ message: 'সঠিক ইমেল ঠিকানা লিখুন।' }),
   password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
+  referralCode: z.string().optional(),
 });
 
 const adminEmail = 'admin@gamingearn.com';
@@ -39,6 +40,7 @@ export function RegisterForm() {
       name: '',
       email: '',
       password: '',
+      referralCode: '',
     },
   });
 
@@ -52,10 +54,10 @@ export function RegisterForm() {
         return;
     }
 
+    const userId = values.email.replace(/[.@]/g, '_');
+    const dbRef = ref(db);
+    
     try {
-        const userId = values.email.replace(/[.@]/g, '_');
-        const dbRef = ref(db);
-        
         const snapshot = await get(child(dbRef, `users/${userId}`));
         if(snapshot.exists()) {
             toast({
@@ -65,17 +67,71 @@ export function RegisterForm() {
             });
             return;
         }
+
+        const referralCode = values.referralCode;
+        const referrerBonus = 20; // Bonus for the person who refers
+        const newUserBonus = 10;   // Bonus for the new user
+
+        // Check if referral code is valid
+        if (referralCode) {
+            const referrerRef = ref(db, `users/${referralCode}`);
+            const referrerSnapshot = await get(referrerRef);
+            if (!referrerSnapshot.exists()) {
+                toast({
+                    variant: "destructive",
+                    title: 'রেফারেল ব্যর্থ',
+                    description: 'এই রেফারেল কোডটি সঠিক নয়।',
+                });
+                return;
+            }
+        }
         
-        // In a real app, you would hash the password here before saving.
-        // For this demo, we are storing it directly. THIS IS NOT SECURE.
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
-            password: values.password, // Storing password for demo login
-            balance: 0,
+            password: values.password, // Storing password for demo login. NOT SECURE.
+            balance: referralCode ? newUserBonus : 0,
             daily_earnings: 0,
             isAdmin: false,
+            referralCode: userId, // User's own referral code is their ID
+            referredBy: referralCode || null,
+            referrals: 0,
         });
+
+        // Add transaction for new user's bonus
+        if(referralCode) {
+            const newUserTransactionData = {
+                type: 'উপার্জন',
+                description: 'রেফারেল বোনাস',
+                amount: newUserBonus,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const newUserTransactionsRef = ref(db, `users/${userId}/transactions`);
+            await push(newUserTransactionsRef, newUserTransactionData);
+        }
+
+        // Give bonus to the referrer
+        if (referralCode) {
+            const referrerRef = ref(db, `users/${referralCode}`);
+            await runTransaction(referrerRef, (currentData) => {
+                if (currentData) {
+                    currentData.balance = (currentData.balance || 0) + referrerBonus;
+                    currentData.referrals = (currentData.referrals || 0) + 1;
+                }
+                return currentData;
+            });
+            
+            const referrerTransactionData = {
+                type: 'উপার্জন',
+                description: `নতুন ব্যবহারকারী রেফারেল: ${values.name}`,
+                amount: referrerBonus,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const referrerTransactionsRef = ref(db, `users/${referralCode}/transactions`);
+            await push(referrerTransactionsRef, referrerTransactionData);
+        }
 
         toast({
             title: 'নিবন্ধন সফল',
@@ -137,6 +193,18 @@ export function RegisterForm() {
                     <FormItem>
                     <FormControl>
                         <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                 <FormField
+                control={form.control}
+                name="referralCode"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormControl>
+                        <Input placeholder="রেফারেল কোড (ঐচ্ছিক)" {...field} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
