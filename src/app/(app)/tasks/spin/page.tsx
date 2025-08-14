@@ -128,13 +128,9 @@ export default function SpinWheelPage() {
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
         
-        // Correct rotation calculation
-        // The pointer is at the top (270 degrees or -90 degrees in SVG coordinate system)
-        // We add some randomness to where it lands in the segment
-        const randomAngleInSegment = Math.random() * (ANGLE_PER_SEGMENT - 10) + 5;
-        const targetAngle = (randomIndex * ANGLE_PER_SEGMENT) + randomAngleInSegment;
-        
-        const newRotation = rotation + (360 * 6) - targetAngle + (ANGLE_PER_SEGMENT / 2);
+        const angle = 360 - (randomIndex * ANGLE_PER_SEGMENT) - (ANGLE_PER_SEGMENT / 2);
+
+        const newRotation = rotation + (360 * 6) + angle;
         setRotation(newRotation);
 
         setTimeout(() => {
@@ -261,5 +257,5 @@ export default function SpinWheelPage() {
                 </Button>
             </div>
         </div>
-    
-    
+    )
+}
