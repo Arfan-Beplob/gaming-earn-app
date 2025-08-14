@@ -18,12 +18,13 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { ref, onValue } from 'firebase/database';
 import { db } from '@/lib/firebase';
+import { cn } from '@/lib/utils';
 
 const withdrawalMethods = [
-    { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500' },
-    { name: 'নগদ', icon: Building, min: 50, color: 'text-orange-500' },
-    { name: 'রকেট', icon: Award, min: 100, color: 'text-purple-500' },
-    { name: 'মোবাইল রিচার্জ', icon: Smartphone, min: 10, color: 'text-sky-500' },
+    { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
+    { name: 'নগদ', icon: Building, min: 50, color: 'text-orange-500', bgColor: 'bg-orange-500/10' },
+    { name: 'রকেট', icon: Award, min: 100, color: 'text-purple-500', bgColor: 'bg-purple-500/10' },
+    { name: 'মোবাইল রিচার্জ', icon: Smartphone, min: 10, color: 'text-sky-500', bgColor: 'bg-sky-500/10' },
 ]
 
 export default function WalletPage() {
@@ -52,6 +53,7 @@ export default function WalletPage() {
     }, []);
 
     const handleWithdrawClick = (method: typeof withdrawalMethods[0]) => {
+        if(currentBalance < method.min) return;
         setSelectedMethod(method);
         setIsDialogOpen(true);
     };
@@ -69,36 +71,42 @@ export default function WalletPage() {
         <div className="space-y-6">
             <h1 className="text-2xl font-bold text-slate-800">ওয়ালেট</h1>
             
-            <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground">
+            <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground shadow-lg">
                 <CardContent className="p-6 text-center">
-                    <p className="text-lg">বর্তমান ব্যালেন্স</p>
-                    <p className="text-5xl font-bold">৳{currentBalance.toLocaleString('bn-BD')}</p>
+                    <p className="text-lg opacity-80">বর্তমান ব্যালেন্স</p>
+                    <p className="text-5xl font-bold tracking-tight">৳{currentBalance.toLocaleString('bn-BD')}</p>
                 </CardContent>
             </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>টাকা উত্তোলন</CardTitle>
-                    <CardDescription>আপনার পছন্দের মাধ্যমে টাকা তুলুন</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {withdrawalMethods.map((method) => (
-                        <div key={method.name} className="flex items-center justify-between p-4 rounded-lg bg-slate-100">
-                           <div className="flex items-center gap-4">
-                               <method.icon className={`w-8 h-8 ${method.color}`} />
-                               <div>
-                                   <p className="font-bold text-slate-800">{method.name}</p>
-                                   <p className="text-sm text-slate-500">সর্বনিম্ন: ৳{method.min}</p>
-                               </div>
-                           </div>
-                           <Button size="sm" onClick={() => handleWithdrawClick(method)} disabled={currentBalance < method.min}>
-                               উইথড্র
-                               <ArrowRight className="w-4 h-4 ml-2" />
-                           </Button>
-                        </div>
-                    ))}
-                </CardContent>
-            </Card>
+            <div className="pt-4">
+                <h2 className="text-xl font-bold text-slate-800 mb-4">টাকা উত্তোলন করুন</h2>
+                <div className="grid grid-cols-2 gap-4">
+                    {withdrawalMethods.map((method) => {
+                         const isDisabled = currentBalance < method.min;
+                         return (
+                            <motion.div 
+                                key={method.name}
+                                whileHover={{ scale: isDisabled ? 1 : 1.05 }}
+                                whileTap={{ scale: isDisabled ? 1 : 0.95 }}
+                            >
+                                <Card 
+                                    className={cn(
+                                        "text-center p-4 transition-all duration-300",
+                                        isDisabled ? "opacity-50 bg-slate-50 cursor-not-allowed" : "cursor-pointer hover:shadow-xl hover:border-primary"
+                                    )}
+                                    onClick={() => handleWithdrawClick(method)}
+                                >
+                                    <div className={cn("p-4 rounded-full inline-block mb-3", method.bgColor)}>
+                                        <method.icon className={cn("w-8 h-8", method.color)} />
+                                    </div>
+                                    <p className="font-bold text-slate-800">{method.name}</p>
+                                    <p className="text-sm text-slate-500">সর্বনিম্ন: ৳{method.min}</p>
+                                </Card>
+                             </motion.div>
+                         )
+                    })}
+                </div>
+            </div>
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
