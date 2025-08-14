@@ -107,8 +107,8 @@ export default function ProfilePage() {
                 await uploadString(imageRef, dataUrl, 'data_url');
                 const photoURL = await getDownloadURL(imageRef);
                 
-                const userRef = ref(db, 'users/' + userId);
-                await update(userRef, { photoURL });
+                const userRefDb = ref(db, 'users/' + userId);
+                await update(userRefDb, { photoURL });
                 
                 toast({
                     title: 'সফল',
@@ -294,6 +294,6 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
+}
 
     
-
