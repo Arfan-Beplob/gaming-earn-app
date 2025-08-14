@@ -8,21 +8,28 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { ref, onValue, set } from 'firebase/database';
+import { ref, onValue, set, update } from 'firebase/database';
 import { Loader2 } from 'lucide-react';
+
+interface SpinWheelSettings {
+    rewards: number[];
+    dailyLimit: number;
+}
 
 export default function AdminSettingsPage() {
     const [rewards, setRewards] = useState<string>('');
+    const [dailyLimit, setDailyLimit] = useState<string>('');
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
-        const settingsRef = ref(db, 'settings/spinWheel/rewards');
+        const settingsRef = ref(db, 'settings/spinWheel');
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
-                const data = snapshot.val();
-                setRewards(data.join(', '));
+                const data: SpinWheelSettings = snapshot.val();
+                setRewards(data.rewards?.join(', ') || '');
+                setDailyLimit(data.dailyLimit?.toString() || '');
             }
             setIsLoading(false);
         });
@@ -34,6 +41,7 @@ export default function AdminSettingsPage() {
         setIsSaving(true);
         // Convert comma-separated string to an array of numbers
         const rewardsArray = rewards.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
+        const limit = parseInt(dailyLimit, 10);
         
         if (rewardsArray.length === 0) {
             toast({
@@ -45,8 +53,18 @@ export default function AdminSettingsPage() {
             return;
         }
 
+        if (isNaN(limit) || limit <= 0) {
+             toast({
+                variant: 'destructive',
+                title: 'ভুল',
+                description: 'অনুগ্রহ করে দৈনিক স্পিনের একটি সঠিক সংখ্যা লিখুন।',
+            });
+            setIsSaving(false);
+            return;
+        }
+
         const settingsRef = ref(db, 'settings/spinWheel');
-        set(settingsRef, { rewards: rewardsArray })
+        update(settingsRef, { rewards: rewardsArray, dailyLimit: limit })
             .then(() => {
                 toast({
                     title: 'সফল',
@@ -74,7 +92,7 @@ export default function AdminSettingsPage() {
                 <CardHeader>
                     <CardTitle>স্পিন হুইল সেটিংস</CardTitle>
                     <CardDescription>
-                        স্পিন হুইলের পুরস্কারের পরিমাণ নির্ধারণ করুন। সংখ্যাগুলো কমা (,) দিয়ে আলাদা করুন।
+                        স্পিন হুইলের পুরস্কার এবং দৈনিক স্পিনের সংখ্যা নির্ধারণ করুন।
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -83,14 +101,25 @@ export default function AdminSettingsPage() {
                             <Loader2 className="h-8 w-8 animate-spin text-primary" />
                         </div>
                     ) : (
-                        <div className="space-y-4 max-w-lg">
+                        <div className="space-y-6 max-w-lg">
                             <div className="space-y-2">
-                                <Label htmlFor="rewards">পুরস্কারের তালিকা</Label>
+                                <Label htmlFor="rewards">পুরস্কারের তালিকা (কমা দিয়ে আলাদা করুন)</Label>
                                 <Input
                                     id="rewards"
                                     placeholder="10, 20, 5, 50, 0"
                                     value={rewards}
                                     onChange={(e) => setRewards(e.target.value)}
+                                    disabled={isSaving}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="dailyLimit">দৈনিক স্পিনের সংখ্যা</Label>
+                                <Input
+                                    id="dailyLimit"
+                                    type="number"
+                                    placeholder="5"
+                                    value={dailyLimit}
+                                    onChange={(e) => setDailyLimit(e.target.value)}
                                     disabled={isSaving}
                                 />
                             </div>

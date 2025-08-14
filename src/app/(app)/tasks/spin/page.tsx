@@ -82,10 +82,11 @@ const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }
 
 export default function SpinWheelPage() {
     const [rewards, setRewards] = useState<number[]>([]);
+    const [dailyLimit, setDailyLimit] = useState(5);
     const [isLoading, setIsLoading] = useState(true);
     const [isSpinning, setIsSpinning] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
-    const [spinsLeft, setSpinsLeft] = useState(5);
+    const [spinsLeft, setSpinsLeft] = useState(dailyLimit);
     const [rotation, setRotation] = useState(0);
     const [userId, setUserId] = useState<string | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
@@ -108,9 +109,15 @@ export default function SpinWheelPage() {
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
                 const settings = snapshot.val();
-                setRewards(settings.rewards || []);
+                setRewards(settings.rewards || [10, 5, 50, 1, 20, 0, 15, 2]); // Fallback rewards
+                const limit = settings.dailyLimit || 5; // Fallback limit
+                setDailyLimit(limit);
+                setSpinsLeft(limit);
             } else {
-                setRewards([10, 5, 50, 1, 20, 0, 15, 2]); // Fallback rewards
+                // Fallback settings if nothing in DB
+                setRewards([10, 5, 50, 1, 20, 0, 15, 2]);
+                setDailyLimit(5);
+                setSpinsLeft(5);
             }
             setIsLoading(false);
         });
@@ -122,7 +129,7 @@ export default function SpinWheelPage() {
         if (spinsLeft <= 0) {
             toast({
                 title: "স্পিন শেষ",
-                description: "আপনার আজকের জন্য স্পিন শেষ। আবার চেষ্টা করুন আগামীকাল।",
+                description: `আপনার আজকের জন্য ${dailyLimit}টি স্পিন শেষ। আবার চেষ্টা করুন আগামীকাল।`,
                 variant: "destructive"
             });
             return;
@@ -235,7 +242,7 @@ export default function SpinWheelPage() {
                                     <ul className="space-y-3 text-slate-600">
                                          <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
-                                            <span>দৈনিক সর্বোচ্চ ৫ বার স্পিন করতে পারবেন।</span>
+                                            <span>দৈনিক সর্বোচ্চ {dailyLimit} বার স্পিন করতে পারবেন।</span>
                                         </li>
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
@@ -290,7 +297,7 @@ export default function SpinWheelPage() {
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
                                     <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">৳{Math.min(...rewards)}-{Math.max(...rewards)}</p>
+                                    <p className="font-bold text-lg text-primary">৳{rewards.length > 0 ? `${Math.min(...rewards)}-${Math.max(...rewards)}` : '0'}</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
@@ -306,7 +313,7 @@ export default function SpinWheelPage() {
                             <ul className="space-y-3 text-slate-600">
                                 <li className="flex items-center gap-3">
                                     <CheckCircle className="w-5 h-5 text-primary" />
-                                    <span>দৈনিক সর্বোচ্চ ৫ বার স্পিন করতে পারবেন।</span>
+                                    <span>দৈনিক সর্বোচ্চ {dailyLimit} বার স্পিন করতে পারবেন।</span>
                                 </li>
                                 <li className="flex items-center gap-3">
                                     <CheckCircle className="w-5 h-5 text-primary" />
