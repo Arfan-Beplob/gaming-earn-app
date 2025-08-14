@@ -15,18 +15,20 @@ import { motion } from 'framer-motion';
 
 const DEFAULT_VIDEO_DURATION = 30; // 30 seconds
 const DEFAULT_REWARD = 8;
-const DEFAULT_LIMIT = 5;
 
 export default function VideoTaskPage() {
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
     const [videoDuration, setVideoDuration] = useState(DEFAULT_VIDEO_DURATION);
-    const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
+    const [videoUrls, setVideoUrls] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [videosLeft, setVideosLeft] = useState(DEFAULT_LIMIT);
+    
+    const [lastWatchedIndex, setLastWatchedIndex] = useState(-1);
+    const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
+
     const [isWatching, setIsWatching] = useState(false);
     const [countdown, setCountdown] = useState(DEFAULT_VIDEO_DURATION);
     const [canClaim, setCanClaim] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+    
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
@@ -40,6 +42,20 @@ export default function VideoTaskPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
+                
+                const today = new Date().toDateString();
+                const storedDataStr = localStorage.getItem(`video_watch_${user.uid}`);
+                if(storedDataStr) {
+                    const storedData = JSON.parse(storedDataStr);
+                    if(storedData.date === today) {
+                        const newIndex = storedData.lastWatchedIndex + 1;
+                        setLastWatchedIndex(storedData.lastWatchedIndex);
+                        setCurrentVideoIndex(newIndex);
+                    } else {
+                        // Reset for new day
+                         localStorage.removeItem(`video_watch_${user.uid}`);
+                    }
+                }
             } catch (e) { console.error("Failed to parse user from localStorage", e); }
         }
 
@@ -47,14 +63,11 @@ export default function VideoTaskPage() {
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
                 const settings = snapshot.val();
-                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
                 setRewardAmount(settings.reward || DEFAULT_REWARD);
                 const duration = settings.duration || DEFAULT_VIDEO_DURATION;
                 setVideoDuration(duration);
                 setCountdown(duration);
-                setVideosLeft(settings.dailyLimit || DEFAULT_LIMIT);
-            } else {
-                 setVideosLeft(DEFAULT_LIMIT);
+                setVideoUrls(settings.urls || []);
             }
             setIsLoading(false);
         });
@@ -76,7 +89,7 @@ export default function VideoTaskPage() {
     }, [isWatching, countdown]);
 
     const handleWatchVideo = () => {
-        if (videosLeft <= 0 || isWatching || pendingReward !== null) {
+        if (currentVideoIndex >= videoUrls.length || isWatching || pendingReward !== null) {
             toast({ variant: "destructive", title: "শেষ", description: "আজকের জন্য আপনার ভিডিও দেখা শেষ।" });
             return;
         }
@@ -106,7 +119,7 @@ export default function VideoTaskPage() {
         }).then(() => {
             const transactionData = {
                 type: 'উপার্জন',
-                description: 'ভিডিও দেখুন',
+                description: `ভিডিও দেখুন #${currentVideoIndex + 1}`,
                 amount: reward,
                 date: new Date().toISOString(),
                 status: 'সম্পন্ন'
@@ -124,7 +137,13 @@ export default function VideoTaskPage() {
                 description: `আপনি ৳${reward} জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
-            setVideosLeft(prev => prev - 1);
+            
+            const newIndex = lastWatchedIndex + 1;
+            setLastWatchedIndex(newIndex);
+            setCurrentVideoIndex(newIndex + 1);
+
+            const today = new Date().toDateString();
+            localStorage.setItem(`video_watch_${userId}`, JSON.stringify({ lastWatchedIndex: newIndex, date: today }));
             setCanClaim(false);
         }).catch((error) => {
             toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে।" });
@@ -133,8 +152,9 @@ export default function VideoTaskPage() {
             setPendingReward(null);
         });
     };
-
-    const progressValue = ((videoDuration - countdown) / videoDuration) * 100;
+    
+    const progressValue = isWatching ? ((videoDuration - countdown) / videoDuration) * 100 : 0;
+    const videosLeft = videoUrls.length - (lastWatchedIndex + 1);
     
      if (isLoading) {
          return (
@@ -180,13 +200,13 @@ export default function VideoTaskPage() {
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>দৈনিক সর্বোচ্চ {dailyLimit} বার ভিডিও দেখতে পারবেন।</span>
+                                            <span>দৈনিক সর্বোচ্চ {videoUrls.length} বার ভিডিও দেখতে পারবেন।</span>
                                         </li>
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
-                                    ভিডিও দেখুন
+                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full" disabled={videoUrls.length === 0}>
+                                    {videoUrls.length > 0 ? 'খেলা শুরু করুন' : 'আজকের জন্য কোনো ভিডিও নেই'}
                                 </Button>
                             </CardContent>
                         </Card>
@@ -196,53 +216,58 @@ export default function VideoTaskPage() {
                     <Card className="overflow-hidden shadow-lg">
                         <CardContent className="p-6 flex flex-col items-center text-center">
                             <div className="w-full aspect-video bg-slate-900 rounded-lg flex flex-col items-center justify-center text-white relative mb-6">
-                                {!isWatching && !canClaim && (
+                                {isWatching ? (
                                     <>
-                                        <PlayCircle className="w-20 h-20 text-slate-500 mb-4" />
-                                        <h3 className="text-xl font-bold">ভিডিও দেখে আয় করুন</h3>
-                                    </>
-                                )}
-                                {isWatching && (
-                                    <>
-                                        <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-lg font-bold flex items-center gap-2">
-                                            <Clock className="w-5 h-5" />
+                                        <iframe
+                                            src={videoUrls[currentVideoIndex]}
+                                            title="YouTube video player"
+                                            frameBorder="0"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                            allowFullScreen
+                                            className="w-full h-full"
+                                        ></iframe>
+                                        <div className="absolute top-2 right-2 bg-black/50 text-white px-3 py-1 rounded-full text-sm font-bold flex items-center gap-2">
+                                            <Clock className="w-4 h-4" />
                                             <span>{countdown}s</span>
                                         </div>
                                         <div className="absolute bottom-0 left-0 w-full h-2">
                                             <Progress value={progressValue} className="h-2 rounded-none" />
                                         </div>
-                                        <p className="text-2xl font-bold">ভিডিওটি দেখুন...</p>
                                     </>
-                                )}
-                                {canClaim && (
-                                    <div className="flex flex-col items-center justify-center">
-                                        <CheckCircle className="w-20 h-20 text-primary mb-4" />
-                                        <h3 className="text-2xl font-bold text-slate-800">পুরস্কার সংগ্রহ করুন</h3>
+                                ) : (
+                                    <div className="text-center">
+                                        {canClaim ? (
+                                             <div className="flex flex-col items-center justify-center">
+                                                <CheckCircle className="w-20 h-20 text-primary mb-4" />
+                                                <h3 className="text-2xl font-bold text-slate-800">পুরস্কার সংগ্রহ করুন</h3>
+                                            </div>
+                                        ) : (
+                                             <>
+                                                <PlayCircle className="w-20 h-20 text-slate-500 mb-4" />
+                                                <h3 className="text-xl font-bold">ভিডিও দেখে আয় করুন</h3>
+                                                <p className="text-slate-400">ভিডিও #{currentVideoIndex + 1}</p>
+                                            </>
+                                        )}
                                     </div>
                                 )}
                             </div>
 
-                            {!isWatching && !canClaim && (
-                                <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleWatchVideo} disabled={videosLeft <= 0}>
-                                    <PlayCircle className="mr-2" />
-                                    পরবর্তী ভিডিও দেখুন
-                                </Button>
-                            )}
-                            {canClaim && (
-                                <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleClaimClick} disabled={isSubmitting}>
-                                    {isSubmitting ? 'প্রসেসিং...' : 'পুরস্কার সংগ্রহ করুন'}
-                                </Button>
-                            )}
-                            {isWatching && (
+                             {isWatching ? (
                                 <Button className="w-full max-w-sm h-14 text-xl rounded-full" disabled>
                                     <Clock className="mr-2 animate-spin" />
                                     অপেক্ষা করুন...
                                 </Button>
+                            ) : canClaim ? (
+                                <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleClaimClick}>
+                                    পুরস্কার সংগ্রহ করুন
+                                </Button>
+                            ) : (
+                                <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleWatchVideo} disabled={videosLeft <= 0}>
+                                    <PlayCircle className="mr-2" />
+                                    {videosLeft > 0 ? `পরবর্তী ভিডিও দেখুন (${videosLeft}টি বাকি)` : 'আজকের জন্য শেষ'}
+                                </Button>
                             )}
 
-                            <p className="text-sm text-slate-500 mt-4">
-                                {videosLeft > 0 ? `আজকের জন্য ${videosLeft}টি ভিডিও বাকি আছে` : "আজকের জন্য আপনার ভিডিও দেখার সুযোগ শেষ"}
-                            </p>
                         </CardContent>
                     </Card>
                 </>
@@ -272,5 +297,3 @@ export default function VideoTaskPage() {
         </div>
     );
 }
-
-    

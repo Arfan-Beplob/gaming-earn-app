@@ -11,11 +11,18 @@ import { db } from '@/lib/firebase';
 import { ref, onValue, update } from 'firebase/database';
 import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 
 interface TaskSetting {
     reward: string;
     dailyLimit: string;
     duration?: string;
+}
+
+interface VideoSettings {
+    reward: string;
+    duration: string;
+    urls: string;
 }
 
 interface SpinWheelSettings {
@@ -33,7 +40,6 @@ const allTasks = [
     { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
-    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
 ];
 
 const offerTasks = [
@@ -44,6 +50,7 @@ const offerTasks = [
 
 export default function AdminSettingsPage() {
     const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
+    const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ''});
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     
@@ -63,13 +70,20 @@ export default function AdminSettingsPage() {
                         dailyLimit: data.spinWheel.dailyLimit?.toString() || ''
                     });
                 }
+                 // Video Settings
+                if (data.video) {
+                    setVideoSettings({
+                        reward: data.video.reward?.toString() || '',
+                        duration: data.video.duration?.toString() || '',
+                        urls: data.video.urls?.join('\\n') || ''
+                    });
+                }
                 // Other Task Settings
                 const newTaskSettings: { [key: string]: TaskSetting } = {};
                 allTasks.forEach(task => {
                     newTaskSettings[task.id] = {
                         reward: data[task.id]?.reward?.toString() || '',
                         dailyLimit: data[task.id]?.dailyLimit?.toString() || '',
-                        duration: data[task.id]?.duration?.toString() || '',
                     }
                 });
                 setTaskSettings(newTaskSettings);
@@ -124,12 +138,28 @@ export default function AdminSettingsPage() {
         }
         handleSaveSettings('spinWheel', { rewards: rewardsArray, dailyLimit: limit });
     }
+    
+    const handleSaveVideoSettings = () => {
+        const reward = parseInt(videoSettings.reward, 10);
+        const duration = parseInt(videoSettings.duration, 10);
+        const urls = videoSettings.urls.split('\\n').map(url => url.trim()).filter(url => url.length > 0);
+
+        if (isNaN(reward) || reward < 0 || isNaN(duration) || duration <= 0) {
+             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কার এবং সময়কাল লিখুন।' });
+            return;
+        }
+        if (urls.length === 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কমপক্ষে একটি ভিডিও ইউআরএল দিন।' });
+            return;
+        }
+        
+        handleSaveSettings('video', { reward, duration, urls });
+    };
 
     const handleSaveTaskSetting = (taskId: string) => {
         const settings = taskSettings[taskId];
         const reward = parseInt(settings.reward, 10);
         const dailyLimit = parseInt(settings.dailyLimit, 10);
-        const duration = settings.duration ? parseInt(settings.duration, 10) : undefined;
         
         if (isNaN(reward) || reward < 0 || isNaN(dailyLimit) || dailyLimit <= 0) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক মান লিখুন।' });
@@ -137,14 +167,6 @@ export default function AdminSettingsPage() {
         }
         
         const updates: any = { reward, dailyLimit };
-        if (taskId === 'video') {
-            if (duration === undefined || isNaN(duration) || duration <= 0) {
-                 toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক ভিডিওর সময়কাল লিখুন।' });
-                return;
-            }
-            updates.duration = duration;
-        }
-        
         handleSaveSettings(taskId, updates);
     }
     
@@ -212,6 +234,55 @@ export default function AdminSettingsPage() {
                     </CardContent>
                 </Card>
 
+                 {/* Video Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><CircleDollarSign className="w-6 h-6"/> ভিডিও দেখুন সেটিংস</CardTitle>
+                        <CardDescription>ভিডিও দেখার পুরস্কার, সময়কাল এবং ইউআরএল নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                         <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="video-reward">পুরস্কারের পরিমাণ</Label>
+                                <Input
+                                    id="video-reward"
+                                    type="number"
+                                    placeholder="8"
+                                    value={videoSettings.reward}
+                                    onChange={(e) => setVideoSettings(p => ({...p, reward: e.target.value}))}
+                                    disabled={savingStates['video']}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="video-duration">ভিডিওর সময়কাল (সেকেন্ড)</Label>
+                                <Input
+                                    id="video-duration"
+                                    type="number"
+                                    placeholder="30"
+                                    value={videoSettings.duration}
+                                    onChange={(e) => setVideoSettings(p => ({...p, duration: e.target.value}))}
+                                    disabled={savingStates['video']}
+                                />
+                            </div>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="video-urls">ভিডিও ইউআরএল তালিকা (প্রতি লাইনে একটি)</Label>
+                            <Textarea
+                                id="video-urls"
+                                placeholder="https://www.youtube.com/embed/videoid1\\nhttps://www.youtube.com/embed/videoid2"
+                                value={videoSettings.urls}
+                                onChange={(e) => setVideoSettings(p => ({...p, urls: e.target.value}))}
+                                disabled={savingStates['video']}
+                                className="min-h-[100px]"
+                            />
+                        </div>
+                        <Button onClick={handleSaveVideoSettings} disabled={savingStates['video']}>
+                            {savingStates['video'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            ভিডিও সেটিংস সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+
                 {/* Other Task Cards */}
                 {allTasks.map(task => (
                     <Card key={task.id}>
@@ -242,19 +313,7 @@ export default function AdminSettingsPage() {
                                     disabled={savingStates[task.id]}
                                 />
                             </div>
-                            {task.id === 'video' && (
-                                <div className="space-y-2">
-                                    <Label htmlFor={`${task.id}-duration`}>ভিডিওর সময়কাল (সেকেন্ড)</Label>
-                                    <Input
-                                        id={`${task.id}-duration`}
-                                        type="number"
-                                        placeholder="30"
-                                        value={taskSettings[task.id]?.duration || ''}
-                                        onChange={(e) => setTaskSettings(p => ({...p, [task.id]: {...p[task.id], duration: e.target.value}}))}
-                                        disabled={savingStates[task.id]}
-                                    />
-                                </div>
-                            )}
+                           
                             <Button onClick={() => handleSaveTaskSetting(task.id)} disabled={savingStates[task.id]}>
                                 {savingStates[task.id] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 {task.title} সেটিংস সেভ করুন
@@ -297,4 +356,3 @@ export default function AdminSettingsPage() {
     );
 }
 
-    
