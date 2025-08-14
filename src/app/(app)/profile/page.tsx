@@ -86,6 +86,7 @@ export default function ProfilePage() {
     };
 
     const handleAvatarClick = () => {
+        if(isUploading || isSaving) return;
         fileInputRef.current?.click();
     };
 
@@ -191,24 +192,20 @@ export default function ProfilePage() {
 
             <Card className="shadow-lg overflow-hidden">
                  <CardHeader className="items-center text-center !pb-4 bg-slate-50 relative">
-                     <div className="relative group">
+                     <div className="relative group cursor-pointer" onClick={handleAvatarClick}>
                         <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
                             <AvatarImage src={user.photoURL || "https://placehold.co/150x150.png"} data-ai-hint="user avatar" />
                             <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        {(isEditing || !isEditing) && (
-                            <button 
-                                onClick={handleAvatarClick}
-                                disabled={isUploading || isSaving}
-                                className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                                {isUploading ? 
-                                    <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : 
-                                    <Upload className="w-8 h-8" />
-                                }
-                            </button>
-                        )}
-                        <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+                        <div 
+                            className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                            {isUploading ? 
+                                <div className="w-8 h-8 border-4 border-white border-t-transparent rounded-full animate-spin"></div> : 
+                                <Upload className="w-8 h-8" />
+                            }
+                        </div>
+                        <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" disabled={isUploading || isSaving}/>
                      </div>
                      
                     {!isEditing ? (
@@ -227,14 +224,14 @@ export default function ProfilePage() {
                                 value={editableName}
                                 onChange={(e) => setEditableName(e.target.value)}
                                 className="h-12 text-center text-xl font-bold"
-                                disabled={isSaving}
+                                disabled={isSaving || isUploading}
                             />
                              <CardDescription>{user.email}</CardDescription>
                             <div className="flex gap-2 justify-center">
-                                <Button size="icon" className="bg-red-500 hover:bg-red-600" onClick={handleCancelEdit} disabled={isSaving}>
+                                <Button size="icon" className="bg-red-500 hover:bg-red-600" onClick={handleCancelEdit} disabled={isSaving || isUploading}>
                                     <X className="h-5 w-5" />
                                 </Button>
-                                <Button size="icon" className="bg-green-500 hover:bg-green-600" onClick={handleSave} disabled={isSaving}>
+                                <Button size="icon" className="bg-green-500 hover:bg-green-600" onClick={handleSave} disabled={isSaving || isUploading}>
                                     {isSaving ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <Check className="h-5 w-5" />}
                                 </Button>
                             </div>
