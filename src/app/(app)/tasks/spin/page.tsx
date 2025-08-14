@@ -10,7 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
-import Image from 'next/image';
 
 const Wheel = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
     const numSegments = rewards.length;
@@ -109,7 +108,7 @@ export default function SpinWheelPage() {
             <main className="container py-6 space-y-6">
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="relative w-80 h-80 md:w-96 md:h-96 mb-8 flex items-center justify-center">
+                        <div className="relative w-64 h-64 md:w-80 md:h-80 mb-8 flex items-center justify-center">
                            <div className="absolute w-[95%] h-[95%] flex items-center justify-center">
                                 <Wheel rotation={rotation} rewards={rewards} />
                            </div>
@@ -121,10 +120,10 @@ export default function SpinWheelPage() {
                                 </div>
                             </div>
                            <div 
-                                className="absolute w-24 h-24 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
+                                className="absolute w-20 h-20 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
                                 onClick={handleSpin}
                             >
-                                <span className="font-bold text-rose-500 text-2xl">স্পিন</span>
+                                <span className="font-bold text-rose-500 text-xl">স্পিন</span>
                            </div>
                         </div>
 
