@@ -16,7 +16,7 @@ import dynamic from 'next/dynamic';
 const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCard), { ssr: false });
 const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
-function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: number) => void, reward: number }) {
+function ScratchCard({ onComplete, reward, isScratched }: { onComplete: (scratchedPercent: number) => void, reward: number, isScratched: boolean }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
 
@@ -31,6 +31,11 @@ function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: nu
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
         }
+        
+        if (isScratched) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
 
         const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         gradient.addColorStop(0, '#bdc3c7');
@@ -40,7 +45,7 @@ function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: nu
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.globalCompositeOperation = 'destination-out';
-    }, []);
+    }, [isScratched]);
 
     const getPosition = (e: React.MouseEvent | React.TouchEvent) => {
         const canvas = canvasRef.current;
@@ -57,13 +62,14 @@ function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: nu
 
     const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
         e.preventDefault();
+        if(isScratched) return;
         setIsDrawing(true);
         draw(e);
     };
 
     const draw = (e: React.MouseEvent | React.TouchEvent) => {
         e.preventDefault();
-        if (!isDrawing) return;
+        if (!isDrawing || isScratched) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
@@ -76,7 +82,7 @@ function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: nu
     };
 
     const stopDrawing = () => {
-        if (!isDrawing) return;
+        if (!isDrawing || isScratched) return;
         setIsDrawing(false);
         
         const canvas = canvasRef.current;
@@ -150,13 +156,22 @@ export default function ScratchCardPage() {
     }, []);
 
     const generateNewCard = () => {
-        setCurrentReward(Math.floor(Math.random() * 20) + 5);
-        setIsCardScratched(false);
-        setShowConfetti(false);
+        if(scratchesLeft > 0) {
+            setCurrentReward(Math.floor(Math.random() * 20) + 5);
+            setIsCardScratched(false);
+            setShowConfetti(false);
+            setScratchesLeft(prev => prev - 1);
+        } else {
+             toast({
+                variant: "destructive",
+                title: "শেষ",
+                description: "আজকের জন্য আপনার স্ক্র্যাচ কার্ড শেষ।",
+            });
+        }
     }
 
     const handleScratchComplete = (scratchedPercent: number) => {
-        if (isCardScratched || scratchedPercent < 50) return;
+        if (isCardScratched || scratchedPercent < 50 || isSubmitting) return;
 
         setIsCardScratched(true);
         if (!userId) return;
@@ -178,7 +193,6 @@ export default function ScratchCardPage() {
                 className: "bg-green-100 text-green-700 border-green-300"
             });
             setShowConfetti(true);
-            setScratchesLeft(prev => prev - 1);
         }).catch(() => {
             toast({
                 variant: "destructive",
@@ -219,15 +233,15 @@ export default function ScratchCardPage() {
                         
                         <AnimatePresence mode="wait">
                             <motion.div
-                                key={scratchesLeft}
+                                key={currentReward}
                                 initial={{ opacity: 0, scale: 0.8 }}
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.8 }}
                                 transition={{ duration: 0.5 }}
                                 className="w-full flex justify-center"
                             >
-                                {scratchesLeft > 0 ? (
-                                    <ScratchCardCanvas onComplete={handleScratchComplete} reward={currentReward} />
+                                {scratchesLeft >= 0 ? (
+                                    <ScratchCardCanvas onComplete={handleScratchComplete} reward={currentReward} isScratched={isCardScratched} />
                                 ) : (
                                      <div className="w-full aspect-[1.618] max-w-sm rounded-2xl bg-slate-200 flex items-center justify-center">
                                         <p className="text-slate-600 text-xl font-bold">আজকের জন্য শেষ</p>
@@ -250,10 +264,10 @@ export default function ScratchCardPage() {
                     </CardContent>
                 </Card>
 
-                 {scratchesLeft > 0 && isCardScratched && (
+                 {isCardScratched && (
                     <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}}>
-                        <Button onClick={generateNewCard} className="w-full h-12 text-lg">
-                           পরবর্তী কার্ড
+                        <Button onClick={generateNewCard} className="w-full h-12 text-lg" disabled={scratchesLeft <= 0}>
+                           {scratchesLeft > 0 ? 'পরবর্তী কার্ড' : 'আজকের জন্য শেষ'}
                         </Button>
                     </motion.div>
                  )}
