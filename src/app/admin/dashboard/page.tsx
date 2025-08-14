@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart, DollarSign, Users, Activity, Eye } from "lucide-react";
+import { DollarSign, Users, Activity, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -15,13 +15,13 @@ interface User {
     name: string;
     email: string;
     balance: number;
-    status: 'Active' | 'Banned'; // Assuming status can be these values
+    status: 'Active' | 'Banned';
 }
 
 interface Stats {
     totalUsers: number;
     totalEarnings: number;
-    activeTasks: number; // This can be a static value for now
+    activeTasks: number;
 }
 
 export default function AdminDashboardPage() {
@@ -51,7 +51,6 @@ export default function AdminDashboardPage() {
             setLoading(false);
         });
 
-        // Cleanup listener on component unmount
         return () => unsubscribe();
     }, []);
 
