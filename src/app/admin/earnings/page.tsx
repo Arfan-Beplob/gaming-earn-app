@@ -82,12 +82,12 @@ export default function AdminEarningsPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="overflow-auto">
-                        <Table>
+                        <Table className="table-fixed">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-[50%] px-2">কাজের নাম</TableHead>
-                                    <TableHead className="text-center px-2">কতবার সম্পন্ন হয়েছে</TableHead>
-                                    <TableHead className="text-right px-2">মোট উপার্জন</TableHead>
+                                    <TableHead className="px-2" style={{ width: '50%' }}>কাজের নাম</TableHead>
+                                    <TableHead className="text-center px-2" style={{ width: '25%' }}>কতবার সম্পন্ন হয়েছে</TableHead>
+                                    <TableHead className="text-right px-2" style={{ width: '25%' }}>মোট উপার্জন</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
