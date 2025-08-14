@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { ref, onValue, update, get } from 'firebase/database';
+import { ref, update, get } from 'firebase/database';
 import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
@@ -59,7 +59,10 @@ const offerTasks = [
 export default function AdminSettingsPage() {
     const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
     const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
-    const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
+    const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({
+        'scratch': { reward: '', dailyLimit: '' },
+        'memory-match': { reward: '', dailyLimit: '' }
+    });
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     
     const [allQuizSettings, setAllQuizSettings] = useState<{ [key in QuizType]: QuizSettings }>({
