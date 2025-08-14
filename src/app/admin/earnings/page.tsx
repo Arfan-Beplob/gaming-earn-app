@@ -101,7 +101,7 @@ export default function AdminEarningsPage() {
                                 ) : earnings.length > 0 ? (
                                     earnings.map((source) => (
                                         <TableRow key={source.name}>
-                                            <TableCell className="font-medium whitespace-nowrap px-2 py-3 text-sm">{source.name}</TableCell>
+                                            <TableCell className="font-medium whitespace-normal break-words px-2 py-3 text-sm">{source.name}</TableCell>
                                             <TableCell className="text-center px-2 py-3 text-xs sm:text-sm">{source.count.toLocaleString('bn-BD')} বার</TableCell>
                                             <TableCell className="text-right font-semibold whitespace-nowrap px-2 py-3 text-sm">
                                                 ৳{source.total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
