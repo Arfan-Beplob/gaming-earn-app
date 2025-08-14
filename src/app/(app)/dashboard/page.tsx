@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { TaskCard } from "@/components/app/task-card";
 import type { Task } from "@/lib/types";
 import { Gamepad2, PenSquare, Rocket } from "lucide-react";
