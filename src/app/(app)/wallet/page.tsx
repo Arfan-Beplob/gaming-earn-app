@@ -12,7 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogClose
+  DialogClose,
+  DialogFooter
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
@@ -111,8 +112,15 @@ export default function WalletPage() {
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle className="text-center text-2xl mb-2">উইথড্র নিশ্চিত করুন</DialogTitle>
-                        <DialogDescription className="text-center">
+                        {selectedMethod && (
+                            <div className="flex justify-center items-center gap-3">
+                                <div className={cn("p-2 rounded-full", selectedMethod.bgColor)}>
+                                    <selectedMethod.icon className={cn("w-6 h-6", selectedMethod.color)} />
+                                </div>
+                                <DialogTitle className="text-2xl">উইথড্র নিশ্চিত করুন</DialogTitle>
+                            </div>
+                        )}
+                        <DialogDescription className="text-center pt-2">
                            আপনি {selectedMethod?.name} এর মাধ্যমে টাকা তুলতে যাচ্ছেন।
                         </DialogDescription>
                     </DialogHeader>
@@ -121,12 +129,12 @@ export default function WalletPage() {
                         <Input placeholder={`টাকার পরিমাণ (সর্বোচ্চ ৳${currentBalance.toLocaleString('bn-BD')})`} type="number" className="h-12 text-center" />
                     </div>
                      <Separator />
-                    <div className="flex justify-between items-center pt-4">
+                    <DialogFooter className="pt-4">
                         <DialogClose asChild>
-                            <Button variant="outline" className="w-full mr-2">বাতিল</Button>
+                            <Button variant="outline" className="w-full">বাতিল করুন</Button>
                         </DialogClose>
-                        <Button onClick={handleConfirmWithdrawal} className="w-full ml-2">নিশ্চিত করুন</Button>
-                    </div>
+                        <Button onClick={handleConfirmWithdrawal} className="w-full">নিশ্চিত করুন</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </div>
