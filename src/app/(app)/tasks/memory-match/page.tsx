@@ -1,15 +1,178 @@
+
 'use client';
 
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { CheckCircle, BrainCircuit, ArrowLeft } from "lucide-react";
+import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { ref, onValue, runTransaction } from "firebase/database";
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import Confetti from 'react-confetti';
+
+const cardIcons = ['Cat', 'Dog', 'Bird', 'Fish', 'Rabbit', 'Turtle', 'Lion', 'Elephant'];
+
+const generateCards = () => {
+    const icons = [...cardIcons, ...cardIcons];
+    const shuffledIcons = icons.sort(() => Math.random() - 0.5);
+    return shuffledIcons.map((icon, index) => ({
+        id: index,
+        icon: icon,
+        isFlipped: false,
+        isMatched: false,
+    }));
+};
+
+interface MemoryCardProps {
+    card: { id: number; icon: string; isFlipped: boolean; isMatched: boolean; };
+    onClick: (id: number) => void;
+    isDisabled: boolean;
+}
+
+const MemoryCard = ({ card, onClick, isDisabled }: MemoryCardProps) => (
+    <motion.div
+        className="aspect-square perspective-1000"
+        onClick={() => !card.isFlipped && !isDisabled && onClick(card.id)}
+    >
+        <motion.div
+            className={cn("relative w-full h-full rounded-lg shadow-md transition-transform duration-500 preserve-3d", { 'cursor-pointer': !isDisabled })}
+            animate={{ rotateY: card.isFlipped || card.isMatched ? 180 : 0 }}
+            transition={{ duration: 0.5 }}
+        >
+            <div className="absolute w-full h-full backface-hidden flex items-center justify-center bg-slate-200 rounded-lg">
+                <BrainCircuit className="w-1/2 h-1/2 text-slate-400" />
+            </div>
+            <div className="absolute w-full h-full backface-hidden rotate-y-180 flex items-center justify-center bg-primary/20 rounded-lg">
+                <span className="text-4xl">{card.icon.slice(0, 2)}</span>
+            </div>
+        </motion.div>
+    </motion.div>
+);
 
 export default function MemoryMatchPage() {
+    const [cards, setCards] = useState(generateCards());
+    const [flippedCards, setFlippedCards] = useState<number[]>([]);
+    const [isChecking, setIsChecking] = useState(false);
+    const [moves, setMoves] = useState(0);
+    const [gamesLeft, setGamesLeft] = useState(3);
+    const [isGameWon, setIsGameWon] = useState(false);
+    const [showConfetti, setShowConfetti] = useState(false);
+
+    const [userId, setUserId] = useState<string | null>(null);
+    const [userBalance, setUserBalance] = useState(0);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                setUserId(user.uid);
+                const userRef = ref(db, 'users/' + user.uid);
+                onValue(userRef, (snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.val();
+                        setUserBalance(data.balance || 0);
+                        // TODO: Add daily game limit logic from DB
+                    }
+                });
+            } catch (e) {
+                console.error("Failed to parse user from localStorage", e);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        if (flippedCards.length === 2) {
+            setIsChecking(true);
+            setMoves(prev => prev + 1);
+            const [firstCardIndex, secondCardIndex] = flippedCards;
+            const firstCard = cards[firstCardIndex];
+            const secondCard = cards[secondCardIndex];
+
+            if (firstCard.icon === secondCard.icon) {
+                setCards(prevCards => prevCards.map(card =>
+                    card.icon === firstCard.icon ? { ...card, isMatched: true } : card
+                ));
+                setFlippedCards([]);
+                setIsChecking(false);
+            } else {
+                setTimeout(() => {
+                    setCards(prevCards => prevCards.map((card, index) =>
+                        index === firstCardIndex || index === secondCardIndex ? { ...card, isFlipped: false } : card
+                    ));
+                    setFlippedCards([]);
+                    setIsChecking(false);
+                }, 1000);
+            }
+        }
+    }, [flippedCards, cards]);
+
+    useEffect(() => {
+        const allMatched = cards.every(card => card.isMatched);
+        if (allMatched && cards.length > 0) {
+            setIsGameWon(true);
+            handleWin();
+        }
+    }, [cards]);
+
+    const handleWin = () => {
+        if (!userId) return;
+        const reward = 20; // Example reward
+        setShowConfetti(true);
+
+        const userRef = ref(db, 'users/' + userId);
+        runTransaction(userRef, (currentData) => {
+            if (currentData) {
+                currentData.balance = (currentData.balance || 0) + reward;
+                currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
+                // TODO: Update transaction history and daily limit
+            }
+            return currentData;
+        }).then(() => {
+            toast({
+                title: "অভিনন্দন!",
+                description: `আপনি ৳${reward} জিতেছেন!`,
+                className: "bg-green-100 text-green-700 border-green-300"
+            });
+        }).catch((error) => {
+            toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে।" });
+        });
+    };
+
+    const handleCardClick = (id: number) => {
+        if (flippedCards.length < 2 && !cards[id].isFlipped) {
+            setCards(prevCards => prevCards.map(card =>
+                card.id === id ? { ...card, isFlipped: true } : card
+            ));
+            setFlippedCards(prev => [...prev, id]);
+        }
+    };
+
+    const resetGame = () => {
+        if (gamesLeft > 1) {
+            setGamesLeft(prev => prev - 1);
+            setCards(generateCards());
+            setFlippedCards([]);
+            setMoves(0);
+            setIsGameWon(false);
+            setShowConfetti(false);
+        } else {
+            toast({
+                variant: "destructive",
+                title: "শেষ",
+                description: "আজকের জন্য আপনার খেলা শেষ।",
+            });
+        }
+    };
+
     return (
         <div className="bg-slate-50 min-h-screen">
+            {showConfetti && <Confetti recycle={false} onConfettiComplete={() => setShowConfetti(false)} />}
             <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
                 <div className="container flex h-20 items-center justify-between">
                     <Link href="/dashboard">
@@ -19,59 +182,45 @@ export default function MemoryMatchPage() {
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">মেমরি ম্যাচ</h1>
                     <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                        ৳80
+                        ৳{userBalance.toLocaleString('bn-BD')}
                     </Badge>
                 </div>
             </header>
 
             <main className="container py-6 space-y-6">
-                <Card className="overflow-hidden shadow-lg">
-                    <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="p-5 bg-pink-500/10 rounded-2xl mb-4">
-                            <BrainCircuit className="w-16 h-16 text-pink-500" />
-                        </div>
-                        <h2 className="text-2xl font-bold text-slate-800">মেমরি ম্যাচ</h2>
-                        <p className="text-slate-500 mt-1">কার্ড মিলান করুন ও পুরস্কার জিতুন</p>
-                        <Separator className="my-6" />
-                        <div className="flex justify-around w-full">
-                            <div className="text-center">
-                                <p className="text-slate-500">পুরস্কার</p>
-                                <p className="font-bold text-lg text-primary">৳10-50</p>
-                            </div>
-                            <div className="text-center">
-                                <p className="text-slate-500">অবশিষ্ট</p>
-                                <p className="font-bold text-lg text-pink-500">2 বার</p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
                 <Card>
-                    <CardContent className="p-6">
-                        <h3 className="font-bold text-lg mb-4 text-slate-800">গেমের নিয়ম</h3>
-                        <ul className="space-y-3 text-slate-600">
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>কার্ড জোড়া মিলান করুন</span>
-                            </li>
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>দ্রুত সম্পন্ন করলে বেশি পয়েন্ট</span>
-                            </li>
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>দৈনিক সর্বোচ্চ 3 বার খেলা যাবে</span>
-                            </li>
-                        </ul>
+                    <CardContent className="p-4 flex justify-around items-center text-center">
+                        <div>
+                            <p className="text-slate-500">চাল</p>
+                            <p className="font-bold text-2xl text-primary">{moves}</p>
+                        </div>
+                        <div>
+                            <p className="text-slate-500">অবশিষ্ট</p>
+                            <p className="font-bold text-2xl text-pink-500">{gamesLeft}</p>
+                        </div>
                     </CardContent>
                 </Card>
+                
+                <div className="grid grid-cols-4 gap-4">
+                    {cards.map(card => (
+                        <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || isGameWon} />
+                    ))}
+                </div>
+
+                <AnimatePresence>
+                    {isGameWon && (
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                        >
+                            <Button onClick={resetGame} className="w-full h-14 text-xl rounded-full">
+                                <RefreshCw className="mr-2" />
+                                {gamesLeft > 1 ? 'আবার খেলুন' : 'আজকের জন্য শেষ'}
+                            </Button>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </main>
-            
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-sm border-t">
-                <Button className="w-full h-14 text-xl rounded-full">
-                    গেম শুরু করুন
-                </Button>
-            </div>
         </div>
     );
 }
