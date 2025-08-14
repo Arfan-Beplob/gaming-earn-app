@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, Settings } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -80,8 +80,6 @@ export default function AdminDashboardPage() {
         const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
             const taskSettings = snapshot.val() || {};
             const activeCount = allTasks.reduce((count, task) => {
-                // A task is active if it's not explicitly set to disabled in the database.
-                // If a task setting doesn't exist, it's enabled by default.
                 const isEnabled = taskSettings[task.id]?.enabled ?? true;
                 return isEnabled ? count + 1 : count;
             }, 0);
@@ -146,7 +144,7 @@ export default function AdminDashboardPage() {
                 <p className="text-muted-foreground">অ্যাপ্লিকেশন পরিচালনার জন্য আপনার কন্ট্রোল সেন্টার।</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                  <Link href="/admin/users">
                     <Card className="hover:bg-slate-100 transition-colors">
                         <CardContent className="p-4 flex items-center gap-4">
@@ -182,6 +180,19 @@ export default function AdminDashboardPage() {
                                 <p className="text-2xl font-bold">
                                     {stats.activeTasks !== null ? `${stats.activeTasks} / ${stats.totalTasks}` : <Loader2 className="h-6 w-6 animate-spin"/>}
                                 </p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 </Link>
+                 <Link href="/admin/settings">
+                    <Card className="hover:bg-slate-100 transition-colors">
+                        <CardContent className="p-4 flex items-center gap-4">
+                            <div className="p-3 rounded-full bg-orange-500/10">
+                                <Settings className="h-8 w-8 text-orange-500" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">সেটিংস</p>
+                                <p className="text-2xl font-bold">গেম পরিচালনা</p>
                             </div>
                         </CardContent>
                     </Card>

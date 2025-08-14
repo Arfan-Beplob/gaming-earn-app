@@ -18,8 +18,7 @@ interface SpinWheelSettings {
 }
 
 export default function AdminSettingsPage() {
-    const [rewards, setRewards] = useState<string>('');
-    const [dailyLimit, setDailyLimit] = useState<string>('');
+    const [spinSettings, setSpinSettings] = useState({ rewards: '', dailyLimit: '' });
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
@@ -29,8 +28,10 @@ export default function AdminSettingsPage() {
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
                 const data: SpinWheelSettings = snapshot.val();
-                setRewards(data.rewards?.join(', ') || '');
-                setDailyLimit(data.dailyLimit?.toString() || '');
+                setSpinSettings({
+                    rewards: data.rewards?.join(', ') || '',
+                    dailyLimit: data.dailyLimit?.toString() || ''
+                });
             }
             setIsLoading(false);
         });
@@ -38,10 +39,10 @@ export default function AdminSettingsPage() {
         return () => unsubscribe();
     }, []);
 
-    const handleSave = () => {
+    const handleSaveSpinSettings = () => {
         setIsSaving(true);
-        const rewardsArray = rewards.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
-        const limit = parseInt(dailyLimit, 10);
+        const rewardsArray = spinSettings.rewards.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
+        const limit = parseInt(spinSettings.dailyLimit, 10);
         
         if (rewardsArray.length === 0) {
             toast({
@@ -87,7 +88,7 @@ export default function AdminSettingsPage() {
         <div className="space-y-8">
              <div>
                 <h1 className="text-3xl font-bold">অ্যাপ সেটিংস</h1>
-                <p className="text-muted-foreground">এখান থেকে অ্যাপের বিভিন্ন সেটিংস পরিবর্তন করুন।</p>
+                <p className="text-muted-foreground">এখান থেকে অ্যাপের বিভিন্ন কাজ এবং গেমের সেটিংস পরিবর্তন করুন।</p>
             </div>
 
             <Card>
@@ -109,8 +110,8 @@ export default function AdminSettingsPage() {
                                 <Input
                                     id="rewards"
                                     placeholder="10, 20, 5, 50, 0"
-                                    value={rewards}
-                                    onChange={(e) => setRewards(e.target.value)}
+                                    value={spinSettings.rewards}
+                                    onChange={(e) => setSpinSettings(prev => ({...prev, rewards: e.target.value}))}
                                     disabled={isSaving}
                                     className="h-12 text-base"
                                 />
@@ -121,21 +122,21 @@ export default function AdminSettingsPage() {
                                     id="dailyLimit"
                                     type="number"
                                     placeholder="5"
-                                    value={dailyLimit}
-                                    onChange={(e) => setDailyLimit(e.target.value)}
+                                    value={spinSettings.dailyLimit}
+                                    onChange={(e) => setSpinSettings(prev => ({...prev, dailyLimit: e.target.value}))}
                                     disabled={isSaving}
                                      className="h-12 text-base"
                                 />
                             </div>
                             <Separator />
-                            <Button onClick={handleSave} disabled={isSaving} size="lg">
+                            <Button onClick={handleSaveSpinSettings} disabled={isSaving} size="lg">
                                 {isSaving ? (
                                     <>
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                         সেভ হচ্ছে...
                                     </>
                                 ) : (
-                                    'সেটিংস সেভ করুন'
+                                    'স্পিন সেটিংস সেভ করুন'
                                 )}
                             </Button>
                         </div>
