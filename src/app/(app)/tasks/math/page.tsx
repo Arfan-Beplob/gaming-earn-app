@@ -100,9 +100,14 @@ export default function MathQuizPage() {
                 push(transactionsRef, transactionData);
 
                 toast({
-                    title: "সঠিক উত্তর!",
+                    title: (
+                        <div className="flex items-center gap-2">
+                            <CheckCircle className="h-5 w-5 text-green-500" />
+                            <span className="font-bold">সঠিক উত্তর!</span>
+                        </div>
+                    ),
                     description: `আপনি ৳${reward} জিতেছেন!`,
-                    className: "bg-green-100 text-green-700 border-green-300"
+                    className: "bg-green-50 border-green-200 text-slate-800"
                 });
                 setQuizzesLeft(prev => prev - 1);
                 setQuestion(generateQuestion());

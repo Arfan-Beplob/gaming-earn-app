@@ -94,9 +94,14 @@ export default function VideoTaskPage() {
             push(transactionsRef, transactionData);
 
             toast({
-                title: "অভিনন্দন!",
+                title: (
+                    <div className="flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <span className="font-bold">অভিনন্দন!</span>
+                    </div>
+                ),
                 description: `আপনি ৳${REWARD_AMOUNT} জিতেছেন!`,
-                className: "bg-green-100 text-green-700 border-green-300"
+                className: "bg-green-50 border-green-200 text-slate-800"
             });
             setVideosLeft(prev => prev - 1);
             setCanClaim(false);

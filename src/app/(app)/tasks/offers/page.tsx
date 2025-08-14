@@ -86,9 +86,14 @@ export default function OffersPage() {
             push(completedOfferRef, true); // Mark offer as completed
 
             toast({
-                title: "অফার সম্পন্ন!",
+                title: (
+                    <div className="flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <span className="font-bold">অফার সম্পন্ন!</span>
+                    </div>
+                ),
                 description: `আপনি ৳${offer.reward} জিতেছেন!`,
-                className: "bg-green-100 text-green-700 border-green-300"
+                className: "bg-green-50 border-green-200 text-slate-800"
             });
             setCompletedOffers(prev => [...prev, offer.id]);
         }).catch((error) => {

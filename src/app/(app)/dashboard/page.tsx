@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle } from "lucide-react";
 import Link from 'next/link';
 import { useEffect, useState } from "react";
 import { ref, onValue, runTransaction, push } from "firebase/database";
@@ -122,8 +122,14 @@ export default function DashboardPage() {
         push(transactionsRef, transactionData);
 
         toast({
-            title: "অভিনন্দন!",
+            title: (
+                <div className="flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <span className="font-bold">অভিনন্দন!</span>
+                </div>
+            ),
             description: `আপনি ৳${bonusAmount} ডেইলি বোনাস পেয়েছেন।`,
+            className: "bg-green-50 border-green-200 text-slate-800"
         })
     }).catch((error) => {
         console.error("Bonus collection failed: ", error);

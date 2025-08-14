@@ -174,8 +174,14 @@ export default function SpinWheelPage() {
                 push(transactionsRef, transactionData);
 
                 toast({
-                    title: "সফল!",
+                    title: (
+                        <div className="flex items-center gap-2">
+                            <CheckCircle className="h-5 w-5 text-green-500" />
+                            <span className="font-bold">সফল!</span>
+                        </div>
+                    ),
                     description: `আপনার একাউন্টে ৳${reward} যোগ করা হয়েছে।`,
+                    className: "bg-green-50 border-green-200 text-slate-800"
                 });
              }).catch((err) => {
                  toast({ variant: 'destructive', title: 'ব্যর্থ', description: 'কিছু একটা সমস্যা হয়েছে।'});
