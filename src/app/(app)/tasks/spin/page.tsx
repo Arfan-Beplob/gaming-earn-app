@@ -22,42 +22,48 @@ const WheelSVG = ({ rotation }: { rotation: number }) => (
         viewBox="0 0 300 300"
         className="w-full h-full"
         animate={{ rotate: rotation }}
-        transition={{ duration: 5, ease: "circOut" }}
+        transition={{ duration: 5, ease: 'circOut' }}
     >
         <defs>
             <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000000" floodOpacity="0.3"/>
+                <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000000" floodOpacity="0.2"/>
             </filter>
         </defs>
         <g filter="url(#shadow)">
-            <circle cx="150" cy="150" r="145" fill="#fde047" stroke="#fbbf24" strokeWidth="10" />
+            <circle cx="150" cy="150" r="148" fill="#fde047" stroke="#fbbf24" strokeWidth="4" />
             {rewards.map((reward, i) => {
-                const startAngle = i * ANGLE_PER_SEGMENT;
-                const endAngle = (i + 1) * ANGLE_PER_SEGMENT;
-                const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
-                const x1 = 150 + 145 * Math.cos(Math.PI * startAngle / 180);
-                const y1 = 150 + 145 * Math.sin(Math.PI * startAngle / 180);
-                const x2 = 150 + 145 * Math.cos(Math.PI * endAngle / 180);
-                const y2 = 150 + 145 * Math.sin(Math.PI * endAngle / 180);
+                const startAngle = i * ANGLE_PER_SEGMENT - 90; // Offset by -90 to start from top
+                const endAngle = (i + 1) * ANGLE_PER_SEGMENT - 90;
+                const largeArcFlag = ANGLE_PER_SEGMENT <= 180 ? '0' : '1';
+                
+                const x1 = 150 + 148 * Math.cos(Math.PI * startAngle / 180);
+                const y1 = 150 + 148 * Math.sin(Math.PI * startAngle / 180);
+                const x2 = 150 + 148 * Math.cos(Math.PI * endAngle / 180);
+                const y2 = 150 + 148 * Math.sin(Math.PI * endAngle / 180);
+                
                 const colors = ["#fca5a5", "#fdba74", "#fcd34d", "#a7f3d0", "#a5f3fc", "#a78bfa", "#f9a8d4", "#fbcfe8"];
+                
                 return (
                     <path
                         key={i}
-                        d={`M150,150 L${x1},${y1} A145,145 0 ${largeArcFlag},1 ${x2},${y2} Z`}
+                        d={`M150,150 L${x1},${y1} A148,148 0 ${largeArcFlag},1 ${x2},${y2} Z`}
                         fill={colors[i % colors.length]}
                     />
                 );
             })}
         </g>
         {rewards.map((reward, i) => {
-            const angle = (i * ANGLE_PER_SEGMENT) + (ANGLE_PER_SEGMENT / 2);
+            const angle = (i * ANGLE_PER_SEGMENT) + (ANGLE_PER_SEGMENT / 2) - 90; // Adjust angle for text
+            const textX = 150 + 100 * Math.cos(Math.PI * angle / 180);
+            const textY = 150 + 100 * Math.sin(Math.PI * angle / 180);
+
             return (
-                <text
+                 <text
                     key={i}
-                    x="150"
-                    y="150"
+                    x={textX}
+                    y={textY}
                     dy="8"
-                    transform={`translate(0, 0) rotate(${angle} 150 150) translate(80, 0) rotate(-${angle})`}
+                    transform={`rotate(${angle + 90}, ${textX}, ${textY})`}
                     fill="#44403c"
                     fontSize="24"
                     fontWeight="bold"
@@ -67,6 +73,8 @@ const WheelSVG = ({ rotation }: { rotation: number }) => (
                 </text>
             );
         })}
+        <circle cx="150" cy="150" r="148" fill="none" stroke="#fbbf24" strokeWidth="4" />
+
     </motion.svg>
 );
 
@@ -168,7 +176,7 @@ export default function SpinWheelPage() {
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
                          <div className="relative w-72 h-72 md:w-80 md:h-80 mb-8 flex items-center justify-center">
-                           <div className="absolute w-full h-full flex items-center justify-center">
+                           <div className="absolute w-full h-full p-2 flex items-center justify-center">
                                 <WheelSVG rotation={rotation} />
                            </div>
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
