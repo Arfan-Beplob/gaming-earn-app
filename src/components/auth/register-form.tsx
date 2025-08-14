@@ -30,6 +30,11 @@ const formSchema = z.object({
 
 const adminEmail = 'admin@gamingearn.com';
 
+// Function to generate a random 6-character alphanumeric code
+const generateReferralCode = () => {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+};
+
 export function RegisterForm() {
   const router = useRouter();
   const { toast } = useToast();
@@ -74,9 +79,20 @@ export function RegisterForm() {
 
         // Check if referral code is valid
         if (referralCode) {
-            const referrerRef = ref(db, `users/${referralCode}`);
-            const referrerSnapshot = await get(referrerRef);
-            if (!referrerSnapshot.exists()) {
+            const referrerQuery = child(dbRef, 'users');
+            const allUsersSnapshot = await get(referrerQuery);
+            let referrerId: string | null = null;
+            if(allUsersSnapshot.exists()) {
+                const allUsers = allUsersSnapshot.val();
+                for (const id in allUsers) {
+                    if (allUsers[id].referralCode === referralCode) {
+                        referrerId = id;
+                        break;
+                    }
+                }
+            }
+
+            if (!referrerId) {
                 toast({
                     variant: "destructive",
                     title: 'রেফারেল ব্যর্থ',
@@ -84,36 +100,9 @@ export function RegisterForm() {
                 });
                 return;
             }
-        }
-        
-        await set(ref(db, 'users/' + userId), {
-            name: values.name,
-            email: values.email,
-            password: values.password, // Storing password for demo login. NOT SECURE.
-            balance: referralCode ? newUserBonus : 0,
-            daily_earnings: 0,
-            isAdmin: false,
-            referralCode: userId, // User's own referral code is their ID
-            referredBy: referralCode || null,
-            referrals: 0,
-        });
-
-        // Add transaction for new user's bonus
-        if(referralCode) {
-            const newUserTransactionData = {
-                type: 'উপার্জন',
-                description: 'রেফারেল বোনাস',
-                amount: newUserBonus,
-                date: new Date().toISOString(),
-                status: 'সম্পন্ন'
-            };
-            const newUserTransactionsRef = ref(db, `users/${userId}/transactions`);
-            await push(newUserTransactionsRef, newUserTransactionData);
-        }
-
-        // Give bonus to the referrer
-        if (referralCode) {
-            const referrerRef = ref(db, `users/${referralCode}`);
+            
+            const referrerRef = ref(db, `users/${referrerId}`);
+             // Give bonus to the referrer
             await runTransaction(referrerRef, (currentData) => {
                 if (currentData) {
                     currentData.balance = (currentData.balance || 0) + referrerBonus;
@@ -129,8 +118,33 @@ export function RegisterForm() {
                 date: new Date().toISOString(),
                 status: 'সম্পন্ন'
             };
-            const referrerTransactionsRef = ref(db, `users/${referralCode}/transactions`);
+            const referrerTransactionsRef = ref(db, `users/${referrerId}/transactions`);
             await push(referrerTransactionsRef, referrerTransactionData);
+        }
+        
+        await set(ref(db, 'users/' + userId), {
+            name: values.name,
+            email: values.email,
+            password: values.password, // Storing password for demo login. NOT SECURE.
+            balance: referralCode ? newUserBonus : 0,
+            daily_earnings: 0,
+            isAdmin: false,
+            referralCode: generateReferralCode(), // User's own unique referral code
+            referredBy: referralCode || null,
+            referrals: 0,
+        });
+
+        // Add transaction for new user's bonus
+        if(referralCode) {
+            const newUserTransactionData = {
+                type: 'উপার্জন',
+                description: 'রেফারেল বোনাস',
+                amount: newUserBonus,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const newUserTransactionsRef = ref(db, `users/${userId}/transactions`);
+            await push(newUserTransactionsRef, newUserTransactionData);
         }
 
         toast({

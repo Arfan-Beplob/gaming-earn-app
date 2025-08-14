@@ -59,7 +59,7 @@ export default function ProfilePage() {
                 const localUser = JSON.parse(userStr);
                 if (localUser.uid) {
                     setUserId(localUser.uid);
-                    // Set initial user from localStorage to avoid flicker
+                    // Set initial user from localStorage to avoid flicker and ensure referralCode is available
                     setUser({
                         name: localUser.name || 'ব্যবহারকারী',
                         email: localUser.email,
@@ -75,15 +75,7 @@ export default function ProfilePage() {
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
                             const userData = snapshot.val();
-                            setUser({ // Update with full data from DB
-                                name: userData.name,
-                                email: userData.email,
-                                photoURL: userData.photoURL,
-                                balance: userData.balance,
-                                referrals: userData.referrals,
-                                referralCode: userData.referralCode,
-                                daily_earnings: userData.daily_earnings,
-                            });
+                            setUser(userData); // Update with full data from DB
                             setEditableName(userData.name);
                         } else {
                             handleLogout(true);

@@ -31,7 +31,7 @@ export default function ReferPage() {
                         if (snapshot.exists()) {
                             const data = snapshot.val();
                             setUserData({
-                                referralCode: data.referralCode || user.uid,
+                                referralCode: data.referralCode,
                                 referrals: data.referrals || 0
                             });
                         }

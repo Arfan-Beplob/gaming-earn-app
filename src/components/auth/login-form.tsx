@@ -85,14 +85,13 @@ export function LoginForm() {
                 // Remove password before storing in localStorage
                 delete userData.password;
                 
-                // Ensure all necessary user data, including referralCode, is stored
                 const userToStore = { 
                   uid: userId, 
                   name: userData.name,
                   email: userData.email,
                   photoURL: userData.photoURL || null,
                   isAdmin: userData.isAdmin || false,
-                  referralCode: userData.referralCode || userId
+                  referralCode: userData.referralCode // Always get it from DB
                 };
                 localStorage.setItem('user', JSON.stringify(userToStore));
 
