@@ -14,42 +14,17 @@ import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion } from 'framer-motion';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
-type Operator = '+' | '-' | '*';
-
-const generateQuestion = () => {
-    const operators: Operator[] = ['+', '-', '*'];
-    const operator = operators[Math.floor(Math.random() * operators.length)];
-    let num1, num2, answer;
-
-    switch (operator) {
-        case '+':
-            num1 = Math.floor(Math.random() * 20) + 1;
-            num2 = Math.floor(Math.random() * 20) + 1;
-            answer = num1 + num2;
-            break;
-        case '-':
-            num1 = Math.floor(Math.random() * 20) + 10;
-            num2 = Math.floor(Math.random() * num1) + 1;
-            answer = num1 - num2;
-            break;
-        case '*':
-            num1 = Math.floor(Math.random() * 10) + 1;
-            num2 = Math.floor(Math.random() * 10) + 1;
-            answer = num1 * num2;
-            break;
-    }
-
-    return {
-        text: `${num1} ${operator} ${num2} = ?`,
-        answer: answer,
-    };
-};
+interface QuizQuestion {
+    question: string;
+    answer: string;
+}
 
 const DEFAULT_LIMIT = 10;
 const DEFAULT_REWARD = 5;
 
 export default function MathQuizPage() {
-    const [question, setQuestion] = useState(generateQuestion());
+    const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>([]);
+    const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion | null>(null);
     const [answer, setAnswer] = useState('');
     const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
@@ -61,6 +36,12 @@ export default function MathQuizPage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const { toast } = useToast();
+
+     const generateQuestion = (questions: QuizQuestion[]) => {
+        if (questions.length === 0) return null;
+        const randomIndex = Math.floor(Math.random() * questions.length);
+        return questions[randomIndex];
+    };
 
     useEffect(() => {
         const userStr = localStorage.getItem('user');
@@ -78,6 +59,11 @@ export default function MathQuizPage() {
                 setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
                 setRewardAmount(settings.reward || DEFAULT_REWARD);
                 setQuizzesLeft(settings.dailyLimit || DEFAULT_LIMIT);
+                
+                const questions = settings.questions || [];
+                setAllQuestions(questions);
+                setCurrentQuestion(generateQuestion(questions));
+
             } else {
                 setQuizzesLeft(DEFAULT_LIMIT);
             }
@@ -88,12 +74,12 @@ export default function MathQuizPage() {
     }, []);
 
     const handleSubmit = () => {
-        if (!answer || isSubmitting || !userId || pendingReward !== null) return;
+        if (!answer || isSubmitting || !userId || pendingReward !== null || !currentQuestion) return;
 
         setIsSubmitting(true);
-        const userAnswer = parseInt(answer, 10);
+        const userAnswer = answer.trim();
         
-        if (userAnswer === question.answer) {
+        if (userAnswer === currentQuestion.answer.toString()) {
             setPendingReward(rewardAmount); // Set the reward to be collected
         } else {
             toast({
@@ -140,7 +126,7 @@ export default function MathQuizPage() {
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
             setQuizzesLeft(prev => prev - 1);
-            setQuestion(generateQuestion());
+            setCurrentQuestion(generateQuestion(allQuestions));
             setAnswer('');
         }).catch((error) => {
             toast({
@@ -154,7 +140,8 @@ export default function MathQuizPage() {
         });
     }
 
-    const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null;
+    const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null || !currentQuestion;
+    const noQuestionsAvailable = !isLoading && allQuestions.length === 0;
 
     if (isLoading) {
          return (
@@ -205,8 +192,8 @@ export default function MathQuizPage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
-                                    খেলা শুরু করুন
+                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full" disabled={noQuestionsAvailable}>
+                                    {noQuestionsAvailable ? 'এখন কোনো কুইজ নেই' : 'খেলা শুরু করুন'}
                                 </Button>
                             </CardContent>
                         </Card>
@@ -218,12 +205,12 @@ export default function MathQuizPage() {
                                 <div className="p-5 bg-blue-500/10 rounded-2xl mb-4">
                                     <Puzzle className="w-16 h-16 text-blue-500" />
                                 </div>
-                                <h2 className="text-3xl font-bold text-slate-800 tracking-widest">{question.text}</h2>
+                                <h2 className="text-3xl font-bold text-slate-800 tracking-widest">{currentQuestion?.question}</h2>
                                 <p className="text-slate-500 mt-1">সঠিক উত্তর দিয়ে পুরস্কার জিতুন</p>
                                 <Separator className="my-6" />
                                 <div className="w-full max-w-sm">
                                     <Input
-                                        type="number"
+                                        type="text"
                                         placeholder="আপনার উত্তর লিখুন"
                                         value={answer}
                                         onChange={(e) => setAnswer(e.target.value)}
@@ -270,5 +257,7 @@ export default function MathQuizPage() {
         </div>
     );
 }
+
+    
 
     

@@ -15,7 +15,6 @@ import { Separator } from '@/components/ui/separator';
 interface TaskSetting {
     reward: string;
     dailyLimit: string;
-    duration?: string;
 }
 
 interface VideoSettings {
@@ -35,8 +34,17 @@ interface OfferSettings {
     }
 }
 
+interface MathQuestion {
+    question: string;
+    answer: string;
+}
+interface MathSettings {
+    reward: string;
+    dailyLimit: string;
+    questions: MathQuestion[];
+}
+
 const allTasks = [
-    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
 ];
@@ -52,6 +60,7 @@ export default function AdminSettingsPage() {
     const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
+    const [mathSettings, setMathSettings] = useState<MathSettings>({ reward: '', dailyLimit: '', questions: [{ question: '', answer: '' }] });
     
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
@@ -62,14 +71,12 @@ export default function AdminSettingsPage() {
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
                 const data = snapshot.val();
-                // Spin Settings
                 if (data.spinWheel) {
                     setSpinSettings({
                         rewards: data.spinWheel.rewards?.join(', ') || '',
                         dailyLimit: data.spinWheel.dailyLimit?.toString() || ''
                     });
                 }
-                 // Video Settings
                 if (data.video) {
                     setVideoSettings({
                         reward: data.video.reward?.toString() || '',
@@ -77,7 +84,13 @@ export default function AdminSettingsPage() {
                         urls: Array.isArray(data.video.urls) && data.video.urls.length > 0 ? data.video.urls : ['']
                     });
                 }
-                // Other Task Settings
+                 if (data.math) {
+                    setMathSettings({
+                        reward: data.math.reward?.toString() || '',
+                        dailyLimit: data.math.dailyLimit?.toString() || '',
+                        questions: Array.isArray(data.math.questions) && data.math.questions.length > 0 ? data.math.questions : [{ question: '', answer: '' }]
+                    });
+                }
                 const newTaskSettings: { [key: string]: TaskSetting } = {};
                 allTasks.forEach(task => {
                     newTaskSettings[task.id] = {
@@ -86,9 +99,7 @@ export default function AdminSettingsPage() {
                     }
                 });
                 setTaskSettings(newTaskSettings);
-
-                // Offer Settings
-                 if (data.offers) {
+                if (data.offers) {
                     const newOfferSettings: OfferSettings = {};
                     offerTasks.forEach(offer => {
                         newOfferSettings[offer.id] = {
@@ -97,7 +108,6 @@ export default function AdminSettingsPage() {
                     });
                     setOfferSettings(newOfferSettings);
                 }
-
             }
             setIsLoading(false);
         });
@@ -138,7 +148,7 @@ export default function AdminSettingsPage() {
         handleSaveSettings('spinWheel', { rewards: rewardsArray, dailyLimit: limit });
     }
     
-     const handleVideoUrlChange = (index: number, value: string) => {
+    const handleVideoUrlChange = (index: number, value: string) => {
         const newUrls = [...videoSettings.urls];
         newUrls[index] = value;
         setVideoSettings(p => ({ ...p, urls: newUrls }));
@@ -196,6 +206,39 @@ export default function AdminSettingsPage() {
         }
         handleSaveSettings('offers', updates);
     }
+    
+    const handleMathQuestionChange = (index: number, field: 'question' | 'answer', value: string) => {
+        const newQuestions = [...mathSettings.questions];
+        newQuestions[index][field] = value;
+        setMathSettings(p => ({ ...p, questions: newQuestions }));
+    };
+
+    const addMathQuestion = () => {
+        setMathSettings(p => ({ ...p, questions: [...p.questions, { question: '', answer: '' }] }));
+    };
+
+    const removeMathQuestion = (index: number) => {
+        const newQuestions = mathSettings.questions.filter((_, i) => i !== index);
+        setMathSettings(p => ({ ...p, questions: newQuestions.length > 0 ? newQuestions : [{ question: '', answer: '' }] }));
+    };
+
+    const handleSaveMathSettings = () => {
+        const reward = parseInt(mathSettings.reward, 10);
+        const dailyLimit = parseInt(mathSettings.dailyLimit, 10);
+        const questions = mathSettings.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
+
+        if (isNaN(reward) || reward < 0 || isNaN(dailyLimit) || dailyLimit <= 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কার এবং দৈনিক সীমা লিখুন।' });
+            return;
+        }
+        if (questions.length === 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কমপক্ষে একটি প্রশ্ন ও উত্তর দিন।' });
+            return;
+        }
+
+        handleSaveSettings('math', { reward, dailyLimit, questions });
+    };
+
 
     if (isLoading) {
         return (
@@ -244,6 +287,79 @@ export default function AdminSettingsPage() {
                         <Button onClick={handleSaveSpinSettings} disabled={savingStates['spinWheel']}>
                             {savingStates['spinWheel'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             স্পিন সেটিংস সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+                
+                 {/* Math Quiz Card */}
+                <Card className="lg:row-span-2">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Puzzle className="w-6 h-6"/> ম্যাথ কুইজ সেটিংস</CardTitle>
+                        <CardDescription>ম্যাথ কুইজের পুরস্কার, দৈনিক খেলার সীমা এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                         <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="math-reward">পুরস্কারের পরিমাণ</Label>
+                                <Input
+                                    id="math-reward"
+                                    type="number"
+                                    placeholder="5"
+                                    value={mathSettings.reward}
+                                    onChange={(e) => setMathSettings(p => ({...p, reward: e.target.value}))}
+                                    disabled={savingStates['math']}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="math-dailyLimit">দৈনিক খেলার সংখ্যা</Label>
+                                <Input
+                                    id="math-dailyLimit"
+                                    type="number"
+                                    placeholder="10"
+                                    value={mathSettings.dailyLimit}
+                                    onChange={(e) => setMathSettings(p => ({...p, dailyLimit: e.target.value}))}
+                                    disabled={savingStates['math']}
+                                />
+                            </div>
+                        </div>
+                        <Separator />
+                         <div className="space-y-4">
+                            <Label>প্রশ্ন এবং উত্তর</Label>
+                            {mathSettings.questions.map((q, index) => (
+                                <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
+                                    <Input
+                                        placeholder={`প্রশ্ন #${index + 1}`}
+                                        value={q.question}
+                                        onChange={(e) => handleMathQuestionChange(index, 'question', e.target.value)}
+                                        disabled={savingStates['math']}
+                                        className="flex-1"
+                                    />
+                                    <Input
+                                        placeholder="সঠিক উত্তর"
+                                        value={q.answer}
+                                        onChange={(e) => handleMathQuestionChange(index, 'answer', e.target.value)}
+                                        disabled={savingStates['math']}
+                                        className="w-full md:w-32"
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => removeMathQuestion(index)}
+                                        disabled={savingStates['math'] || mathSettings.questions.length === 1}
+                                        className="text-red-500 hover:text-red-600"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </Button>
+                                </div>
+                            ))}
+                             <Button variant="outline" size="sm" onClick={addMathQuestion} disabled={savingStates['math']} className="mt-2">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                প্রশ্ন যোগ করুন
+                            </Button>
+                        </div>
+                        <Button onClick={handleSaveMathSettings} disabled={savingStates['math']} className="w-full">
+                            {savingStates['math'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            ম্যাথ কুইজ সেটিংস সেভ করুন
                         </Button>
                     </CardContent>
                 </Card>
@@ -384,3 +500,5 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
+
+    
