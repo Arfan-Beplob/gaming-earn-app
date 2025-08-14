@@ -34,7 +34,7 @@ interface MemoryCardProps {
 }
 
 const MemoryCard = ({ card, onClick, isDisabled }: MemoryCardProps) => (
-    <motion.div
+    <div
         className="aspect-square perspective-1000"
         onClick={() => !card.isFlipped && !isDisabled && onClick(card.id)}
     >
@@ -50,7 +50,7 @@ const MemoryCard = ({ card, onClick, isDisabled }: MemoryCardProps) => (
                 <span className="text-4xl">{card.icon}</span>
             </div>
         </motion.div>
-    </motion.div>
+    </div>
 );
 
 export default function MemoryMatchPage() {
@@ -114,8 +114,9 @@ export default function MemoryMatchPage() {
     }, [flippedCards, cards]);
 
     useEffect(() => {
+        if(!isGameStarted) return;
         const allMatched = cards.every(card => card.isMatched);
-        if (allMatched && cards.length > 0 && isGameStarted) {
+        if (allMatched && cards.length > 0) {
             setIsGameWon(true);
             handleWin();
         }
@@ -162,13 +163,25 @@ export default function MemoryMatchPage() {
             setMoves(0);
             setIsGameWon(false);
             setShowConfetti(false);
+            setIsGameStarted(true); // Keep the game board visible
         } else {
             toast({
                 variant: "destructive",
                 title: "শেষ",
                 description: "আজকের জন্য আপনার খেলা শেষ।",
             });
+            // Optionally, navigate away or show a 'game over' screen
+            setIsGameStarted(false);
         }
+    };
+    
+    const startGame = () => {
+        setCards(generateCards());
+        setFlippedCards([]);
+        setMoves(0);
+        setIsGameWon(false);
+        setShowConfetti(false);
+        setIsGameStarted(true);
     };
 
     return (
@@ -215,7 +228,7 @@ export default function MemoryMatchPage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                <Button onClick={startGame} className="w-full h-14 text-xl rounded-full">
                                     খেলা শুরু করুন
                                 </Button>
                             </CardContent>
@@ -238,7 +251,7 @@ export default function MemoryMatchPage() {
                         
                         <div className="grid grid-cols-4 gap-4">
                             {cards.map(card => (
-                                <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || isGameWon} />
+                                <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || card.isMatched} />
                             ))}
                         </div>
 
@@ -260,5 +273,4 @@ export default function MemoryMatchPage() {
             </main>
         </div>
     );
-
-    
+}
