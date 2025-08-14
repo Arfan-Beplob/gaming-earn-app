@@ -13,17 +13,18 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { motion } from 'framer-motion';
 
-const VIDEO_DURATION = 30; // 30 seconds
+const DEFAULT_VIDEO_DURATION = 30; // 30 seconds
 const DEFAULT_REWARD = 8;
 const DEFAULT_LIMIT = 5;
 
 export default function VideoTaskPage() {
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
+    const [videoDuration, setVideoDuration] = useState(DEFAULT_VIDEO_DURATION);
     const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
     const [isLoading, setIsLoading] = useState(true);
     const [videosLeft, setVideosLeft] = useState(DEFAULT_LIMIT);
     const [isWatching, setIsWatching] = useState(false);
-    const [countdown, setCountdown] = useState(VIDEO_DURATION);
+    const [countdown, setCountdown] = useState(DEFAULT_VIDEO_DURATION);
     const [canClaim, setCanClaim] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
@@ -48,6 +49,9 @@ export default function VideoTaskPage() {
                 const settings = snapshot.val();
                 setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
                 setRewardAmount(settings.reward || DEFAULT_REWARD);
+                const duration = settings.duration || DEFAULT_VIDEO_DURATION;
+                setVideoDuration(duration);
+                setCountdown(duration);
                 setVideosLeft(settings.dailyLimit || DEFAULT_LIMIT);
             } else {
                  setVideosLeft(DEFAULT_LIMIT);
@@ -77,7 +81,7 @@ export default function VideoTaskPage() {
             return;
         }
         setIsWatching(true);
-        setCountdown(VIDEO_DURATION);
+        setCountdown(videoDuration);
         setCanClaim(false);
     };
     
@@ -130,7 +134,7 @@ export default function VideoTaskPage() {
         });
     };
 
-    const progressValue = ((VIDEO_DURATION - countdown) / VIDEO_DURATION) * 100;
+    const progressValue = ((videoDuration - countdown) / videoDuration) * 100;
     
      if (isLoading) {
          return (

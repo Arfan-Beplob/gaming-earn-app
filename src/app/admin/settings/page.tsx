@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator';
 interface TaskSetting {
     reward: string;
     dailyLimit: string;
+    duration?: string;
 }
 
 interface SpinWheelSettings {
@@ -29,10 +30,10 @@ interface OfferSettings {
 }
 
 const allTasks = [
-    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle, fields: ['reward', 'dailyLimit'] },
-    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift, fields: ['reward', 'dailyLimit'] },
-    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit, fields: ['reward', 'dailyLimit'] },
-    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign, fields: ['reward', 'dailyLimit'] },
+    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
+    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
+    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
+    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
 ];
 
 const offerTasks = [
@@ -68,6 +69,7 @@ export default function AdminSettingsPage() {
                     newTaskSettings[task.id] = {
                         reward: data[task.id]?.reward?.toString() || '',
                         dailyLimit: data[task.id]?.dailyLimit?.toString() || '',
+                        duration: data[task.id]?.duration?.toString() || '',
                     }
                 });
                 setTaskSettings(newTaskSettings);
@@ -127,11 +129,23 @@ export default function AdminSettingsPage() {
         const settings = taskSettings[taskId];
         const reward = parseInt(settings.reward, 10);
         const dailyLimit = parseInt(settings.dailyLimit, 10);
+        const duration = settings.duration ? parseInt(settings.duration, 10) : undefined;
+        
         if (isNaN(reward) || reward < 0 || isNaN(dailyLimit) || dailyLimit <= 0) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক মান লিখুন।' });
             return;
         }
-        handleSaveSettings(taskId, { reward, dailyLimit });
+        
+        const updates: any = { reward, dailyLimit };
+        if (taskId === 'video') {
+            if (duration === undefined || isNaN(duration) || duration <= 0) {
+                 toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক ভিডিওর সময়কাল লিখুন।' });
+                return;
+            }
+            updates.duration = duration;
+        }
+        
+        handleSaveSettings(taskId, updates);
     }
     
     const handleSaveOfferSettings = () => {
@@ -228,6 +242,19 @@ export default function AdminSettingsPage() {
                                     disabled={savingStates[task.id]}
                                 />
                             </div>
+                            {task.id === 'video' && (
+                                <div className="space-y-2">
+                                    <Label htmlFor={`${task.id}-duration`}>ভিডিওর সময়কাল (সেকেন্ড)</Label>
+                                    <Input
+                                        id={`${task.id}-duration`}
+                                        type="number"
+                                        placeholder="30"
+                                        value={taskSettings[task.id]?.duration || ''}
+                                        onChange={(e) => setTaskSettings(p => ({...p, [task.id]: {...p[task.id], duration: e.target.value}}))}
+                                        disabled={savingStates[task.id]}
+                                    />
+                                </div>
+                            )}
                             <Button onClick={() => handleSaveTaskSetting(task.id)} disabled={savingStates[task.id]}>
                                 {savingStates[task.id] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 {task.title} সেটিংস সেভ করুন
