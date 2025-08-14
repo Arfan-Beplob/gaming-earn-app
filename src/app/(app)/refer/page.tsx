@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -130,7 +131,7 @@ export default function ReferPage() {
                  </CardHeader>
                  <CardContent>
                     <div className="flex items-center justify-between p-4 rounded-lg bg-slate-100">
-                        <p className="font-bold text-slate-700">মোট সফল রেফারেল</p>
+                        <p className="font-bold text-slate-700">রেফার</p>
                         {userData ? (
                             <p className="font-bold text-2xl text-primary">{userData.referrals}</p>
                         ) : (
