@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -27,14 +27,25 @@ interface User {
     daily_earnings?: number;
 }
 
+const allTasks = [
+    { id: 'spin', title: "স্পিন হুইল", icon: RotateCw },
+    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
+    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
+    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
+    { id: 'refer', title: "রেফার করুন", icon: Users },
+    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
+    { id: 'offers', title: "অন্যান্য", icon: ShoppingCart },
+]
+
 interface Stats {
     totalUsers: number;
     totalEarnings: number;
-    activeTasks: number;
+    activeTasks: number | null;
+    totalTasks: number;
 }
 
 export default function AdminDashboardPage() {
-    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: 0 });
+    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: null, totalTasks: allTasks.length });
     const [topUsers, setTopUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -67,11 +78,15 @@ export default function AdminDashboardPage() {
         
         const tasksRef = ref(db, 'settings/tasks');
         const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
+            let activeCount = 0;
             if (snapshot.exists()) {
                 const tasks = snapshot.val();
-                const activeCount = Object.values(tasks).filter((task: any) => task.enabled).length;
-                setStats(prev => ({ ...prev, activeTasks: activeCount }));
+                activeCount = Object.values(tasks).filter((task: any) => task.enabled).length;
+            } else {
+                // If no settings, all tasks are enabled by default
+                activeCount = allTasks.length;
             }
+            setStats(prev => ({ ...prev, activeTasks: activeCount }));
         });
 
         return () => {
@@ -165,7 +180,9 @@ export default function AdminDashboardPage() {
                             </div>
                             <div>
                                 <p className="text-sm text-muted-foreground">সক্রিয় কাজ</p>
-                                <p className="text-2xl font-bold">{stats.activeTasks}</p>
+                                <p className="text-2xl font-bold">
+                                    {stats.activeTasks !== null ? `${stats.activeTasks} / ${stats.totalTasks}` : <Loader2 className="h-6 w-6 animate-spin"/>}
+                                </p>
                             </div>
                         </CardContent>
                     </Card>
@@ -313,5 +330,3 @@ export default function AdminDashboardPage() {
         </div>
     );
 }
-
-    
