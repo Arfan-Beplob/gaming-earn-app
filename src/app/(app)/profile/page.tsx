@@ -237,7 +237,7 @@ export default function ProfilePage() {
                         </div>
                     )}
                     
-                    {!isEditing && (
+                    {!isEditing && user?.referralCode && (
                         <div className="flex items-center gap-2 pt-2">
                             <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
                             <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
@@ -290,5 +290,7 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
+
+    
 
     
