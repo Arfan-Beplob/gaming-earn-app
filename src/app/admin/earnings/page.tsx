@@ -4,7 +4,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, DollarSign } from "lucide-react";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { ref, onValue } from "firebase/database";
 
@@ -81,7 +81,7 @@ export default function AdminEarningsPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
-                    <div className="overflow-auto">
+                    <div className="relative w-full overflow-auto">
                         <Table className="table-fixed">
                             <TableHeader>
                                 <TableRow>

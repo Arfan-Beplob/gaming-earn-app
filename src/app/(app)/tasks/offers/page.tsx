@@ -20,7 +20,7 @@ interface Offer {
 }
 
 const defaultOffers: Offer[] = [
-    { id: 'offer1', title: 'অ্যাপ ডাউনলোড', description: 'আমাদের পার্টনার অ্যাপ ডাউনলোড করে রেজিস্টার করুন।', reward: 25, actionText: 'শুরু করুন' },
+    { id: 'offer1', title: 'অ্যাপ ডাউনলোড', description: 'আমাদের পার্টনার অ্যাপ ডাউনলোড করুন।', reward: 25, actionText: 'শুরু করুন' },
     { id: 'offer2', title: 'ছোট সার্ভে', description: 'আপনার মতামত দিয়ে একটি ছোট সার্ভে সম্পন্ন করুন।', reward: 15, actionText: 'সার্ভে করুন' },
     { id: 'offer3', title: 'গেম খেলুন', description: 'পার্টনার গেমে লেভেল ৫ পর্যন্ত খেলুন।', reward: 50, actionText: 'খেলুন' },
 ];
@@ -182,5 +182,3 @@ export default function OffersPage() {
         </div>
     );
 }
-
-    
