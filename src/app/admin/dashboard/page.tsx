@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, Settings, BookOpen, Lightbulb } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, BookOpen, Lightbulb } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -29,15 +29,15 @@ interface User {
 }
 
 const allTasks = [
-    { id: 'spin', title: "স্পিন হুইল", icon: RotateCw },
-    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
-    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
-    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
-    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", icon: BookOpen },
-    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", icon: Lightbulb },
-    { id: 'refer', title: "রেফার করুন", icon: Users },
-    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
-    { id: 'offers', title: "অন্যান্য", icon: ShoppingCart },
+    { id: 'spin', title: "স্পিন হুইল" },
+    { id: 'math', title: "ম্যাথ কুইজ" },
+    { id: 'scratch', title: "স্ক্র্যাচ কার্ড" },
+    { id: 'memory-match', title: "মেমরি ম্যাচ" },
+    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান" },
+    { id: 'general-knowledge', title: "সাধারণ জ্ঞান" },
+    { id: 'refer', title: "রেফার করুন" },
+    { id: 'video', title: "ভিডিও দেখুন" },
+    { id: 'offers', title: "অন্যান্য" },
 ]
 
 interface Stats {
@@ -45,10 +45,11 @@ interface Stats {
     totalEarnings: number;
     activeTasks: number | null;
     totalTasks: number;
+    pendingWithdrawals: number;
 }
 
 export default function AdminDashboardPage() {
-    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: null, totalTasks: allTasks.length });
+    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: null, totalTasks: allTasks.length, pendingWithdrawals: 0 });
     const [topUsers, setTopUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -89,9 +90,21 @@ export default function AdminDashboardPage() {
             setStats(prev => ({ ...prev, activeTasks: activeCount }));
         });
 
+        const withdrawalRef = ref(db, 'withdrawalRequests');
+        const unsubscribeWithdrawals = onValue(withdrawalRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                const pendingCount = Object.values(data).filter((req: any) => req.status === 'অপেক্ষমান').length;
+                setStats(prev => ({...prev, pendingWithdrawals: pendingCount}));
+            } else {
+                setStats(prev => ({...prev, pendingWithdrawals: 0}));
+            }
+        });
+
         return () => {
             unsubscribeUsers();
             unsubscribeTasks();
+            unsubscribeWithdrawals();
         };
     }, []);
 
@@ -147,9 +160,9 @@ export default function AdminDashboardPage() {
                 <p className="text-muted-foreground">অ্যাপ্লিকেশন পরিচালনার জন্য আপনার কন্ট্রোল সেন্টার।</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                 <Link href="/admin/users">
-                    <Card className="hover:bg-slate-100 transition-colors">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                 <Link href="/admin/users" className="lg:col-span-1 xl:col-span-1">
+                    <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-primary/10">
                                 <Users className="h-8 w-8 text-primary" />
@@ -161,7 +174,7 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                 <Card>
+                 <Card className="lg:col-span-1 xl:col-span-1 h-full">
                     <CardContent className="p-4 flex items-center gap-4">
                         <div className="p-3 rounded-full bg-emerald-500/10">
                             <DollarSign className="h-8 w-8 text-emerald-500" />
@@ -172,8 +185,21 @@ export default function AdminDashboardPage() {
                         </div>
                     </CardContent>
                 </Card>
-                 <Link href="/admin/tasks">
-                    <Card className="hover:bg-slate-100 transition-colors">
+                <Link href="/admin/withdrawals" className="lg:col-span-1 xl:col-span-1">
+                     <Card className="hover:bg-slate-100 transition-colors h-full">
+                        <CardContent className="p-4 flex items-center gap-4">
+                            <div className="p-3 rounded-full bg-amber-500/10">
+                                <Banknote className="h-8 w-8 text-amber-500" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">পেন্ডিং উইথড্রল</p>
+                                <p className="text-2xl font-bold">{stats.pendingWithdrawals}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </Link>
+                 <Link href="/admin/tasks" className="lg:col-span-1 xl:col-span-1">
+                    <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-sky-500/10">
                                 <Activity className="h-8 w-8 text-sky-500" />
@@ -187,8 +213,8 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                 <Link href="/admin/settings">
-                    <Card className="hover:bg-slate-100 transition-colors">
+                 <Link href="/admin/settings" className="lg:col-span-2 xl:col-span-1">
+                    <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-orange-500/10">
                                 <Settings className="h-8 w-8 text-orange-500" />
@@ -343,3 +369,5 @@ export default function AdminDashboardPage() {
         </div>
     );
 }
+
+    

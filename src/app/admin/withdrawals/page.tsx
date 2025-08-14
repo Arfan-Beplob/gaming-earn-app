@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, update, runTransaction, get } from 'firebase/database';
-import { Loader2, Check, X, Clock, User, Phone, Calendar, Hash, Copy, MessageSquareWarning } from 'lucide-react';
+import { Loader2, Check, X, Clock, User, Phone, Calendar, Hash, Copy, MessageSquareWarning, Banknote } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -262,7 +262,7 @@ export default function AdminWithdrawalsPage() {
                                 <span className="font-semibold text-slate-800">{selectedRequest.accountNumber} ({selectedRequest.method})</span>
                             </div>
                              <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500">পরিমাণ</span>
+                                <span className="text-sm text-slate-500 flex items-center gap-2"><Banknote className="w-4 h-4"/> পরিমাণ</span>
                                 <span className="font-bold text-lg text-red-600">৳{Math.abs(selectedRequest.amount).toLocaleString('bn-BD')}</span>
                             </div>
                             <div className="flex justify-between items-center">
@@ -285,7 +285,7 @@ export default function AdminWithdrawalsPage() {
                             </div>
                             {selectedRequest.status === 'ব্যর্থ' && selectedRequest.failureReason && (
                                 <div className="pt-2">
-                                    <h4 className="text-sm text-slate-500 flex items-center gap-2 mb-1">
+                                    <h4 className="text-sm text-slate-500 flex items-center gap-2">
                                         <MessageSquareWarning className="w-4 h-4"/> ব্যর্থতার কারণ
                                     </h4>
                                     <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
@@ -334,3 +334,5 @@ export default function AdminWithdrawalsPage() {
         </div>
     );
 }
+
+    
