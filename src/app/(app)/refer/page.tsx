@@ -8,6 +8,7 @@ import { CheckCircle, Copy, Gift, Share2, Users } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
 import { ref, onValue } from 'firebase/database';
 import { db } from '@/lib/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface UserData {
     referralCode: string;
@@ -15,7 +16,7 @@ interface UserData {
 }
 
 export default function ReferPage() {
-    const [userData, setUserData] = useState<UserData>({ referralCode: 'লোড হচ্ছে...', referrals: 0 });
+    const [userData, setUserData] = useState<UserData | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
 
@@ -31,7 +32,7 @@ export default function ReferPage() {
                         if (snapshot.exists()) {
                             const data = snapshot.val();
                             setUserData({
-                                referralCode: data.referralCode,
+                                referralCode: data.referralCode || '',
                                 referrals: data.referrals || 0
                             });
                         }
@@ -44,6 +45,7 @@ export default function ReferPage() {
     }, []);
 
     const handleCopyCode = () => {
+        if (!userData || !userData.referralCode) return;
         const textToCopy = `আমার রেফারেল কোড ব্যবহার করে গেমিং আর্ন-এ যোগ দিন এবং বোনাস জিতুন! কোড: ${userData.referralCode}`;
         navigator.clipboard.writeText(textToCopy);
         toast({
@@ -53,6 +55,7 @@ export default function ReferPage() {
     };
     
     const handleShare = async () => {
+        if (!userData || !userData.referralCode) return;
         const shareData = {
             title: 'গেমিং আর্ন-এ যোগ দিন!',
             text: `আমি আপনাকে গেমিং আর্ন অ্যাপে আমন্ত্রণ জানাচ্ছি। আমার রেফারেল কোড ব্যবহার করে সাইন আপ করুন এবং বোনাস জিতুন! কোড: ${userData.referralCode}`,
@@ -65,7 +68,6 @@ export default function ReferPage() {
                  handleCopyCode();
             }
         } catch (error: any) {
-            // Don't log error if user cancels share
             if (error.name === 'AbortError' || error.message.includes('Permission denied')) {
                  handleCopyCode();
                  toast({
@@ -99,17 +101,23 @@ export default function ReferPage() {
                     <div>
                         <p className="text-sm text-slate-500 mb-2">আপনার ইউনিক রেফারেল কোড</p>
                         <div className="flex items-center justify-center w-full max-w-sm mx-auto">
-                            <Input
-                                readOnly
-                                value={userData.referralCode}
-                                className="h-14 text-center text-xl font-bold tracking-widest bg-slate-100 border-dashed"
-                            />
-                            <Button size="icon" variant="ghost" className="h-14 w-14" onClick={handleCopyCode}>
-                                <Copy className="w-6 h-6" />
-                            </Button>
+                            {userData ? (
+                                <>
+                                    <Input
+                                        readOnly
+                                        value={userData.referralCode}
+                                        className="h-14 text-center text-xl font-bold tracking-widest bg-slate-100 border-dashed"
+                                    />
+                                    <Button size="icon" variant="ghost" className="h-14 w-14" onClick={handleCopyCode} disabled={!userData.referralCode}>
+                                        <Copy className="w-6 h-6" />
+                                    </Button>
+                                </>
+                            ) : (
+                                <Skeleton className="h-14 w-full" />
+                            )}
                         </div>
                     </div>
-                    <Button className="w-full max-w-sm h-14 text-lg" onClick={handleShare}>
+                    <Button className="w-full max-w-sm h-14 text-lg" onClick={handleShare} disabled={!userData || !userData.referralCode}>
                         <Share2 className="mr-2" />
                         এখনই শেয়ার করুন
                     </Button>
@@ -123,7 +131,11 @@ export default function ReferPage() {
                  <CardContent>
                     <div className="flex items-center justify-between p-4 rounded-lg bg-slate-100">
                         <p className="font-bold text-slate-700">মোট সফল রেফারেল</p>
-                        <p className="font-bold text-2xl text-primary">{userData.referrals}</p>
+                        {userData ? (
+                            <p className="font-bold text-2xl text-primary">{userData.referrals}</p>
+                        ) : (
+                            <Skeleton className="h-8 w-8" />
+                        )}
                     </div>
                  </CardContent>
             </Card>
