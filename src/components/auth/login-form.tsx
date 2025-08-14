@@ -53,14 +53,13 @@ export function LoginForm() {
     try {
         const snapshot = await get(child(dbRef, `users/${userId}`));
         if (snapshot.exists()) {
-            // NOTE: In a real app, you'd verify a hashed password.
-            // Here, we're just checking against hardcoded passwords for simplicity.
-            // This will only work for the two predefined users. 
-            // For users registered via the app, this check needs to be updated.
+            const userData = snapshot.val();
+            // In a real app, you would verify a hashed password.
+            // For registered users, we are not storing password, so this check will fail.
+            // This is a temporary solution for the two hardcoded users.
             const expectedPassword = hardcodedPasswords[values.email];
 
             if (expectedPassword && expectedPassword === values.password) {
-                const userData = snapshot.val();
                  // Add uid to the user data before storing in localStorage
                 const userToStore = { uid: userId, ...userData };
                 localStorage.setItem('user', JSON.stringify(userToStore));
