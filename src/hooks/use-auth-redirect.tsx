@@ -12,12 +12,27 @@ export function useAuthRedirect(isAdminRoute = false) {
 
   useEffect(() => {
     const checkAuth = async () => {
-        // Public routes
+        // Public routes that don't need auth check
         if (['/login', '/register', '/'].includes(pathname)) {
-            setIsAuth(true);
+            // If a logged-in user tries to access login/register, redirect them
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                try {
+                    const localUser = JSON.parse(userStr);
+                    if (localUser.isAdmin) {
+                        router.replace('/admin/dashboard');
+                    } else {
+                        router.replace('/dashboard');
+                    }
+                } catch (e) {
+                    // Ignore parsing errors, let them proceed
+                }
+            }
+            setIsAuth(true); // Allow rendering of public page
             return;
         }
 
+        // Protected routes
         const userStr = localStorage.getItem('user');
         if (!userStr) {
             router.replace('/login');
@@ -27,7 +42,7 @@ export function useAuthRedirect(isAdminRoute = false) {
         try {
             const localUser = JSON.parse(userStr);
             if (!localUser.uid) {
-                throw new Error("No UID found");
+                throw new Error("No UID found in localStorage");
             }
 
             const dbRef = ref(db);
@@ -35,20 +50,24 @@ export function useAuthRedirect(isAdminRoute = false) {
 
             if (snapshot.exists()) {
                 const dbUser = snapshot.val();
-                 // Merge fresh data from DB with local data, just in case
-                localStorage.setItem('user', JSON.stringify({ ...localUser, ...dbUser }));
+                 // Merge fresh data from DB with local data
+                localStorage.setItem('user', JSON.stringify({ uid: localUser.uid, ...dbUser }));
                 
+                // Route protection logic
                 if (isAdminRoute && !dbUser.isAdmin) {
+                    // Non-admin trying to access admin route
                     router.replace('/dashboard');
                     return;
                 }
                 if (!isAdminRoute && dbUser.isAdmin) {
+                    // Admin trying to access non-admin route
                     router.replace('/admin/dashboard');
                     return;
                 }
+                // Correct user in correct route type
                 setIsAuth(true);
             } else {
-                 throw new Error("User not found in DB");
+                 throw new Error("User not found in DB. Logging out.");
             }
         } catch (e) {
             console.error("Auth check failed:", e);
@@ -59,7 +78,8 @@ export function useAuthRedirect(isAdminRoute = false) {
     checkAuth();
   }, [router, isAdminRoute, pathname]);
 
-  // For protected routes, we return auth status. For public, we can just return true.
+  // For protected routes, rendering depends on isAuth state.
+  // For public routes, we can always return true to prevent loading spinners.
   if (['/login', '/register', '/'].includes(pathname)) {
     return true;
   }
