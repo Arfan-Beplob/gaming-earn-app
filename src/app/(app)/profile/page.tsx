@@ -114,7 +114,6 @@ export default function ProfilePage() {
                     title: 'সফল',
                     description: 'আপনার প্রোফাইল ছবি আপডেট করা হয়েছে।',
                 });
-
             } catch (error) {
                 console.error("Image upload failed:", error);
                 toast({
@@ -294,6 +293,5 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
-}
 
     
