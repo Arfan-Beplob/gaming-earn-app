@@ -4,15 +4,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw, Star } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import Confetti from 'react-confetti';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const cardIcons = ['🐱', '🐶', '🐦', '🐠', '🐰', '🐢', '🦁', '🐘'];
 
@@ -62,6 +62,8 @@ export default function MemoryMatchPage() {
     const [isGameWon, setIsGameWon] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
+    const [pendingReward, setPendingReward] = useState<number | null>(null);
+    const [isCollecting, setIsCollecting] = useState(false);
 
     const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
@@ -72,13 +74,6 @@ export default function MemoryMatchPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-                const userRef = ref(db, 'users/' + user.uid);
-                onValue(userRef, (snapshot) => {
-                    if (snapshot.exists()) {
-                        // const data = snapshot.val();
-                        // TODO: Add daily game limit logic from DB
-                    }
-                });
             } catch (e) {
                 console.error("Failed to parse user from localStorage", e);
             }
@@ -114,17 +109,19 @@ export default function MemoryMatchPage() {
     useEffect(() => {
         if(!isGameStarted) return;
         const allMatched = cards.every(card => card.isMatched);
-        if (allMatched && cards.length > 0) {
+        if (allMatched && cards.length > 0 && !isGameWon) {
             setIsGameWon(true);
-            handleWin();
+            setPendingReward(20);
+            setShowConfetti(true);
         }
-    }, [cards, isGameStarted]);
+    }, [cards, isGameStarted, isGameWon]);
 
-    const handleWin = () => {
-        if (!userId) return;
-        const reward = 20; // Example reward
-        setShowConfetti(true);
+    const handleCollectReward = () => {
+        if (pendingReward === null || isCollecting || !userId) return;
 
+        setIsCollecting(true);
+        const reward = pendingReward;
+        
         const userRef = ref(db, 'users/' + userId);
         runTransaction(userRef, (currentData) => {
             if (currentData) {
@@ -155,6 +152,9 @@ export default function MemoryMatchPage() {
             });
         }).catch((error) => {
             toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে।" });
+        }).finally(() => {
+            setPendingReward(null);
+            setIsCollecting(false);
         });
     };
 
@@ -182,12 +182,12 @@ export default function MemoryMatchPage() {
                 title: "শেষ",
                 description: "আজকের জন্য আপনার খেলা শেষ।",
             });
-            // Optionally, navigate away or show a 'game over' screen
             setIsGameStarted(false);
         }
     };
     
     const startGame = () => {
+        setGamesLeft(3);
         setCards(generateCards());
         setFlippedCards([]);
         setMoves(0);
@@ -261,12 +261,12 @@ export default function MemoryMatchPage() {
                         
                         <div className="grid grid-cols-4 gap-4">
                             {cards.map(card => (
-                                <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || card.isMatched} />
+                                <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || card.isMatched || isGameWon} />
                             ))}
                         </div>
 
                         <AnimatePresence>
-                            {isGameWon && (
+                            {isGameWon && pendingReward === null && (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.8 }}
                                     animate={{ opacity: 1, scale: 1 }}
@@ -281,6 +281,27 @@ export default function MemoryMatchPage() {
                     </>
                 )}
             </main>
+
+            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+                <DialogContent>
+                    <DialogHeader className="items-center text-center">
+                         <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
+                             <Star className="h-10 w-10 text-yellow-500" />
+                         </div>
+                        <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
+                        <DialogDescription className="text-lg">আপনি গেমটি জিতেছেন</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-center">
+                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>
+                           {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'পুরস্কার সংগ্রহ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
 }

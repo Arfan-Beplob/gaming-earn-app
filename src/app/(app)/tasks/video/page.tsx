@@ -4,13 +4,13 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle, ArrowLeft, PlayCircle, Clock } from "lucide-react";
+import { CheckCircle, ArrowLeft, PlayCircle, Clock, Star } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
 import { Progress } from '@/components/ui/progress';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const VIDEO_DURATION = 30; // 30 seconds
 const REWARD_AMOUNT = 8;
@@ -22,6 +22,8 @@ export default function VideoTaskPage() {
     const [countdown, setCountdown] = useState(VIDEO_DURATION);
     const [canClaim, setCanClaim] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [pendingReward, setPendingReward] = useState<number | null>(null);
+    const [isCollecting, setIsCollecting] = useState(false);
 
     const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
@@ -32,15 +34,6 @@ export default function VideoTaskPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-                if (user.uid) {
-                    const userRef = ref(db, 'users/' + user.uid);
-                    onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            // const data = snapshot.val();
-                            // TODO: Add daily video limit logic from DB
-                        }
-                    });
-                }
             } catch (e) {
                 console.error("Failed to parse user from localStorage", e);
             }
@@ -61,7 +54,7 @@ export default function VideoTaskPage() {
     }, [isWatching, countdown]);
 
     const handleWatchVideo = () => {
-        if (videosLeft <= 0) {
+        if (videosLeft <= 0 || isWatching || pendingReward !== null) {
             toast({ variant: "destructive", title: "শেষ", description: "আজকের জন্য আপনার ভিডিও দেখা শেষ।" });
             return;
         }
@@ -69,24 +62,30 @@ export default function VideoTaskPage() {
         setCountdown(VIDEO_DURATION);
         setCanClaim(false);
     };
+    
+    const handleClaimClick = () => {
+        if (!canClaim) return;
+        setPendingReward(REWARD_AMOUNT);
+    }
 
-    const handleClaimReward = () => {
-        if (!userId || !canClaim || isSubmitting) return;
+    const handleCollectReward = () => {
+        if (!userId || pendingReward === null || isCollecting) return;
 
-        setIsSubmitting(true);
+        setIsCollecting(true);
+        const reward = pendingReward;
         const userRef = ref(db, 'users/' + userId);
         
         runTransaction(userRef, (currentData) => {
             if (currentData) {
-                currentData.balance = (currentData.balance || 0) + REWARD_AMOUNT;
-                currentData.daily_earnings = (currentData.daily_earnings || 0) + REWARD_AMOUNT;
+                currentData.balance = (currentData.balance || 0) + reward;
+                currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
             }
             return currentData;
         }).then(() => {
             const transactionData = {
                 type: 'উপার্জন',
                 description: 'ভিডিও দেখুন',
-                amount: REWARD_AMOUNT,
+                amount: reward,
                 date: new Date().toISOString(),
                 status: 'সম্পন্ন'
             };
@@ -100,7 +99,7 @@ export default function VideoTaskPage() {
                         <span className="font-bold">অভিনন্দন!</span>
                     </div>
                 ),
-                description: `আপনি ৳${REWARD_AMOUNT} জিতেছেন!`,
+                description: `আপনি ৳${reward} জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
             setVideosLeft(prev => prev - 1);
@@ -108,7 +107,8 @@ export default function VideoTaskPage() {
         }).catch((error) => {
             toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে।" });
         }).finally(() => {
-            setIsSubmitting(false);
+            setIsCollecting(false);
+            setPendingReward(null);
         });
     };
 
@@ -165,7 +165,7 @@ export default function VideoTaskPage() {
                             </Button>
                         )}
                         {canClaim && (
-                             <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleClaimReward} disabled={isSubmitting}>
+                             <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleClaimClick} disabled={isSubmitting}>
                                 {isSubmitting ? 'প্রসেসিং...' : 'পুরস্কার সংগ্রহ করুন'}
                             </Button>
                         )}
@@ -202,6 +202,27 @@ export default function VideoTaskPage() {
                     </CardContent>
                 </Card>
             </main>
+
+             <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+                <DialogContent>
+                    <DialogHeader className="items-center text-center">
+                         <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
+                             <Star className="h-10 w-10 text-yellow-500" />
+                         </div>
+                        <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
+                        <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-center">
+                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>
+                           {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'পুরস্কার সংগ্রহ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
 }

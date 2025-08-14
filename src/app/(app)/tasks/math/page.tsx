@@ -1,18 +1,18 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, Puzzle, ArrowLeft, XCircle } from "lucide-react";
+import { CheckCircle, Puzzle, ArrowLeft, Star } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion } from 'framer-motion';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 type Operator = '+' | '-' | '*';
 
@@ -52,6 +52,8 @@ export default function MathQuizPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
+    const [pendingReward, setPendingReward] = useState<number | null>(null);
+    const [isCollecting, setIsCollecting] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -60,15 +62,6 @@ export default function MathQuizPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-                if (user.uid) {
-                    const userRef = ref(db, 'users/' + user.uid);
-                    onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            // const data = snapshot.val();
-                            // TODO: Add daily quiz limit logic from DB
-                        }
-                    });
-                }
             } catch (e) {
                 console.error("Failed to parse user from localStorage", e);
             }
@@ -76,62 +69,73 @@ export default function MathQuizPage() {
     }, []);
 
     const handleSubmit = () => {
-        if (!answer || isSubmitting || !userId) return;
+        if (!answer || isSubmitting || !userId || pendingReward !== null) return;
 
         setIsSubmitting(true);
         const userAnswer = parseInt(answer, 10);
-        const reward = 5;
-
+        
         if (userAnswer === question.answer) {
-            const userRef = ref(db, 'users/' + userId);
-            runTransaction(userRef, (currentData) => {
-                if (currentData) {
-                    currentData.balance = (currentData.balance || 0) + reward;
-                    currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
-                }
-                return currentData;
-            }).then(() => {
-                const transactionData = {
-                    type: 'উপার্জন',
-                    description: 'ম্যাথ কুইজ',
-                    amount: reward,
-                    date: new Date().toISOString(),
-                    status: 'সম্পন্ন'
-                };
-                const transactionsRef = ref(db, `users/${userId}/transactions`);
-                push(transactionsRef, transactionData);
-
-                toast({
-                    title: (
-                        <div className="flex items-center gap-2">
-                            <CheckCircle className="h-5 w-5 text-green-500" />
-                            <span className="font-bold">সঠিক উত্তর!</span>
-                        </div>
-                    ),
-                    description: `আপনি ৳${reward} জিতেছেন!`,
-                    className: "bg-green-50 border-green-200 text-slate-800"
-                });
-                setQuizzesLeft(prev => prev - 1);
-                setQuestion(generateQuestion());
-                setAnswer('');
-            }).catch((error) => {
-                toast({
-                    variant: "destructive",
-                    title: "ব্যর্থ",
-                    description: "কিছু একটা সমস্যা হয়েছে।",
-                });
-            }).finally(() => {
-                setIsSubmitting(false);
-            });
+            setPendingReward(5); // Set the reward to be collected
         } else {
             toast({
                 variant: "destructive",
                 title: "ভুল উত্তর",
                 description: "সঠিক উত্তর দিয়ে আবার চেষ্টা করুন।",
             });
-            setIsSubmitting(false);
         }
+        setIsSubmitting(false);
     };
+
+    const handleCollectReward = () => {
+        if (pendingReward === null || isCollecting || !userId) return;
+
+        setIsCollecting(true);
+        const reward = pendingReward;
+
+        const userRef = ref(db, 'users/' + userId);
+        runTransaction(userRef, (currentData) => {
+            if (currentData) {
+                currentData.balance = (currentData.balance || 0) + reward;
+                currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
+            }
+            return currentData;
+        }).then(() => {
+            const transactionData = {
+                type: 'উপার্জন',
+                description: 'ম্যাথ কুইজ',
+                amount: reward,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const transactionsRef = ref(db, `users/${userId}/transactions`);
+            push(transactionsRef, transactionData);
+
+            toast({
+                 title: (
+                    <div className="flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <span className="font-bold">অভিনন্দন!</span>
+                    </div>
+                ),
+                description: `আপনি ৳${reward} জিতেছেন!`,
+                className: "bg-green-50 border-green-200 text-slate-800"
+            });
+            setQuizzesLeft(prev => prev - 1);
+            setQuestion(generateQuestion());
+            setAnswer('');
+        }).catch((error) => {
+            toast({
+                variant: "destructive",
+                title: "ব্যর্থ",
+                description: "কিছু একটা সমস্যা হয়েছে।",
+            });
+        }).finally(() => {
+            setIsCollecting(false);
+            setPendingReward(null);
+        });
+    }
+
+    const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null;
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -197,12 +201,12 @@ export default function MathQuizPage() {
                                         value={answer}
                                         onChange={(e) => setAnswer(e.target.value)}
                                         className="h-14 text-center text-2xl font-bold rounded-full"
-                                        disabled={isSubmitting}
+                                        disabled={isQuizDisabled}
                                     />
                                     <Button
                                         className="w-full mt-4 h-14 text-xl rounded-full"
                                         onClick={handleSubmit}
-                                        disabled={isSubmitting || quizzesLeft <= 0}
+                                        disabled={isQuizDisabled}
                                     >
                                         {isSubmitting ? 'প্রসেসিং...' : 'জমা দিন'}
                                     </Button>
@@ -215,6 +219,27 @@ export default function MathQuizPage() {
                     </>
                 )}
             </main>
+
+            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+                <DialogContent>
+                    <DialogHeader className="items-center text-center">
+                         <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
+                             <Star className="h-10 w-10 text-yellow-500" />
+                         </div>
+                        <DialogTitle className="text-3xl font-bold">সঠিক উত্তর!</DialogTitle>
+                        <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-center">
+                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>
+                           {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'পুরস্কার সংগ্রহ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
 }
