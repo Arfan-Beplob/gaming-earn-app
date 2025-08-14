@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, Gift, ArrowLeft } from "lucide-react";
+import { CheckCircle, Gift, ArrowLeft, Star } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,7 @@ import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
@@ -134,12 +135,13 @@ const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCardComponent), {
 
 export default function ScratchCardPage() {
     const [scratchesLeft, setScratchesLeft] = useState(10);
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
     const [showConfetti, setShowConfetti] = useState(false);
     const [currentReward, setCurrentReward] = useState(0);
     const [isCardScratched, setIsCardScratched] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
+    const [pendingReward, setPendingReward] = useState<number | null>(null);
+    const [isCollecting, setIsCollecting] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -148,14 +150,6 @@ export default function ScratchCardPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-                if (user.uid) {
-                    const userRef = ref(db, 'users/' + user.uid);
-                    onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            // const data = snapshot.val();
-                        }
-                    });
-                }
             } catch (e) { console.error("Failed to parse user", e); }
         }
         generateNewCard();
@@ -183,14 +177,19 @@ export default function ScratchCardPage() {
     }
 
     const handleScratchComplete = (scratchedPercent: number) => {
-        if (isCardScratched || scratchedPercent < 50 || isSubmitting) return;
-
-        setIsCardScratched(true);
-        if (!userId) return;
-
-        setIsSubmitting(true);
-        const reward = currentReward;
+        if (isCardScratched || scratchedPercent < 50 || pendingReward !== null) return;
         
+        setIsCardScratched(true);
+        setPendingReward(currentReward);
+        setShowConfetti(true);
+    };
+
+    const handleCollectReward = () => {
+        if (pendingReward === null || isCollecting || !userId) return;
+
+        setIsCollecting(true);
+        const reward = pendingReward;
+
         const userRef = ref(db, 'users/' + userId);
         runTransaction(userRef, (currentData) => {
             if (currentData) {
@@ -219,7 +218,6 @@ export default function ScratchCardPage() {
                 description: `আপনি ৳${reward} জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
-            setShowConfetti(true);
         }).catch(() => {
             toast({
                 variant: "destructive",
@@ -227,9 +225,10 @@ export default function ScratchCardPage() {
                 description: "কিছু একটা সমস্যা হয়েছে।",
             });
         }).finally(() => {
-            setIsSubmitting(false);
+            setIsCollecting(false);
+            setPendingReward(null);
         });
-    };
+    }
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -323,7 +322,7 @@ export default function ScratchCardPage() {
                         </CardContent>
                     </Card>
 
-                    {isCardScratched && (
+                    {isCardScratched && pendingReward === null && (
                         <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}}>
                             <Button onClick={generateNewCard} className="w-full h-12 text-lg" disabled={scratchesLeft < 0}>
                             {scratchesLeft >= 0 ? 'পরবর্তী কার্ড' : 'আজকের জন্য শেষ'}
@@ -333,6 +332,28 @@ export default function ScratchCardPage() {
                 </>
                 )}
             </main>
+
+            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+                <DialogContent>
+                    <DialogHeader className="items-center text-center">
+                         <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
+                             <Star className="h-10 w-10 text-yellow-500" />
+                         </div>
+                        <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
+                        <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-center">
+                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>
+                           {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'পুরস্কার সংগ্রহ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
 }
+
