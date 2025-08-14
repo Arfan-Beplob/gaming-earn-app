@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { ref, onValue, runTransaction, push, query, orderByChild, equalTo } from 'firebase/database';
+import { ref, onValue, runTransaction, push, query, orderByChild, equalTo, update } from 'firebase/database';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -48,6 +48,7 @@ interface Transaction {
 
 export default function WalletPage() {
     const [currentBalance, setCurrentBalance] = useState(0);
+    const [userName, setUserName] = useState('');
     const [selectedMethod, setSelectedMethod] = useState<WithdrawalMethod | null>(null);
     const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
     const [accountNumber, setAccountNumber] = useState('');
@@ -67,13 +68,16 @@ export default function WalletPage() {
                 const user = JSON.parse(userStr);
                 if (user.uid) {
                     setUserId(user.uid);
-                    // Fetch balance
-                    const userRef = ref(db, 'users/' + user.uid + '/balance');
-                    const balanceUnsubscribe = onValue(userRef, (snapshot) => {
-                        setCurrentBalance(snapshot.val() || 0);
+                    const userRef = ref(db, 'users/' + user.uid);
+                    
+                    const userUnsubscribe = onValue(userRef, (snapshot) => {
+                        if(snapshot.exists()) {
+                            const userData = snapshot.val();
+                            setCurrentBalance(userData.balance || 0);
+                            setUserName(userData.name || '');
+                        }
                     });
 
-                    // Fetch withdrawals
                     const transactionsRef = ref(db, `users/${user.uid}/transactions`);
                     const withdrawalsQuery = query(transactionsRef, orderByChild('type'), equalTo('উত্তোলন'));
 
@@ -92,7 +96,7 @@ export default function WalletPage() {
                     });
                     
                     return () => {
-                        balanceUnsubscribe();
+                        userUnsubscribe();
                         withdrawalsUnsubscribe();
                     };
                 }
@@ -131,29 +135,45 @@ export default function WalletPage() {
         }
 
         setIsSubmitting(true);
+        
+        const newTransactionRef = push(ref(db, `users/${userId}/transactions`));
+        const transactionId = newTransactionRef.key;
+
+        if(!transactionId) {
+            toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।" });
+            setIsSubmitting(false);
+            return;
+        }
 
         const transactionData = {
-            type: 'উত্তোলন',
+            id: transactionId,
+            userId: userId,
+            userName: userName,
+            type: 'উত্তোলন' as 'উত্তোলন',
             description: `${selectedMethod.name} উইথড্র`,
             amount: -withdrawalAmount, // Negative amount for withdrawal
+            method: selectedMethod.name,
             accountNumber: accountNumber,
             date: new Date().toISOString(),
-            status: 'অপেক্ষমান'
+            status: 'অপেক্ষমান' as 'অপেক্ষমান'
         };
 
         try {
             const userRef = ref(db, 'users/' + userId);
-            const newBalance = await runTransaction(userRef, (currentData) => {
+            const newBalanceState = await runTransaction(userRef, (currentData) => {
                 if (currentData && (currentData.balance || 0) >= withdrawalAmount) {
                     currentData.balance -= withdrawalAmount;
                     return currentData;
                 }
-                // Abort transaction
+                return; // Abort transaction
             });
             
-            if(newBalance.committed){
-                const transactionsRef = ref(db, `users/${userId}/transactions`);
-                await push(transactionsRef, transactionData);
+            if(newBalanceState.committed){
+                const updates: { [key: string]: any } = {};
+                updates[`/users/${userId}/transactions/${transactionId}`] = transactionData;
+                updates[`/withdrawalRequests/${transactionId}`] = transactionData;
+
+                await update(ref(db), updates);
                 
                 toast({
                     title: (
@@ -419,7 +439,3 @@ export default function WalletPage() {
         </div>
     );
 }
-
-    
-
-    
