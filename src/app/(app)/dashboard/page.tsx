@@ -2,19 +2,20 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit } from "lucide-react";
 import Link from 'next/link';
 
 const earningCards = [
     { title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
     { title: "ম্যাথ কুইজ", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
     { title: "স্ক্র্যাচ কার্ড", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
+    { title: "মেমরি ম্যাচ", icon: BrainCircuit, href: "/tasks/memory-match", bgColor: "bg-pink-500/10", iconColor: "text-pink-500" },
     { title: "রেফার করুন", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
     { title: "ভিডিও দেখুন", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
     { title: "অন্যান্য", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
 ]
 
-const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: typeof earningCards[0]) => (
+const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof earningCards[0])) => (
     <Link href={href} className="block">
         <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
             <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-3">
