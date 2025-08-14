@@ -12,8 +12,12 @@ import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import Confetti from 'react-confetti';
+import dynamic from 'next/dynamic';
 
-const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: number) => void, reward: number }) => {
+const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCard), { ssr: false });
+const ConfettiEffect = dynamic(() => Promise.resolve(Confetti), { ssr: false });
+
+function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: number) => void, reward: number }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
 
@@ -23,15 +27,12 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        // Set canvas dimensions based on container
         const container = canvas.parentElement;
         if (container) {
             canvas.width = container.clientWidth;
             canvas.height = container.clientHeight;
         }
 
-
-        // Gradient for the scratch-off layer
         const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         gradient.addColorStop(0, '#bdc3c7');
         gradient.addColorStop(1, '#2c3e50');
@@ -58,7 +59,7 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
     const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
         e.preventDefault();
         setIsDrawing(true);
-        draw(e); // Start drawing immediately
+        draw(e);
     };
 
     const draw = (e: React.MouseEvent | React.TouchEvent) => {
@@ -88,7 +89,7 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
         const data = imageData.data;
         let transparentPixels = 0;
         for (let i = 3; i < data.length; i += 4) {
-            if (data[i] < 128) { // Consider semi-transparent pixels as scratched
+            if (data[i] < 128) {
                 transparentPixels++;
             }
         }
@@ -141,7 +142,6 @@ export default function ScratchCardPage() {
                         if (snapshot.exists()) {
                             const data = snapshot.val();
                             setUserBalance(data.balance || 0);
-                            // TODO: Add daily scratch limit logic from DB
                         }
                     });
                 }
@@ -194,7 +194,7 @@ export default function ScratchCardPage() {
     return (
         <div className="bg-slate-50 min-h-screen">
             <AnimatePresence>
-                {showConfetti && <Confetti recycle={false} numberOfPieces={300} onConfettiComplete={() => setShowConfetti(false)} />}
+                {showConfetti && <ConfettiEffect recycle={false} numberOfPieces={300} onConfettiComplete={() => setShowConfetti(false)} />}
             </AnimatePresence>
             <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
                 <div className="container flex h-20 items-center justify-between">
@@ -228,7 +228,7 @@ export default function ScratchCardPage() {
                                 className="w-full flex justify-center"
                             >
                                 {scratchesLeft > 0 ? (
-                                    <ScratchCard onComplete={handleScratchComplete} reward={currentReward} />
+                                    <ScratchCardCanvas onComplete={handleScratchComplete} reward={currentReward} />
                                 ) : (
                                      <div className="w-full aspect-[1.618] max-w-sm rounded-2xl bg-slate-200 flex items-center justify-center">
                                         <p className="text-slate-600 text-xl font-bold">আজকের জন্য শেষ</p>
