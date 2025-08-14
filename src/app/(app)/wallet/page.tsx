@@ -23,6 +23,7 @@ import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -158,28 +159,34 @@ export default function WalletPage() {
                 
                 <div className="grid grid-cols-2 gap-4">
                     {withdrawalMethods.map((method) => {
-                         const isDisabled = currentBalance < method.min;
-                         return (
-                            <motion.div 
+                        const isDisabled = currentBalance < method.min;
+                        const progress = Math.min((currentBalance / method.min) * 100, 100);
+                        return (
+                            <motion.div
                                 key={method.name}
                                 whileHover={{ scale: isDisabled ? 1 : 1.05 }}
                                 whileTap={{ scale: isDisabled ? 1 : 0.95 }}
                             >
-                                <Card 
+                                <Card
                                     className={cn(
-                                        "text-center p-4 transition-all duration-300",
-                                        isDisabled ? "opacity-50 bg-slate-50 cursor-not-allowed" : "cursor-pointer hover:shadow-xl hover:border-primary"
+                                        "text-center p-4 transition-all duration-300 flex flex-col justify-between h-full",
+                                        isDisabled ? "opacity-60 bg-slate-50 cursor-not-allowed" : "cursor-pointer hover:shadow-xl hover:border-primary"
                                     )}
                                     onClick={() => !isDisabled && handleWithdrawClick(method)}
                                 >
-                                    <div className={cn("p-4 rounded-full inline-block mb-3", method.bgColor)}>
-                                        <method.icon className={cn("w-8 h-8", method.color)} />
+                                    <div>
+                                        <div className={cn("p-4 rounded-full inline-block mb-3", method.bgColor)}>
+                                            <method.icon className={cn("w-8 h-8", method.color)} />
+                                        </div>
+                                        <p className="font-bold text-slate-800">{method.name}</p>
+                                        <p className="text-sm text-slate-500">সর্বনিম্ন: ৳{method.min}</p>
                                     </div>
-                                    <p className="font-bold text-slate-800">{method.name}</p>
-                                    <p className="text-sm text-slate-500">সর্বনিম্ন: ৳{method.min}</p>
+                                    <div className="mt-4">
+                                        <Progress value={progress} className="h-2" />
+                                    </div>
                                 </Card>
-                             </motion.div>
-                         )
+                            </motion.div>
+                        );
                     })}
                 </div>
             </div>
