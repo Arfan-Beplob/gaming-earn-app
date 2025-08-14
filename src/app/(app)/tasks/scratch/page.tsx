@@ -181,7 +181,8 @@ export default function ScratchCardPage() {
 
     const generateNewCard = () => {
         if(scratchesLeft > 0) {
-            setCurrentReward(rewardAmount);
+            const randomReward = Math.floor(Math.random() * rewardAmount) + 1;
+            setCurrentReward(randomReward);
             setIsCardScratched(false);
             setShowConfetti(false);
             setScratchesLeft(prev => prev - 1);
@@ -287,7 +288,7 @@ export default function ScratchCardPage() {
                                     <ul className="space-y-3 text-slate-600">
                                          <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>প্রতিটি কার্ড ঘষার জন্য ৳{rewardAmount} পুরস্কার পাবেন।</span>
+                                            <span>প্রতিটি কার্ডে সর্বোচ্চ ৳{rewardAmount} পর্যন্ত পুরস্কার জিততে পারেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -338,7 +339,7 @@ export default function ScratchCardPage() {
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
                                     <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">৳{rewardAmount}</p>
+                                    <p className="font-bold text-lg text-primary">৳1 - ৳{rewardAmount}</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
@@ -382,5 +383,7 @@ export default function ScratchCardPage() {
         </div>
     );
 }
+
+    
 
     
