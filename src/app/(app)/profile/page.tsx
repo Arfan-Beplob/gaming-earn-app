@@ -256,11 +256,11 @@ export default function ProfilePage() {
                 <CardContent className="p-0">
                     <div className="grid grid-cols-3 text-center">
                         <div className="p-4">
-                            <p className="text-2xl font-bold text-primary">৳{user.balance?.toLocaleString('bn-BD') || 0}</p>
+                            <p className="text-2xl font-bold text-primary">৳{(user.balance || 0).toLocaleString('bn-BD')}</p>
                             <p className="text-sm text-slate-500">ব্যালেন্স</p>
                         </div>
                         <div className="p-4 border-x">
-                            <p className="text-2xl font-bold text-teal-500">৳{user.daily_earnings?.toLocaleString('bn-BD') || 0}</p>
+                            <p className="text-2xl font-bold text-teal-500">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</p>
                             <p className="text-sm text-slate-500">আজকের উপার্জন</p>
                         </div>
                         <div className="p-4">
@@ -298,5 +298,3 @@ export default function ProfilePage() {
         </div>
     );
 }
-
-    

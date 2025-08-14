@@ -84,7 +84,16 @@ export function LoginForm() {
             if (userData.password && userData.password === values.password) {
                 // Remove password before storing in localStorage
                 delete userData.password;
-                const userToStore = { uid: userId, ...userData };
+                
+                // Ensure all necessary user data, including referralCode, is stored
+                const userToStore = { 
+                  uid: userId, 
+                  name: userData.name,
+                  email: userData.email,
+                  photoURL: userData.photoURL || null,
+                  isAdmin: userData.isAdmin || false,
+                  referralCode: userData.referralCode || userId
+                };
                 localStorage.setItem('user', JSON.stringify(userToStore));
 
                 toast({
