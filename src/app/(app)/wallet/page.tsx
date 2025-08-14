@@ -4,7 +4,7 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -49,13 +49,15 @@ interface Transaction {
 export default function WalletPage() {
     const [currentBalance, setCurrentBalance] = useState(0);
     const [selectedMethod, setSelectedMethod] = useState<WithdrawalMethod | null>(null);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
     const [accountNumber, setAccountNumber] = useState('');
     const [amount, setAmount] = useState('');
     const [userId, setUserId] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [withdrawals, setWithdrawals] = useState<Transaction[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+    const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const { toast } = useToast();
 
      useEffect(() => {
@@ -104,7 +106,7 @@ export default function WalletPage() {
     const handleWithdrawClick = (method: WithdrawalMethod) => {
         if(currentBalance < method.min) return;
         setSelectedMethod(method);
-        setIsDialogOpen(true);
+        setIsWithdrawDialogOpen(true);
     };
     
     const handleConfirmWithdrawal = async () => {
@@ -141,26 +143,29 @@ export default function WalletPage() {
 
         try {
             const userRef = ref(db, 'users/' + userId);
-            await runTransaction(userRef, (currentData) => {
-                if (currentData) {
-                    if ((currentData.balance || 0) >= withdrawalAmount) {
-                         currentData.balance -= withdrawalAmount;
-                         return currentData;
-                    }
+            const newBalance = await runTransaction(userRef, (currentData) => {
+                if (currentData && (currentData.balance || 0) >= withdrawalAmount) {
+                    currentData.balance -= withdrawalAmount;
+                    return currentData;
                 }
-                return; // Abort transaction
+                // Abort transaction
             });
-
-            const transactionsRef = ref(db, `users/${userId}/transactions`);
-            await push(transactionsRef, transactionData);
             
-            toast({
-                title: "অনুরোধ সফল",
-                description: `আপনার ${selectedMethod.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
-            });
-            setIsDialogOpen(false);
-            setAmount('');
-            setAccountNumber('');
+            if(newBalance.committed){
+                const transactionsRef = ref(db, `users/${userId}/transactions`);
+                await push(transactionsRef, transactionData);
+                
+                toast({
+                    title: "অনুরোধ সফল",
+                    description: `আপনার ${selectedMethod.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
+                });
+                setIsWithdrawDialogOpen(false);
+                setAmount('');
+                setAccountNumber('');
+            } else {
+                 toast({ variant: 'destructive', title: 'ব্যালেন্স নেই', description: 'আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।' });
+            }
+
         } catch (error) {
              console.error("Withdrawal failed: ", error);
              toast({
@@ -173,11 +178,21 @@ export default function WalletPage() {
         }
     }
 
+    const openDetailsDialog = (tx: Transaction) => {
+        setSelectedTransaction(tx);
+        setIsDetailsDialogOpen(true);
+    }
+    
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text);
+        toast({ title: 'কপি করা হয়েছে', description: 'লেনদেন আইডি কপি করা হয়েছে।' });
+    };
+
     const pendingWithdrawals = withdrawals.filter(tx => tx.status === 'অপেক্ষমান');
     const pastWithdrawals = withdrawals.filter(tx => tx.status !== 'অপেক্ষমান');
 
     const WithdrawalItem = ({ tx }: { tx: Transaction }) => (
-        <div className="flex justify-between items-center py-3">
+        <div className="flex justify-between items-center py-3 cursor-pointer hover:bg-slate-50 -mx-2 px-2 rounded-lg" onClick={() => openDetailsDialog(tx)}>
             <div className="flex items-center gap-3">
                 {tx.status === 'অপেক্ষমান' && <Clock className="w-5 h-5 text-amber-500" />}
                 {tx.status === 'সম্পন্ন' && <CheckCircle className="w-5 h-5 text-green-500" />}
@@ -293,7 +308,7 @@ export default function WalletPage() {
                  </Card>
             </div>
             
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <Dialog open={isWithdrawDialogOpen} onOpenChange={setIsWithdrawDialogOpen}>
                 <DialogContent>
                     <ScrollArea className="max-h-[80vh]">
                         <div className="p-1 pr-4">
@@ -330,7 +345,7 @@ export default function WalletPage() {
                             </div>
                              <Separator />
                             <DialogFooter className="pt-4">
-                                <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSubmitting}>বাতিল করুন</Button>
+                                <Button variant="outline" onClick={() => setIsWithdrawDialogOpen(false)} disabled={isSubmitting}>বাতিল করুন</Button>
                                 <Button onClick={handleConfirmWithdrawal} disabled={isSubmitting}>
                                     {isSubmitting ? 'প্রসেসিং...' : 'নিশ্চিত করুন'}
                                 </Button>
@@ -339,7 +354,64 @@ export default function WalletPage() {
                     </ScrollArea>
                 </DialogContent>
             </Dialog>
+
+            <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>লেনদেনের বিবরণ</DialogTitle>
+                        <DialogDescription>আপনার উইথড্র অনুরোধের বিস্তারিত তথ্য।</DialogDescription>
+                    </DialogHeader>
+                    {selectedTransaction && (
+                        <div className="space-y-4 pt-4">
+                            <div className="flex justify-between items-center bg-slate-50 p-3 rounded-lg">
+                                <span className="text-sm text-slate-500">লেনদেন আইডি</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="font-mono text-sm text-slate-700">{selectedTransaction.id}</span>
+                                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => copyToClipboard(selectedTransaction.id)}>
+                                        <Copy className="h-4 w-4"/>
+                                    </Button>
+                                </div>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-slate-500">বিবরণ</span>
+                                <span className="font-semibold text-slate-800">{selectedTransaction.description}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-slate-500">অ্যাকাউন্ট নম্বর</span>
+                                <span className="font-semibold text-slate-800">{selectedTransaction.accountNumber}</span>
+                            </div>
+                             <div className="flex justify-between items-center">
+                                <span className="text-sm text-slate-500">পরিমাণ</span>
+                                <span className="font-bold text-lg text-red-600">৳{Math.abs(selectedTransaction.amount).toLocaleString('bn-BD')}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-slate-500">তারিখ ও সময়</span>
+                                <span className="font-semibold text-slate-800 text-sm">
+                                    {new Date(selectedTransaction.date).toLocaleString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                </span>
+                            </div>
+                             <div className="flex justify-between items-center">
+                                <span className="text-sm text-slate-500">স্ট্যাটাস</span>
+                                <Badge variant={selectedTransaction.status === 'সম্পন্ন' ? 'default' : 'secondary'}
+                                    className={`${
+                                        selectedTransaction.status === 'সম্পন্ন' ? 'bg-green-100 text-green-700' 
+                                        : selectedTransaction.status === 'অপেক্ষমান' ? 'bg-amber-100 text-amber-700' 
+                                        : 'bg-red-100 text-red-700'
+                                    }`}
+                                >
+                                    {selectedTransaction.status}
+                                </Badge>
+                            </div>
+                        </div>
+                    )}
+                    <DialogFooter className="pt-6">
+                        <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>বন্ধ করুন</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     );
+}
 
     
