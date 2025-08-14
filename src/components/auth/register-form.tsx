@@ -6,7 +6,7 @@ import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2 } from 'lucide-react';
-import { ref, set } from "firebase/database";
+import { ref, set, get, child } from "firebase/database";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -27,6 +27,8 @@ const formSchema = z.object({
   password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
 });
 
+const adminEmail = 'admin@gamingearn.com';
+
 export function RegisterForm() {
   const router = useRouter();
   const { toast } = useToast();
@@ -41,21 +43,38 @@ export function RegisterForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (values.email === adminEmail) {
+        toast({
+            variant: "destructive",
+            title: 'রেজিস্ট্রেশন ব্যর্থ',
+            description: 'এই ইমেল ঠিকানা ব্যবহার করে রেজিস্ট্রেশন করা যাবে না।',
+        });
+        return;
+    }
+
     try {
-        // Using email as a key, replacing dots and @ with underscores for Firebase
         const userId = values.email.replace(/[.@]/g, '_');
+        const dbRef = ref(db);
+        
+        const snapshot = await get(child(dbRef, `users/${userId}`));
+        if(snapshot.exists()) {
+            toast({
+                variant: "destructive",
+                title: 'রেজিস্ট্রেশন ব্যর্থ',
+                description: 'এই ইমেল দিয়ে ইতিমধ্যে একটি একাউন্ট তৈরি করা আছে।',
+            });
+            return;
+        }
         
         // In a real app, you would hash the password here before saving.
-        // For this demo, we are not storing the password.
-        // The login form uses a hardcoded password check.
-
+        // For this demo, we are storing it directly. THIS IS NOT SECURE.
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
+            password: values.password, // Storing password for demo login
             balance: 0,
             daily_earnings: 0,
-            // Set isAdmin to true if the email is 'admin@gamingearn.com'
-            isAdmin: values.email === 'admin@gamingearn.com',
+            isAdmin: false,
         });
 
         toast({
@@ -129,15 +148,15 @@ export function RegisterForm() {
             </form>
             </Form>
         </AuthCardContent>
-        </AuthCard>
-        <div className="text-center mt-6">
+        <AuthCardFooter>
             <p className="text-sm text-slate-600">
                 একাউন্ট আছে?{' '}
             <Link href="/login" className="font-bold text-primary hover:underline">
                 লগইন করুন
             </Link>
             </p>
-        </div>
+        </AuthCardFooter>
+        </AuthCard>
     </div>
   );
 }

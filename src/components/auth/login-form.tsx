@@ -26,12 +26,8 @@ const formSchema = z.object({
   password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
 });
 
-// NOTE: This is an insecure, temporary way to handle passwords for demonstration.
-// In a real application, you should use Firebase Authentication or a secure password hashing mechanism.
-const hardcodedPasswords: { [key: string]: string } = {
-    'user@gamingearn.com': 'userpass',
-    'admin@gamingearn.com': 'adminpass'
-};
+const hardcodedAdminPassword = 'adminpass';
+const adminEmail = 'admin@gamingearn.com';
 
 export function LoginForm() {
   const router = useRouter();
@@ -47,6 +43,34 @@ export function LoginForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    // Handle Admin Login
+    if (values.email === adminEmail) {
+      if (values.password === hardcodedAdminPassword) {
+        const adminId = values.email.replace(/[.@]/g, '_');
+        // We create a mock user object for the admin to use the app
+        const adminUser = {
+          uid: adminId,
+          name: 'অ্যাডমিন',
+          email: adminEmail,
+          isAdmin: true
+        };
+        localStorage.setItem('user', JSON.stringify(adminUser));
+        toast({
+            title: 'লগইন সফল',
+            description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
+        });
+        router.push('/admin/dashboard');
+      } else {
+        toast({
+            variant: 'destructive',
+            title: 'লগইন ব্যর্থ',
+            description: 'অ্যাডমিনের পাসওয়ার্ড ভুল।',
+        });
+      }
+      return;
+    }
+
+    // Handle Regular User Login
     const userId = values.email.replace(/[.@]/g, '_');
     const dbRef = ref(db);
     
@@ -54,26 +78,21 @@ export function LoginForm() {
         const snapshot = await get(child(dbRef, `users/${userId}`));
         if (snapshot.exists()) {
             const userData = snapshot.val();
-            // In a real app, you would verify a hashed password.
-            // For registered users, we are not storing password, so this check will fail.
-            // This is a temporary solution for the two hardcoded users.
-            const expectedPassword = hardcodedPasswords[values.email];
 
-            if (expectedPassword && expectedPassword === values.password) {
-                 // Add uid to the user data before storing in localStorage
+            // In a real app, you would verify a hashed password.
+            // For this demo, we check against the (insecurely) stored password.
+            if (userData.password && userData.password === values.password) {
+                // Remove password before storing in localStorage
+                delete userData.password;
                 const userToStore = { uid: userId, ...userData };
                 localStorage.setItem('user', JSON.stringify(userToStore));
 
                 toast({
                     title: 'লগইন সফল',
-                    description: `${userData.isAdmin ? 'অ্যাডমিন ড্যাশবোর্ডে' : 'গেমিং আর্ন-এ'} আপনাকে স্বাগতম।`,
+                    description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
                 });
 
-                if (userData.isAdmin === true) {
-                    router.push('/admin/dashboard');
-                } else {
-                    router.push('/dashboard');
-                }
+                router.push('/dashboard');
             } else {
                  toast({
                     variant: 'destructive',
@@ -99,59 +118,61 @@ export function LoginForm() {
   };
 
   return (
-    <AuthCard>
-        <AuthCardHeader>
-          <div className="flex justify-center text-primary mb-4">
-              <div className="p-4 bg-white rounded-full shadow-md">
-                  <Gamepad2 className="w-12 h-12" />
-              </div>
-          </div>
-          <AuthCardTitle>স্বাগতম!</AuthCardTitle>
-        </AuthCardHeader>
-        <AuthCardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input placeholder="ইমেল ঠিকানা" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Link href="#" className="text-sm text-primary hover:underline text-right block">
-                  পাসওয়ার্ড ভুলে গেছেন?
-              </Link>
-              <Button type="submit" className="w-full !mt-6 bg-primary hover:bg-primary/90 text-primary-foreground text-lg h-12 rounded-full" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'প্রসেসিং...' : 'লগইন করুন'}
-              </Button>
-            </form>
-          </Form>
-        </AuthCardContent>
-        <AuthCardFooter>
-            <p className="text-sm text-slate-600">
-                একাউন্ট নেই?{' '}
-                <Link href="/register" className="font-bold text-primary hover:underline">
-                    রেজিস্ট্রেশন করুন
+    <div className="w-full max-w-md">
+      <AuthCard>
+          <AuthCardHeader>
+            <div className="flex justify-center text-primary mb-4">
+                <div className="p-4 bg-white rounded-full shadow-md">
+                    <Gamepad2 className="w-12 h-12" />
+                </div>
+            </div>
+            <AuthCardTitle>স্বাগতম!</AuthCardTitle>
+          </AuthCardHeader>
+          <AuthCardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input placeholder="ইমেল ঠিকানা" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Link href="#" className="text-sm text-primary hover:underline text-right block">
+                    পাসওয়ার্ড ভুলে গেছেন?
                 </Link>
-            </p>
-        </AuthCardFooter>
-    </AuthCard>
+                <Button type="submit" className="w-full !mt-6 bg-primary hover:bg-primary/90 text-primary-foreground text-lg h-12 rounded-full" disabled={form.formState.isSubmitting}>
+                  {form.formState.isSubmitting ? 'প্রসেসিং...' : 'লগইন করুন'}
+                </Button>
+              </form>
+            </Form>
+          </AuthCardContent>
+           <AuthCardFooter>
+              <p className="text-sm text-slate-600">
+                  একাউন্ট নেই?{' '}
+                  <Link href="/register" className="font-bold text-primary hover:underline">
+                      রেজিস্ট্রেশন করুন
+                  </Link>
+              </p>
+          </AuthCardFooter>
+      </AuthCard>
+    </div>
   );
 }
