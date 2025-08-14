@@ -1,0 +1,126 @@
+
+'use client';
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Loader2, DollarSign } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { db } from "@/lib/firebase";
+import { ref, onValue } from "firebase/database";
+
+interface EarningSource {
+    name: string;
+    total: number;
+    count: number;
+}
+
+export default function AdminEarningsPage() {
+    const [earnings, setEarnings] = useState<EarningSource[]>([]);
+    const [totalEarnings, setTotalEarnings] = useState(0);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const usersRef = ref(db, 'users');
+        const unsubscribe = onValue(usersRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const usersData = snapshot.val();
+                const earningsMap: { [key: string]: { total: number; count: number } } = {};
+                let grandTotal = 0;
+
+                Object.values(usersData).forEach((user: any) => {
+                    if (user.transactions) {
+                        Object.values(user.transactions).forEach((tx: any) => {
+                            if (tx.type === 'উপার্জন' && tx.amount > 0) {
+                                const sourceName = tx.description || 'অন্যান্য';
+                                if (!earningsMap[sourceName]) {
+                                    earningsMap[sourceName] = { total: 0, count: 0 };
+                                }
+                                earningsMap[sourceName].total += tx.amount;
+                                earningsMap[sourceName].count += 1;
+                                grandTotal += tx.amount;
+                            }
+                        });
+                    }
+                });
+
+                const earningsList: EarningSource[] = Object.keys(earningsMap)
+                    .map(name => ({
+                        name,
+                        total: earningsMap[name].total,
+                        count: earningsMap[name].count,
+                    }))
+                    .sort((a, b) => b.total - a.total);
+                
+                setEarnings(earningsList);
+                setTotalEarnings(grandTotal);
+            }
+            setLoading(false);
+        });
+
+        return () => unsubscribe();
+    }, []);
+
+    return (
+        <div className="space-y-8">
+            <div>
+                <h1 className="text-3xl font-bold">উপার্জন বিশ্লেষণ</h1>
+                <p className="text-muted-foreground">বিভিন্ন উৎস থেকে মোট উপার্জনের বিস্তারিত দেখুন।</p>
+            </div>
+            
+            <Card>
+                <CardHeader>
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <CardTitle>উপার্জনের উৎস</CardTitle>
+                            <CardDescription>কোন কাজ থেকে কত টাকা উপার্জন হয়েছে তার তালিকা।</CardDescription>
+                        </div>
+                        <div className="text-right">
+                             <p className="text-sm text-muted-foreground">সর্বমোট উপার্জন</p>
+                             <p className="text-2xl font-bold text-primary">৳{totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <div className="overflow-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="w-[60%]">কাজের নাম</TableHead>
+                                    <TableHead className="text-center">কতবার সম্পন্ন হয়েছে</TableHead>
+                                    <TableHead className="text-right">মোট উপার্জন</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {loading ? (
+                                    <TableRow>
+                                        <TableCell colSpan={3} className="h-48 text-center">
+                                             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+                                             <p className="mt-2 text-muted-foreground">উপার্জনের তথ্য লোড হচ্ছে...</p>
+                                        </TableCell>
+                                    </TableRow>
+                                ) : earnings.length > 0 ? (
+                                    earnings.map((source) => (
+                                        <TableRow key={source.name}>
+                                            <TableCell className="font-medium whitespace-nowrap">{source.name}</TableCell>
+                                            <TableCell className="text-center">{source.count.toLocaleString('bn-BD')} বার</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap">
+                                                ৳{source.total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={3} className="h-48 text-center">
+                                            <DollarSign className="mx-auto h-12 w-12 text-muted-foreground/50"/>
+                                            <p className="mt-2 text-muted-foreground">এখনো কোনো উপার্জন হয়নি।</p>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

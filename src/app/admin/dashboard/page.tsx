@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, BookOpen, Lightbulb } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, BookOpen, Lightbulb, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -63,16 +63,22 @@ export default function AdminDashboardPage() {
         const usersRef = ref(db, 'users');
         const unsubscribeUsers = onValue(usersRef, (snapshot) => {
             let usersList: User[] = [];
+            let totalEarnings = 0;
             if (snapshot.exists()) {
                 const data = snapshot.val();
-                usersList = Object.keys(data).map(key => ({
-                    id: key,
-                    ...data[key]
-                }));
+                usersList = Object.keys(data).map(key => {
+                    const user = { id: key, ...data[key] };
+                    // Calculate total earnings from all transactions, not just balance
+                    if (user.transactions) {
+                        totalEarnings += Object.values(user.transactions)
+                            .filter((tx: any) => tx.type === 'উপার্জন')
+                            .reduce((acc: number, tx: any) => acc + (tx.amount || 0), 0);
+                    }
+                    return user;
+                });
             }
             
             const totalUsers = usersList.length;
-            const totalEarnings = usersList.reduce((acc, user) => acc + (user.balance || 0), 0);
             const sortedUsers = [...usersList].sort((a, b) => (b.balance || 0) - (a.balance || 0));
             
             setTopUsers(sortedUsers.slice(0, 10));
@@ -84,21 +90,22 @@ export default function AdminDashboardPage() {
         const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
             const taskSettings = snapshot.val() || {};
             const activeCount = allTasks.reduce((count, task) => {
-                const isEnabled = taskSettings[task.id]?.enabled ?? true;
+                // A task is enabled by default if it has no setting, or if its setting is not enabled: false
+                const isEnabled = taskSettings[task.id]?.enabled !== false;
                 return isEnabled ? count + 1 : count;
             }, 0);
             setStats(prev => ({ ...prev, activeTasks: activeCount }));
         });
 
+
         const withdrawalRef = ref(db, 'withdrawalRequests');
         const unsubscribeWithdrawals = onValue(withdrawalRef, (snapshot) => {
+            let pendingCount = 0;
             if (snapshot.exists()) {
                 const data = snapshot.val();
-                const pendingCount = Object.values(data).filter((req: any) => req.status === 'অপেক্ষমান').length;
-                setStats(prev => ({...prev, pendingWithdrawals: pendingCount}));
-            } else {
-                setStats(prev => ({...prev, pendingWithdrawals: 0}));
+                pendingCount = Object.values(data).filter((req: any) => req.status === 'অপেক্ষমান').length;
             }
+             setStats(prev => ({...prev, pendingWithdrawals: pendingCount}));
         });
 
         return () => {
@@ -160,8 +167,8 @@ export default function AdminDashboardPage() {
                 <p className="text-muted-foreground">অ্যাপ্লিকেশন পরিচালনার জন্য আপনার কন্ট্রোল সেন্টার।</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                 <Link href="/admin/users" className="lg:col-span-1 xl:col-span-1">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+                 <Link href="/admin/users" className="xl:col-span-1">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-primary/10">
@@ -174,18 +181,20 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                 <Card className="lg:col-span-1 xl:col-span-1 h-full">
-                    <CardContent className="p-4 flex items-center gap-4">
-                        <div className="p-3 rounded-full bg-emerald-500/10">
-                            <DollarSign className="h-8 w-8 text-emerald-500" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">মোট উপার্জন</p>
-                            <p className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-                        </div>
-                    </CardContent>
-                </Card>
-                <Link href="/admin/withdrawals" className="lg:col-span-1 xl:col-span-1">
+                 <Link href="/admin/earnings" className="xl:col-span-2">
+                    <Card className="hover:bg-slate-100 transition-colors h-full">
+                        <CardContent className="p-4 flex items-center gap-4">
+                            <div className="p-3 rounded-full bg-emerald-500/10">
+                                <DollarSign className="h-8 w-8 text-emerald-500" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">মোট উপার্জন</p>
+                                <p className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 </Link>
+                <Link href="/admin/withdrawals" className="xl:col-span-1">
                      <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-amber-500/10">
@@ -198,7 +207,7 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                 </Link>
-                 <Link href="/admin/tasks" className="lg:col-span-1 xl:col-span-1">
+                 <Link href="/admin/tasks" className="xl:col-span-1">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-sky-500/10">
@@ -213,7 +222,7 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                 <Link href="/admin/settings" className="lg:col-span-2 xl:col-span-1">
+                 <Link href="/admin/settings" className="xl:col-span-1">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-orange-500/10">
@@ -369,5 +378,3 @@ export default function AdminDashboardPage() {
         </div>
     );
 }
-
-    
