@@ -62,7 +62,7 @@ export default function AdminDashboardPage() {
                 <p className="text-muted-foreground">অ্যাপ্লিকেশন পরিচালনার জন্য আপনার কন্ট্রোল সেন্টার।</p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                  <Card>
                     <CardContent className="p-4 flex items-center gap-4">
                         <div className="p-3 rounded-full bg-primary/10">
@@ -128,7 +128,7 @@ export default function AdminDashboardPage() {
                                             <TableCell className="text-right font-semibold whitespace-nowrap">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
                                             <TableCell className="text-center">
                                                 <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                                    {user.status}
+                                                    {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
                                                 </Badge>
                                             </TableCell>
                                             <TableCell className="text-right">
