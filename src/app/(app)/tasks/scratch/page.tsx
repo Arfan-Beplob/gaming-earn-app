@@ -133,6 +133,7 @@ export default function ScratchCardPage() {
     const [showConfetti, setShowConfetti] = useState(false);
     const [currentReward, setCurrentReward] = useState(0);
     const [isCardScratched, setIsCardScratched] = useState(false);
+    const [isGameStarted, setIsGameStarted] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -153,6 +154,12 @@ export default function ScratchCardPage() {
         }
         generateNewCard();
     }, []);
+    
+    useEffect(() => {
+        if(!isGameStarted) {
+            generateNewCard();
+        }
+    }, [isGameStarted])
 
     const generateNewCard = () => {
         if(scratchesLeft > 0) {
@@ -236,53 +243,89 @@ export default function ScratchCardPage() {
             </header>
 
             <main className="container py-6 space-y-6">
-                <Card className="overflow-hidden shadow-lg">
-                    <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="p-5 bg-rose-500/10 rounded-2xl mb-4">
-                            <Gift className="w-16 h-16 text-rose-500" />
-                        </div>
-                        <p className="text-slate-500 mt-1 mb-6">কার্ডটি ঘষে আপনার পুরস্কার জিতুন</p>
-                        
-                        <AnimatePresence mode="wait">
-                            <motion.div
-                                key={currentReward}
-                                initial={{ opacity: 0, scale: 0.8 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.8 }}
-                                transition={{ duration: 0.5 }}
-                                className="w-full flex justify-center"
-                            >
-                                {scratchesLeft >= 0 ? (
-                                    <ScratchCardCanvas onComplete={handleScratchComplete} reward={currentReward} isScratched={isCardScratched} />
-                                ) : (
-                                     <div className="w-full aspect-[1.618] max-w-sm rounded-2xl bg-slate-200 flex items-center justify-center">
-                                        <p className="text-slate-600 text-xl font-bold">আজকের জন্য শেষ</p>
-                                     </div>
-                                )}
-                            </motion.div>
-                        </AnimatePresence>
+                {!isGameStarted ? (
+                     <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+                        <Card className="text-center">
+                            <CardContent className="p-6">
+                                <Gift className="w-16 h-16 text-primary mx-auto mb-4" />
+                                <h2 className="text-2xl font-bold text-slate-800 mb-2">স্ক্র্যাচ এবং জিতুন</h2>
+                                <p className="text-slate-500 mb-6">কার্ড ঘষে আপনার ভাগ্য পরীক্ষা করুন এবং পুরস্কার জিতুন!</p>
+                                
+                                <div className="text-left bg-slate-100 p-4 rounded-lg mb-6">
+                                    <h3 className="font-bold text-lg mb-2 text-slate-800">খেলার নিয়ম</h3>
+                                    <ul className="space-y-3 text-slate-600">
+                                         <li className="flex items-start gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                            <span>কার্ডটি ঘষে সম্পূর্ণ পুরস্কারটি দেখুন।</span>
+                                        </li>
+                                        <li className="flex items-start gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                            <span>পুরস্কার আপনার মূল ব্যালেন্সে যোগ হবে।</span>
+                                        </li>
+                                         <li className="flex items-start gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                            <span>দৈনিক সর্বোচ্চ ৩ বার খেলতে পারবেন।</span>
+                                        </li>
+                                    </ul>
+                                </div>
 
-                        <Separator className="my-6" />
-                        <div className="flex justify-around w-full">
-                            <div className="text-center">
-                                <p className="text-slate-500">পুরস্কার</p>
-                                <p className="font-bold text-lg text-primary">৳5-25</p>
-                            </div>
-                            <div className="text-center">
-                                <p className="text-slate-500">অবশিষ্ট</p>
-                                <p className="font-bold text-lg text-rose-500">{scratchesLeft} বার</p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                 {isCardScratched && (
-                    <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}}>
-                        <Button onClick={generateNewCard} className="w-full h-12 text-lg" disabled={scratchesLeft <= 0}>
-                           {scratchesLeft > 0 ? 'পরবর্তী কার্ড' : 'আজকের জন্য শেষ'}
-                        </Button>
+                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                    খেলা শুরু করুন
+                                </Button>
+                            </CardContent>
+                        </Card>
                     </motion.div>
-                 )}
+                ) : (
+                <>
+                    <Card className="overflow-hidden shadow-lg">
+                        <CardContent className="p-6 flex flex-col items-center text-center">
+                            <div className="p-5 bg-rose-500/10 rounded-2xl mb-4">
+                                <Gift className="w-16 h-16 text-rose-500" />
+                            </div>
+                            <p className="text-slate-500 mt-1 mb-6">কার্ডটি ঘষে আপনার পুরস্কার জিতুন</p>
+                            
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={currentReward}
+                                    initial={{ opacity: 0, scale: 0.8 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.8 }}
+                                    transition={{ duration: 0.5 }}
+                                    className="w-full flex justify-center"
+                                >
+                                    {scratchesLeft >= 0 ? (
+                                        <ScratchCardCanvas onComplete={handleScratchComplete} reward={currentReward} isScratched={isCardScratched} />
+                                    ) : (
+                                        <div className="w-full aspect-[1.618] max-w-sm rounded-2xl bg-slate-200 flex items-center justify-center">
+                                            <p className="text-slate-600 text-xl font-bold">আজকের জন্য শেষ</p>
+                                        </div>
+                                    )}
+                                </motion.div>
+                            </AnimatePresence>
+
+                            <Separator className="my-6" />
+                            <div className="flex justify-around w-full">
+                                <div className="text-center">
+                                    <p className="text-slate-500">পুরস্কার</p>
+                                    <p className="font-bold text-lg text-primary">৳5-25</p>
+                                </div>
+                                <div className="text-center">
+                                    <p className="text-slate-500">অবশিষ্ট</p>
+                                    <p className="font-bold text-lg text-rose-500">{scratchesLeft} বার</p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {isCardScratched && (
+                        <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}}>
+                            <Button onClick={generateNewCard} className="w-full h-12 text-lg" disabled={scratchesLeft <= 0}>
+                            {scratchesLeft > 0 ? 'পরবর্তী কার্ড' : 'আজকের জন্য শেষ'}
+                            </Button>
+                        </motion.div>
+                    )}
+                </>
+                )}
             </main>
         </div>
     );
