@@ -105,10 +105,8 @@ export default function ProfilePage() {
         setIsUploading(true);
         try {
             const dataUrl = await readFileAsDataURL(file);
-            
             const userRefDb = ref(db, 'users/' + userId);
             await update(userRefDb, { photoURL: dataUrl });
-            
             toast({
                 title: 'সফল',
                 description: 'আপনার প্রোফাইল ছবি আপডেট করা হয়েছে।',
@@ -157,14 +155,24 @@ export default function ProfilePage() {
     };
 
     const copyReferralCode = () => {
-        if(user?.referralCode) {
-            navigator.clipboard.writeText(user.referralCode);
-            toast({
-                title: 'সফল',
-                description: 'আপনার রেফারেল কোড কপি করা হয়েছে!',
-            });
+        if (user?.referralCode && navigator.clipboard) {
+            navigator.clipboard.writeText(user.referralCode)
+                .then(() => {
+                    toast({
+                        title: 'সফল',
+                        description: 'আপনার রেফারেল কোড কপি করা হয়েছে!',
+                    });
+                })
+                .catch(err => {
+                    console.error('Could not copy text: ', err);
+                    toast({
+                        variant: 'destructive',
+                        title: 'ব্যর্থ',
+                        description: 'কোড কপি করা যায়নি।',
+                    });
+                });
         }
-    }
+    };
 
     if (!user) {
         return (
@@ -282,4 +290,5 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
-}
+
+    
