@@ -4,11 +4,12 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check } from "lucide-react";
 import Link from 'next/link';
 import { useEffect, useState } from "react";
-import { ref, onValue } from "firebase/database";
+import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
 import { db } from "@/lib/firebase";
+import { useToast } from "@/hooks/use-toast";
 
 const earningCards = [
     { title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
@@ -36,10 +37,15 @@ const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof ea
 interface UserData {
     balance: number;
     daily_earnings: number;
+    last_bonus_collected_at?: string;
 }
 
 export default function DashboardPage() {
   const [userData, setUserData] = useState<UserData>({ balance: 0, daily_earnings: 0 });
+  const [userId, setUserId] = useState<string | null>(null);
+  const [bonusCollected, setBonusCollected] = useState(false);
+  const [isCollecting, setIsCollecting] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
@@ -47,6 +53,7 @@ export default function DashboardPage() {
       try {
         const user = JSON.parse(userStr);
         if (user.uid) {
+          setUserId(user.uid);
           const userRef = ref(db, 'users/' + user.uid);
           const unsubscribe = onValue(userRef, (snapshot) => {
             if (snapshot.exists()) {
@@ -54,7 +61,16 @@ export default function DashboardPage() {
               setUserData({
                 balance: data.balance || 0,
                 daily_earnings: data.daily_earnings || 0,
+                last_bonus_collected_at: data.last_bonus_collected_at,
               });
+              
+              if (data.last_bonus_collected_at) {
+                const lastCollectedDate = new Date(data.last_bonus_collected_at).toDateString();
+                const todayDate = new Date().toDateString();
+                if (lastCollectedDate === todayDate) {
+                  setBonusCollected(true);
+                }
+              }
             }
           });
           return () => unsubscribe();
@@ -64,6 +80,48 @@ export default function DashboardPage() {
       }
     }
   }, []);
+
+  const handleCollectBonus = () => {
+    if (!userId || bonusCollected || isCollecting) return;
+    
+    setIsCollecting(true);
+    const userRef = ref(db, 'users/' + userId);
+    const bonusAmount = 10;
+
+    runTransaction(userRef, (currentData) => {
+      if (currentData) {
+        const lastCollectedDateStr = currentData.last_bonus_collected_at;
+        const todayStr = new Date().toDateString();
+
+        if (lastCollectedDateStr) {
+            const lastCollectedDate = new Date(lastCollectedDateStr).toDateString();
+            if(lastCollectedDate === todayStr) {
+                return; // Abort transaction
+            }
+        }
+        
+        currentData.balance = (currentData.balance || 0) + bonusAmount;
+        currentData.daily_earnings = (currentData.daily_earnings || 0) + bonusAmount;
+        currentData.last_bonus_collected_at = new Date().toISOString();
+      }
+      return currentData;
+    }).then(() => {
+        setBonusCollected(true);
+        setIsCollecting(false);
+        toast({
+            title: "অভিনন্দন!",
+            description: `আপনি ৳${bonusAmount} ডেইলি বোনাস পেয়েছেন।`,
+        })
+    }).catch((error) => {
+        console.error("Bonus collection failed: ", error);
+        setIsCollecting(false);
+        toast({
+            variant: "destructive",
+            title: "ব্যর্থ",
+            description: "বোনাস সংগ্রহ করা যায়নি। আবার চেষ্টা করুন।",
+        })
+    })
+  };
 
   return (
     <div className="space-y-6">
@@ -84,11 +142,22 @@ export default function DashboardPage() {
         <CardContent className="p-4 flex justify-between items-center">
             <div>
                 <h3 className="font-bold text-lg text-slate-800">ডেইলি বোনাস</h3>
-                <p className="text-sm text-slate-500">প্রতিদিন আপনার বোনাস সংগ্রহ করুন</p>
+                <p className="text-sm text-slate-500">
+                    {bonusCollected ? 'আপনি আজকের বোনাস সংগ্রহ করেছেন' : 'প্রতিদিন আপনার বোনাস সংগ্রহ করুন'}
+                </p>
             </div>
-            <Button>
-                সংগ্রহ করুন
-                <ArrowRight className="ml-2 h-4 w-4" />
+            <Button onClick={handleCollectBonus} disabled={bonusCollected || isCollecting}>
+                 {bonusCollected ? (
+                    <>
+                        সংগৃহীত
+                        <Check className="ml-2 h-4 w-4" />
+                    </>
+                ) : (
+                    <>
+                        {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'সংগ্রহ করুন'}
+                        {!isCollecting && <ArrowRight className="ml-2 h-4 w-4" />}
+                    </>
+                )}
             </Button>
         </CardContent>
       </Card>
