@@ -49,6 +49,16 @@ export function useAuthRedirect(isAdminRoute = false) {
             if (!localUser.uid) {
                 throw new Error("No UID found in localStorage");
             }
+            
+            // For admin, the user data might not be in the DB
+            if (localUser.isAdmin) {
+                if (isAdminRoute) {
+                    setIsAuth(true); // Authorize admin for admin routes
+                } else {
+                    router.replace('/admin/dashboard'); // Redirect admin from user routes
+                }
+                return;
+            }
 
             const dbRef = ref(db);
             const snapshot = await get(child(dbRef, `users/${localUser.uid}`));
