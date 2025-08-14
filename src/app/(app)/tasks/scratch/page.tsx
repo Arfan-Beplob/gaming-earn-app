@@ -11,11 +11,10 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
-import Confetti from 'react-confetti';
 import dynamic from 'next/dynamic';
 
 const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCard), { ssr: false });
-const ConfettiEffect = dynamic(() => Promise.resolve(Confetti), { ssr: false });
+const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
 function ScratchCard({ onComplete, reward }: { onComplete: (scratchedPercent: number) => void, reward: number }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
