@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -5,8 +6,9 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2, RefreshCw } from 'lucide-react';
 import { ref, set, get, child, runTransaction, push } from "firebase/database";
+import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -15,22 +17,16 @@ import {
   FormField,
   FormItem,
   FormMessage,
+  FormLabel,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db } from '@/lib/firebase';
-
-const formSchema = z.object({
-  name: z.string().min(3, { message: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' }),
-  email: z.string().email({ message: 'সঠিক ইমেল ঠিকানা লিখুন।' }),
-  password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
-  referralCode: z.string().optional(),
-});
+import { Separator } from '../ui/separator';
 
 const adminEmail = 'admin@gamingearn.com';
 
-// Function to generate a random 6-character alphanumeric code
 const generateReferralCode = () => {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
 };
@@ -38,6 +34,25 @@ const generateReferralCode = () => {
 export function RegisterForm() {
   const router = useRouter();
   const { toast } = useToast();
+  const [captcha, setCaptcha] = useState({ num1: 0, num2: 0, answer: 0 });
+
+  const formSchema = z.object({
+    name: z.string().min(3, { message: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' }),
+    email: z.string().email({ message: 'সঠিক ইমেল ঠিকানা লিখুন।' }),
+    password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
+    referralCode: z.string().optional(),
+    captcha: z.string().refine(val => !isNaN(parseInt(val, 10)), { message: 'দয়া করে একটি সংখ্যা লিখুন।' })
+  });
+
+  const generateCaptcha = () => {
+    const num1 = Math.floor(Math.random() * 10) + 1;
+    const num2 = Math.floor(Math.random() * 10) + 1;
+    setCaptcha({ num1, num2, answer: num1 + num2 });
+  };
+  
+  useEffect(() => {
+    generateCaptcha();
+  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -46,10 +61,22 @@ export function RegisterForm() {
       email: '',
       password: '',
       referralCode: '',
+      captcha: '',
     },
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (parseInt(values.captcha, 10) !== captcha.answer) {
+        toast({
+            variant: "destructive",
+            title: 'ক্যাপচা ভুল',
+            description: 'ক্যাপচা উত্তরটি সঠিক নয়। আবার চেষ্টা করুন।',
+        });
+        generateCaptcha();
+        form.setValue('captcha', '');
+        return;
+    }
+
     if (values.email === adminEmail) {
         toast({
             variant: "destructive",
@@ -224,6 +251,34 @@ export function RegisterForm() {
                     </FormItem>
                 )}
                 />
+
+                <Separator className="!my-6" />
+
+                <FormField
+                control={form.control}
+                name="captcha"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>নিরাপত্তা যাচাই</FormLabel>
+                        <div className="flex items-center gap-4">
+                             <div className="flex items-center gap-2 text-lg font-mono p-3 bg-slate-100 rounded-lg">
+                                <span>{captcha.num1}</span>
+                                <span>+</span>
+                                <span>{captcha.num2}</span>
+                                <span>=</span>
+                             </div>
+                             <FormControl>
+                                <Input placeholder="উত্তর" {...field} autoComplete="off" />
+                             </FormControl>
+                             <Button type="button" variant="ghost" size="icon" onClick={generateCaptcha}>
+                                <RefreshCw className="w-5 h-5" />
+                             </Button>
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )}
+                />
+
                 <Button type="submit" className="w-full !mt-6 bg-primary hover:bg-primary/90 text-primary-foreground text-lg h-12 rounded-full" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? 'প্রসেসিং...' : 'রেজিস্ট্রেশন করুন'}
                 </Button>
