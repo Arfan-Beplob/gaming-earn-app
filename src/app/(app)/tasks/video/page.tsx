@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle, ArrowLeft, PlayCircle, Clock, Star } from "lucide-react";
+import { CheckCircle, ArrowLeft, PlayCircle, Clock, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -14,11 +14,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { motion } from 'framer-motion';
 
 const VIDEO_DURATION = 30; // 30 seconds
-const REWARD_AMOUNT = 8;
-const DAILY_LIMIT = 5;
+const DEFAULT_REWARD = 8;
+const DEFAULT_LIMIT = 5;
 
 export default function VideoTaskPage() {
-    const [videosLeft, setVideosLeft] = useState(DAILY_LIMIT);
+    const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
+    const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
+    const [isLoading, setIsLoading] = useState(true);
+    const [videosLeft, setVideosLeft] = useState(DEFAULT_LIMIT);
     const [isWatching, setIsWatching] = useState(false);
     const [countdown, setCountdown] = useState(VIDEO_DURATION);
     const [canClaim, setCanClaim] = useState(false);
@@ -36,10 +39,23 @@ export default function VideoTaskPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
+            } catch (e) { console.error("Failed to parse user from localStorage", e); }
         }
+
+        const settingsRef = ref(db, 'settings/video');
+        const unsubscribe = onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const settings = snapshot.val();
+                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
+                setRewardAmount(settings.reward || DEFAULT_REWARD);
+                setVideosLeft(settings.dailyLimit || DEFAULT_LIMIT);
+            } else {
+                 setVideosLeft(DEFAULT_LIMIT);
+            }
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
     }, []);
 
     useEffect(() => {
@@ -67,7 +83,7 @@ export default function VideoTaskPage() {
     
     const handleClaimClick = () => {
         if (!canClaim) return;
-        setPendingReward(REWARD_AMOUNT);
+        setPendingReward(rewardAmount);
     }
 
     const handleCollectReward = () => {
@@ -115,6 +131,14 @@ export default function VideoTaskPage() {
     };
 
     const progressValue = ((VIDEO_DURATION - countdown) / VIDEO_DURATION) * 100;
+    
+     if (isLoading) {
+         return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -144,7 +168,7 @@ export default function VideoTaskPage() {
                                     <ul className="space-y-3 text-slate-600">
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>পুরো ভিডিওটি দেখুন এবং পুরস্কার সংগ্রহ করুন।</span>
+                                            <span>পুরো ভিডিওটি দেখলে ৳{rewardAmount} পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -152,7 +176,7 @@ export default function VideoTaskPage() {
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>দৈনিক সর্বোচ্চ {DAILY_LIMIT} বার ভিডিও দেখতে পারবেন।</span>
+                                            <span>দৈনিক সর্বোচ্চ {dailyLimit} বার ভিডিও দেখতে পারবেন।</span>
                                         </li>
                                     </ul>
                                 </div>
@@ -244,3 +268,5 @@ export default function VideoTaskPage() {
         </div>
     );
 }
+
+    

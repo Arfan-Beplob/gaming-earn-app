@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, Puzzle, ArrowLeft, Star } from "lucide-react";
+import { CheckCircle, Puzzle, ArrowLeft, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -45,10 +45,16 @@ const generateQuestion = () => {
     };
 };
 
+const DEFAULT_LIMIT = 10;
+const DEFAULT_REWARD = 5;
+
 export default function MathQuizPage() {
     const [question, setQuestion] = useState(generateQuestion());
     const [answer, setAnswer] = useState('');
-    const [quizzesLeft, setQuizzesLeft] = useState(10);
+    const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
+    const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
+    const [isLoading, setIsLoading] = useState(true);
+    const [quizzesLeft, setQuizzesLeft] = useState(DEFAULT_LIMIT);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
@@ -62,10 +68,23 @@ export default function MathQuizPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
+            } catch (e) { console.error("Failed to parse user", e); }
         }
+
+        const settingsRef = ref(db, 'settings/math');
+        const unsubscribe = onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const settings = snapshot.val();
+                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
+                setRewardAmount(settings.reward || DEFAULT_REWARD);
+                setQuizzesLeft(settings.dailyLimit || DEFAULT_LIMIT);
+            } else {
+                setQuizzesLeft(DEFAULT_LIMIT);
+            }
+            setIsLoading(false);
+        });
+        
+        return () => unsubscribe();
     }, []);
 
     const handleSubmit = () => {
@@ -75,7 +94,7 @@ export default function MathQuizPage() {
         const userAnswer = parseInt(answer, 10);
         
         if (userAnswer === question.answer) {
-            setPendingReward(5); // Set the reward to be collected
+            setPendingReward(rewardAmount); // Set the reward to be collected
         } else {
             toast({
                 variant: "destructive",
@@ -137,6 +156,14 @@ export default function MathQuizPage() {
 
     const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null;
 
+    if (isLoading) {
+         return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            </div>
+        );
+    }
+
     return (
         <div className="bg-slate-50 min-h-screen">
             <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
@@ -165,7 +192,7 @@ export default function MathQuizPage() {
                                     <ul className="space-y-3 text-slate-600">
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
-                                            <span>সঠিক উত্তর দিলে পয়েন্ট আপনার ব্যালেন্সে যোগ হবে।</span>
+                                            <span>প্রতিটি সঠিক উত্তরের জন্য ৳{rewardAmount} পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
@@ -173,7 +200,7 @@ export default function MathQuizPage() {
                                         </li>
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
-                                            <span>দৈনিক সর্বোচ্চ ১০ বার কুইজ খেলতে পারবেন।</span>
+                                            <span>দৈনিক সর্বোচ্চ {dailyLimit} বার কুইজ খেলতে পারবেন।</span>
                                         </li>
                                     </ul>
                                 </div>
@@ -243,3 +270,5 @@ export default function MathQuizPage() {
         </div>
     );
 }
+
+    

@@ -4,13 +4,12 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, CheckCircle, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle, ShoppingCart, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push, get, child } from "firebase/database";
-import { Separator } from '@/components/ui/separator';
+import { ref, onValue, runTransaction, push, get } from "firebase/database";
 
 interface Offer {
     id: string;
@@ -20,16 +19,18 @@ interface Offer {
     actionText: string;
 }
 
-const availableOffers: Offer[] = [
+const defaultOffers: Offer[] = [
     { id: 'offer1', title: 'অ্যাপ ডাউনলোড করুন', description: 'আমাদের পার্টনার অ্যাপ ডাউনলোড করে রেজিস্টার করুন।', reward: 25, actionText: 'শুরু করুন' },
     { id: 'offer2', title: 'ছোট সার্ভে', description: 'আপনার মতামত দিয়ে একটি ছোট সার্ভে সম্পন্ন করুন।', reward: 15, actionText: 'সার্ভে করুন' },
     { id: 'offer3', title: 'গেম খেলুন', description: 'পার্টনার গেমে লেভেল ৫ পর্যন্ত খেলুন।', reward: 50, actionText: 'খেলুন' },
 ];
 
 export default function OffersPage() {
+    const [availableOffers, setAvailableOffers] = useState<Offer[]>([]);
     const [completedOffers, setCompletedOffers] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState('');
     const [userId, setUserId] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -39,13 +40,6 @@ export default function OffersPage() {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
                 if (user.uid) {
-                    const userRef = ref(db, 'users/' + user.uid);
-                    onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            // const data = snapshot.val();
-                        }
-                    });
-                    
                     const completedOffersRef = ref(db, `users/${user.uid}/completedOffers`);
                     get(completedOffersRef).then((snapshot) => {
                         if(snapshot.exists()) {
@@ -53,10 +47,25 @@ export default function OffersPage() {
                         }
                     });
                 }
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
+            } catch (e) { console.error("Failed to parse user from localStorage", e); }
         }
+
+        const settingsRef = ref(db, 'settings/offers');
+        const unsubscribe = onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const settings = snapshot.val();
+                const updatedOffers = defaultOffers.map(offer => ({
+                    ...offer,
+                    reward: settings[offer.id]?.reward || offer.reward
+                }));
+                setAvailableOffers(updatedOffers);
+            } else {
+                setAvailableOffers(defaultOffers);
+            }
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
     }, []);
 
     const handleCompleteOffer = (offer: Offer) => {
@@ -102,6 +111,14 @@ export default function OffersPage() {
             setIsSubmitting('');
         });
     };
+    
+    if (isLoading) {
+         return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -165,3 +182,5 @@ export default function OffersPage() {
         </div>
     );
 }
+
+    

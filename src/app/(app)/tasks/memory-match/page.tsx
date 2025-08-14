@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw, Star } from "lucide-react";
+import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -53,12 +53,18 @@ const MemoryCard = ({ card, onClick, isDisabled }: MemoryCardProps) => (
     </div>
 );
 
+const DEFAULT_LIMIT = 3;
+const DEFAULT_REWARD = 20;
+
 export default function MemoryMatchPage() {
     const [cards, setCards] = useState(generateCards());
     const [flippedCards, setFlippedCards] = useState<number[]>([]);
     const [isChecking, setIsChecking] = useState(false);
     const [moves, setMoves] = useState(0);
-    const [gamesLeft, setGamesLeft] = useState(3);
+    const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
+    const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
+    const [isLoading, setIsLoading] = useState(true);
+    const [gamesLeft, setGamesLeft] = useState(DEFAULT_LIMIT);
     const [isGameWon, setIsGameWon] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
@@ -74,10 +80,23 @@ export default function MemoryMatchPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
+            } catch (e) { console.error("Failed to parse user from localStorage", e); }
         }
+        
+        const settingsRef = ref(db, 'settings/memory-match');
+        const unsubscribe = onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const settings = snapshot.val();
+                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
+                setRewardAmount(settings.reward || DEFAULT_REWARD);
+                setGamesLeft(settings.dailyLimit || DEFAULT_LIMIT);
+            } else {
+                 setGamesLeft(DEFAULT_LIMIT);
+            }
+            setIsLoading(false);
+        });
+        
+        return () => unsubscribe();
     }, []);
 
     useEffect(() => {
@@ -111,10 +130,10 @@ export default function MemoryMatchPage() {
         const allMatched = cards.every(card => card.isMatched);
         if (allMatched && cards.length > 0 && !isGameWon) {
             setIsGameWon(true);
-            setPendingReward(20);
+            setPendingReward(rewardAmount);
             setShowConfetti(true);
         }
-    }, [cards, isGameStarted, isGameWon]);
+    }, [cards, isGameStarted, isGameWon, rewardAmount]);
 
     const handleCollectReward = () => {
         if (pendingReward === null || isCollecting || !userId) return;
@@ -187,7 +206,7 @@ export default function MemoryMatchPage() {
     };
     
     const startGame = () => {
-        setGamesLeft(3);
+        setGamesLeft(dailyLimit);
         setCards(generateCards());
         setFlippedCards([]);
         setMoves(0);
@@ -195,6 +214,14 @@ export default function MemoryMatchPage() {
         setShowConfetti(false);
         setIsGameStarted(true);
     };
+
+    if (isLoading) {
+         return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -229,11 +256,11 @@ export default function MemoryMatchPage() {
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>সবগুলো জোড়া সফলভাবে মেলাতে পারলে পুরস্কার পাবেন।</span>
+                                            <span>সবগুলো জোড়া সফলভাবে মেলালে ৳{rewardAmount} পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>দৈনিক সর্বোচ্চ ৩ বার গেম খেলতে পারবেন।</span>
+                                            <span>দৈনিক সর্বোচ্চ {dailyLimit} বার গেম খেলতে পারবেন।</span>
                                         </li>
                                     </ul>
                                 </div>
@@ -305,3 +332,5 @@ export default function MemoryMatchPage() {
         </div>
     );
 }
+
+    

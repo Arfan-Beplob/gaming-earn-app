@@ -8,30 +8,81 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { ref, onValue, set, update } from 'firebase/database';
-import { Loader2 } from 'lucide-react';
+import { ref, onValue, update } from 'firebase/database';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
-interface SpinWheelSettings {
-    rewards: number[];
-    dailyLimit: number;
+interface TaskSetting {
+    reward: string;
+    dailyLimit: string;
 }
 
+interface SpinWheelSettings {
+    rewards: string;
+    dailyLimit: string;
+}
+
+interface OfferSettings {
+    [key: string]: {
+        reward: string;
+    }
+}
+
+const allTasks = [
+    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle, fields: ['reward', 'dailyLimit'] },
+    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift, fields: ['reward', 'dailyLimit'] },
+    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit, fields: ['reward', 'dailyLimit'] },
+    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign, fields: ['reward', 'dailyLimit'] },
+];
+
+const offerTasks = [
+     { id: 'offer1', title: 'অ্যাপ ডাউনলোড করুন' },
+     { id: 'offer2', title: 'ছোট সার্ভে' },
+     { id: 'offer3', title: 'গেম খেলুন' },
+]
+
 export default function AdminSettingsPage() {
-    const [spinSettings, setSpinSettings] = useState({ rewards: '', dailyLimit: '' });
+    const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
+    const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
+    const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
+    
     const [isLoading, setIsLoading] = useState(true);
-    const [isSaving, setIsSaving] = useState(false);
+    const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
     const { toast } = useToast();
 
     useEffect(() => {
-        const settingsRef = ref(db, 'settings/spinWheel');
+        const settingsRef = ref(db, 'settings');
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
-                const data: SpinWheelSettings = snapshot.val();
-                setSpinSettings({
-                    rewards: data.rewards?.join(', ') || '',
-                    dailyLimit: data.dailyLimit?.toString() || ''
+                const data = snapshot.val();
+                // Spin Settings
+                if (data.spinWheel) {
+                    setSpinSettings({
+                        rewards: data.spinWheel.rewards?.join(', ') || '',
+                        dailyLimit: data.spinWheel.dailyLimit?.toString() || ''
+                    });
+                }
+                // Other Task Settings
+                const newTaskSettings: { [key: string]: TaskSetting } = {};
+                allTasks.forEach(task => {
+                    newTaskSettings[task.id] = {
+                        reward: data[task.id]?.reward?.toString() || '',
+                        dailyLimit: data[task.id]?.dailyLimit?.toString() || '',
+                    }
                 });
+                setTaskSettings(newTaskSettings);
+
+                // Offer Settings
+                 if (data.offers) {
+                    const newOfferSettings: OfferSettings = {};
+                    offerTasks.forEach(offer => {
+                        newOfferSettings[offer.id] = {
+                            reward: data.offers[offer.id]?.reward?.toString() || '',
+                        }
+                    });
+                    setOfferSettings(newOfferSettings);
+                }
+
             }
             setIsLoading(false);
         });
@@ -39,37 +90,15 @@ export default function AdminSettingsPage() {
         return () => unsubscribe();
     }, []);
 
-    const handleSaveSpinSettings = () => {
-        setIsSaving(true);
-        const rewardsArray = spinSettings.rewards.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
-        const limit = parseInt(spinSettings.dailyLimit, 10);
+    const handleSaveSettings = (key: string, settings: any) => {
+        setSavingStates(prev => ({ ...prev, [key]: true }));
+        const settingsRef = ref(db, `settings/${key}`);
         
-        if (rewardsArray.length === 0) {
-            toast({
-                variant: 'destructive',
-                title: 'ভুল',
-                description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।',
-            });
-            setIsSaving(false);
-            return;
-        }
-
-        if (isNaN(limit) || limit <= 0) {
-             toast({
-                variant: 'destructive',
-                title: 'ভুল',
-                description: 'অনুগ্রহ করে দৈনিক স্পিনের একটি সঠিক সংখ্যা লিখুন।',
-            });
-            setIsSaving(false);
-            return;
-        }
-
-        const settingsRef = ref(db, 'settings/spinWheel');
-        update(settingsRef, { rewards: rewardsArray, dailyLimit: limit })
+        update(settingsRef, settings)
             .then(() => {
                 toast({
                     title: 'সফল',
-                    description: 'স্পিন হুইলের সেটিংস সফলভাবে সেভ হয়েছে।',
+                    description: `${key} সেটিংস সফলভাবে সেভ হয়েছে।`,
                 });
             })
             .catch((error) => {
@@ -80,9 +109,51 @@ export default function AdminSettingsPage() {
                 });
             })
             .finally(() => {
-                setIsSaving(false);
+                setSavingStates(prev => ({ ...prev, [key]: false }));
             });
     };
+    
+    const handleSaveSpinSettings = () => {
+        const rewardsArray = spinSettings.rewards.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
+        const limit = parseInt(spinSettings.dailyLimit, 10);
+        if (rewardsArray.length === 0 || isNaN(limit) || limit <= 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক মান লিখুন।' });
+            return;
+        }
+        handleSaveSettings('spinWheel', { rewards: rewardsArray, dailyLimit: limit });
+    }
+
+    const handleSaveTaskSetting = (taskId: string) => {
+        const settings = taskSettings[taskId];
+        const reward = parseInt(settings.reward, 10);
+        const dailyLimit = parseInt(settings.dailyLimit, 10);
+        if (isNaN(reward) || reward < 0 || isNaN(dailyLimit) || dailyLimit <= 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক মান লিখুন।' });
+            return;
+        }
+        handleSaveSettings(taskId, { reward, dailyLimit });
+    }
+    
+    const handleSaveOfferSettings = () => {
+        const updates: { [key: string]: any } = {};
+        for (const offerId in offerSettings) {
+            const reward = parseInt(offerSettings[offerId].reward, 10);
+            if (isNaN(reward) || reward < 0) {
+                 toast({ variant: 'destructive', title: 'ভুল', description: `"${offerTasks.find(o=>o.id === offerId)?.title}" এর জন্য সঠিক পুরস্কার লিখুন।` });
+                return;
+            }
+            updates[`${offerId}/reward`] = reward;
+        }
+        handleSaveSettings('offers', updates);
+    }
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center h-96">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-8">
@@ -90,59 +161,113 @@ export default function AdminSettingsPage() {
                 <h1 className="text-3xl font-bold">অ্যাপ সেটিংস</h1>
                 <p className="text-muted-foreground">এখান থেকে অ্যাপের বিভিন্ন কাজ এবং গেমের সেটিংস পরিবর্তন করুন।</p>
             </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Spin Wheel Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><RotateCw className="w-6 h-6"/> স্পিন হুইল সেটিংস</CardTitle>
+                        <CardDescription>স্পিন হুইলের পুরস্কার এবং দৈনিক স্পিনের সংখ্যা নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="rewards">পুরস্কারের তালিকা (কমা দিয়ে আলাদা করুন)</Label>
+                            <Input
+                                id="rewards"
+                                placeholder="10, 20, 5, 50, 0"
+                                value={spinSettings.rewards}
+                                onChange={(e) => setSpinSettings(prev => ({...prev, rewards: e.target.value}))}
+                                disabled={savingStates['spinWheel']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="spinDailyLimit">দৈনিক স্পিনের সংখ্যা</Label>
+                            <Input
+                                id="spinDailyLimit"
+                                type="number"
+                                placeholder="5"
+                                value={spinSettings.dailyLimit}
+                                onChange={(e) => setSpinSettings(prev => ({...prev, dailyLimit: e.target.value}))}
+                                disabled={savingStates['spinWheel']}
+                            />
+                        </div>
+                        <Button onClick={handleSaveSpinSettings} disabled={savingStates['spinWheel']}>
+                            {savingStates['spinWheel'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            স্পিন সেটিংস সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>স্পিন হুইল সেটিংস</CardTitle>
-                    <CardDescription>
-                        স্পিন হুইলের পুরস্কার এবং দৈনিক স্পিনের সংখ্যা নির্ধারণ করুন। পরিবর্তনগুলো অ্যাপে রিয়েল-টাইমে আপডেট হবে।
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                         <div className="flex items-center justify-center h-40">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        </div>
-                    ) : (
-                        <div className="space-y-6 max-w-lg">
+                {/* Other Task Cards */}
+                {allTasks.map(task => (
+                    <Card key={task.id}>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2"><task.icon className="w-6 h-6"/> {task.title} সেটিংস</CardTitle>
+                            <CardDescription>{task.title} এর পুরস্কার এবং দৈনিক খেলার সীমা নির্ধারণ করুন।</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
                             <div className="space-y-2">
-                                <Label htmlFor="rewards">পুরস্কারের তালিকা (কমা দিয়ে আলাদা করুন)</Label>
+                                <Label htmlFor={`${task.id}-reward`}>পুরস্কারের পরিমাণ</Label>
                                 <Input
-                                    id="rewards"
-                                    placeholder="10, 20, 5, 50, 0"
-                                    value={spinSettings.rewards}
-                                    onChange={(e) => setSpinSettings(prev => ({...prev, rewards: e.target.value}))}
-                                    disabled={isSaving}
-                                    className="h-12 text-base"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="dailyLimit">দৈনিক স্পিনের সংখ্যা</Label>
-                                <Input
-                                    id="dailyLimit"
+                                    id={`${task.id}-reward`}
                                     type="number"
-                                    placeholder="5"
-                                    value={spinSettings.dailyLimit}
-                                    onChange={(e) => setSpinSettings(prev => ({...prev, dailyLimit: e.target.value}))}
-                                    disabled={isSaving}
-                                     className="h-12 text-base"
+                                    placeholder="10"
+                                    value={taskSettings[task.id]?.reward || ''}
+                                    onChange={(e) => setTaskSettings(p => ({...p, [task.id]: {...p[task.id], reward: e.target.value}}))}
+                                    disabled={savingStates[task.id]}
                                 />
                             </div>
-                            <Separator />
-                            <Button onClick={handleSaveSpinSettings} disabled={isSaving} size="lg">
-                                {isSaving ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        সেভ হচ্ছে...
-                                    </>
-                                ) : (
-                                    'স্পিন সেটিংস সেভ করুন'
-                                )}
+                            <div className="space-y-2">
+                                <Label htmlFor={`${task.id}-dailyLimit`}>দৈনিক খেলার সংখ্যা</Label>
+                                <Input
+                                    id={`${task.id}-dailyLimit`}
+                                    type="number"
+                                    placeholder="10"
+                                    value={taskSettings[task.id]?.dailyLimit || ''}
+                                    onChange={(e) => setTaskSettings(p => ({...p, [task.id]: {...p[task.id], dailyLimit: e.target.value}}))}
+                                    disabled={savingStates[task.id]}
+                                />
+                            </div>
+                            <Button onClick={() => handleSaveTaskSetting(task.id)} disabled={savingStates[task.id]}>
+                                {savingStates[task.id] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                {task.title} সেটিংস সেভ করুন
                             </Button>
+                        </CardContent>
+                    </Card>
+                ))}
+
+                 {/* Offers Card */}
+                <Card className="lg:col-span-2">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><ShoppingCart className="w-6 h-6"/> অফার এবং সার্ভে সেটিংস</CardTitle>
+                        <CardDescription>প্রতিটি অফারের জন্য পুরস্কারের পরিমাণ নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {offerTasks.map(offer => (
+                                <div key={offer.id} className="space-y-2">
+                                    <Label htmlFor={`offer-${offer.id}-reward`}>{offer.title}</Label>
+                                    <Input
+                                        id={`offer-${offer.id}-reward`}
+                                        type="number"
+                                        placeholder="25"
+                                        value={offerSettings[offer.id]?.reward || ''}
+                                        onChange={(e) => setOfferSettings(p => ({ ...p, [offer.id]: { reward: e.target.value } }))}
+                                        disabled={savingStates['offers']}
+                                    />
+                                </div>
+                            ))}
                         </div>
-                    )}
-                </CardContent>
-            </Card>
+                        <Separator />
+                         <Button onClick={handleSaveOfferSettings} disabled={savingStates['offers']}>
+                            {savingStates['offers'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            অফার সেটিংস সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }
+
+    

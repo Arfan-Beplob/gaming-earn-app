@@ -5,9 +5,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, Gift, ArrowLeft, Star } from "lucide-react";
+import { CheckCircle, Gift, ArrowLeft, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
@@ -132,9 +131,14 @@ const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCardComponent), {
     </div>
 });
 
+const DEFAULT_LIMIT = 10;
+const DEFAULT_REWARD = 10;
 
 export default function ScratchCardPage() {
-    const [scratchesLeft, setScratchesLeft] = useState(10);
+    const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
+    const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
+    const [isLoading, setIsLoading] = useState(true);
+    const [scratchesLeft, setScratchesLeft] = useState(DEFAULT_LIMIT);
     const [userId, setUserId] = useState<string | null>(null);
     const [showConfetti, setShowConfetti] = useState(false);
     const [currentReward, setCurrentReward] = useState(0);
@@ -152,18 +156,32 @@ export default function ScratchCardPage() {
                 setUserId(user.uid);
             } catch (e) { console.error("Failed to parse user", e); }
         }
-        generateNewCard();
+
+        const settingsRef = ref(db, 'settings/scratch');
+        const unsubscribe = onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const settings = snapshot.val();
+                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
+                setRewardAmount(settings.reward || DEFAULT_REWARD);
+                setScratchesLeft(settings.dailyLimit || DEFAULT_LIMIT);
+            } else {
+                 setScratchesLeft(DEFAULT_LIMIT);
+            }
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
     }, []);
     
     useEffect(() => {
-        if(!isGameStarted) {
+        if(isGameStarted) {
             generateNewCard();
         }
-    }, [isGameStarted])
+    }, [isGameStarted, rewardAmount])
 
     const generateNewCard = () => {
         if(scratchesLeft > 0) {
-            setCurrentReward(Math.floor(Math.random() * 20) + 5);
+            setCurrentReward(rewardAmount);
             setIsCardScratched(false);
             setShowConfetti(false);
             setScratchesLeft(prev => prev - 1);
@@ -230,6 +248,14 @@ export default function ScratchCardPage() {
         });
     }
 
+     if (isLoading) {
+         return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            </div>
+        );
+    }
+
     return (
         <div className="bg-slate-50 min-h-screen">
             <AnimatePresence>
@@ -261,7 +287,7 @@ export default function ScratchCardPage() {
                                     <ul className="space-y-3 text-slate-600">
                                          <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>কার্ডটি ঘষে সম্পূর্ণ পুরস্কারটি দেখুন।</span>
+                                            <span>প্রতিটি কার্ড ঘষার জন্য ৳{rewardAmount} পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -269,7 +295,7 @@ export default function ScratchCardPage() {
                                         </li>
                                          <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>দৈনিক সর্বোচ্চ ৩ বার খেলতে পারবেন।</span>
+                                            <span>দৈনিক সর্বোচ্চ {dailyLimit} বার খেলতে পারবেন।</span>
                                         </li>
                                     </ul>
                                 </div>
@@ -312,7 +338,7 @@ export default function ScratchCardPage() {
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
                                     <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">৳5-25</p>
+                                    <p className="font-bold text-lg text-primary">৳{rewardAmount}</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
@@ -357,3 +383,4 @@ export default function ScratchCardPage() {
     );
 }
 
+    
