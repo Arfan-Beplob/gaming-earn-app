@@ -14,10 +14,9 @@ import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 
-const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCard), { ssr: false });
 const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
-function ScratchCard({ onComplete, reward, isScratched }: { onComplete: (scratchedPercent: number) => void, reward: number, isScratched: boolean }) {
+function ScratchCardComponent({ onComplete, reward, isScratched }: { onComplete: (scratchedPercent: number) => void, reward: number, isScratched: boolean }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [isDrawing, setIsDrawing] = useState(false);
 
@@ -124,6 +123,8 @@ function ScratchCard({ onComplete, reward, isScratched }: { onComplete: (scratch
         </div>
     );
 };
+
+const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCardComponent), { ssr: false });
 
 
 export default function ScratchCardPage() {
@@ -311,7 +312,7 @@ export default function ScratchCardPage() {
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
-                                    <p className="font-bold text-lg text-rose-500">{scratchesLeft} বার</p>
+                                    <p className="font-bold text-lg text-rose-500">{scratchesLeft + 1} বার</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -319,8 +320,8 @@ export default function ScratchCardPage() {
 
                     {isCardScratched && (
                         <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}}>
-                            <Button onClick={generateNewCard} className="w-full h-12 text-lg" disabled={scratchesLeft <= 0}>
-                            {scratchesLeft > 0 ? 'পরবর্তী কার্ড' : 'আজকের জন্য শেষ'}
+                            <Button onClick={generateNewCard} className="w-full h-12 text-lg" disabled={scratchesLeft < 0}>
+                            {scratchesLeft >= 0 ? 'পরবর্তী কার্ড' : 'আজকের জন্য শেষ'}
                             </Button>
                         </motion.div>
                     )}
