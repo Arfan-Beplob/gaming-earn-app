@@ -11,7 +11,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { ref, onValue, update } from "firebase/database";
-import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "firebase/storage";
 import { db } from '@/lib/firebase';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
@@ -106,14 +105,9 @@ export default function ProfilePage() {
         setIsUploading(true);
         try {
             const dataUrl = await readFileAsDataURL(file);
-            const storage = getStorage();
-            const imageRef = storageRef(storage, `avatars/${userId}`);
-
-            await uploadString(imageRef, dataUrl, 'data_url');
-            const photoURL = await getDownloadURL(imageRef);
             
             const userRefDb = ref(db, 'users/' + userId);
-            await update(userRefDb, { photoURL });
+            await update(userRefDb, { photoURL: dataUrl });
             
             toast({
                 title: 'সফল',
@@ -288,6 +282,8 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
+
+    
 
     
 
