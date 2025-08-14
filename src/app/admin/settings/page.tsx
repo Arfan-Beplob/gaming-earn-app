@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, onValue, set, update } from 'firebase/database';
 import { Loader2 } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
 
 interface SpinWheelSettings {
     rewards: number[];
@@ -39,7 +40,6 @@ export default function AdminSettingsPage() {
 
     const handleSave = () => {
         setIsSaving(true);
-        // Convert comma-separated string to an array of numbers
         const rewardsArray = rewards.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n));
         const limit = parseInt(dailyLimit, 10);
         
@@ -84,20 +84,22 @@ export default function AdminSettingsPage() {
     };
 
     return (
-        <div>
-            <h1 className="text-3xl font-bold font-headline">অ্যাপ সেটিংস</h1>
-            <p className="text-muted-foreground">এখান থেকে অ্যাপের বিভিন্ন সেটিংস পরিবর্তন করুন।</p>
+        <div className="space-y-8">
+             <div>
+                <h1 className="text-3xl font-bold">অ্যাপ সেটিংস</h1>
+                <p className="text-muted-foreground">এখান থেকে অ্যাপের বিভিন্ন সেটিংস পরিবর্তন করুন।</p>
+            </div>
 
-            <Card className="mt-8">
+            <Card>
                 <CardHeader>
                     <CardTitle>স্পিন হুইল সেটিংস</CardTitle>
                     <CardDescription>
-                        স্পিন হুইলের পুরস্কার এবং দৈনিক স্পিনের সংখ্যা নির্ধারণ করুন।
+                        স্পিন হুইলের পুরস্কার এবং দৈনিক স্পিনের সংখ্যা নির্ধারণ করুন। পরিবর্তনগুলো অ্যাপে রিয়েল-টাইমে আপডেট হবে।
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {isLoading ? (
-                         <div className="flex items-center justify-center h-24">
+                         <div className="flex items-center justify-center h-40">
                             <Loader2 className="h-8 w-8 animate-spin text-primary" />
                         </div>
                     ) : (
@@ -110,6 +112,7 @@ export default function AdminSettingsPage() {
                                     value={rewards}
                                     onChange={(e) => setRewards(e.target.value)}
                                     disabled={isSaving}
+                                    className="h-12 text-base"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -121,9 +124,11 @@ export default function AdminSettingsPage() {
                                     value={dailyLimit}
                                     onChange={(e) => setDailyLimit(e.target.value)}
                                     disabled={isSaving}
+                                     className="h-12 text-base"
                                 />
                             </div>
-                            <Button onClick={handleSave} disabled={isSaving}>
+                            <Separator />
+                            <Button onClick={handleSave} disabled={isSaving} size="lg">
                                 {isSaving ? (
                                     <>
                                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
