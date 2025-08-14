@@ -5,18 +5,20 @@ import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Edit, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift } from "lucide-react";
+import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift } from "lucide-react";
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { ref, onValue, update, get } from "firebase/database";
+import { ref, onValue, update } from "firebase/database";
 import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "firebase/storage";
 import { db } from '@/lib/firebase';
 import { Separator } from '@/components/ui/separator';
 
 const menuItems = [
+    { label: "ওয়ালেট", icon: Wallet, href: "/wallet" },
     { label: "লেনদেনের ইতিহাস", icon: History, href: "/history" },
+    { label: "রেফার করুন", icon: Users, href: "/refer" },
     { label: "প্রাইভেসি পলিসি", icon: ShieldCheck, href: "/privacy" },
 ];
 
@@ -50,26 +52,31 @@ export default function ProfilePage() {
                         if (snapshot.exists()) {
                             setUser(snapshot.val());
                         } else {
-                            router.push('/login');
+                            // User might be deleted from db, log out
+                            handleLogout(true);
                         }
                     });
                     return () => unsubscribe();
+                } else {
+                     handleLogout(true);
                 }
             } catch (e) {
                 console.error("Failed to parse user or fetch data", e);
-                router.push('/login');
+                handleLogout(true);
             }
         } else {
             router.push('/login');
         }
     }, [router]);
     
-    const handleLogout = () => {
+    const handleLogout = (silent = false) => {
         localStorage.removeItem('user');
-        toast({
-          title: 'লগ আউট সফল',
-          description: 'আপনি সফলভাবে লগ আউট করেছেন।',
-        });
+        if (!silent) {
+            toast({
+              title: 'লগ আউট সফল',
+              description: 'আপনি সফলভাবে লগ আউট করেছেন।',
+            });
+        }
         router.push('/login');
     };
 
@@ -97,7 +104,7 @@ export default function ProfilePage() {
                 const userRef = ref(db, 'users/' + userId);
                 await update(userRef, { photoURL });
 
-                setUser(prev => prev ? { ...prev, photoURL } : null);
+                // No need to set user state here, onValue listener will do it.
                 
                 toast({
                     title: 'সফল',
@@ -138,7 +145,7 @@ export default function ProfilePage() {
 
     if (!user) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-background">
+            <div className="flex items-center justify-center min-h-[calc(100vh-200px)] bg-slate-50">
                 <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
             </div>
         );
@@ -183,7 +190,7 @@ export default function ProfilePage() {
                             <p className="text-sm text-slate-500">ব্যালেন্স</p>
                         </div>
                         <div className="p-4 border-x">
-                            <p className="text-2xl font-bold text-teal-500">{user.daily_earnings?.toLocaleString('bn-BD') || 0}</p>
+                            <p className="text-2xl font-bold text-teal-500">৳{user.daily_earnings?.toLocaleString('bn-BD') || 0}</p>
                             <p className="text-sm text-slate-500">আজকের উপার্জন</p>
                         </div>
                         <div className="p-4">
@@ -214,10 +221,12 @@ export default function ProfilePage() {
                 </CardContent>
             </Card>
 
-            <Button variant="destructive" className="w-full h-12 text-lg bg-rose-500/10 text-rose-600 hover:bg-rose-500/20" onClick={handleLogout}>
+            <Button variant="destructive" className="w-full h-12 text-lg bg-rose-500/10 text-rose-600 hover:bg-rose-500/20" onClick={() => handleLogout()}>
                 <LogOut className="mr-2 h-5 w-5" />
                 লগ আউট
             </Button>
         </div>
     );
 }
+
+    
