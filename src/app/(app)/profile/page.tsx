@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift } from "lucide-react";
+import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift, Pencil, X, Check } from "lucide-react";
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,6 +14,7 @@ import { ref, onValue, update } from "firebase/database";
 import { getStorage, ref as storageRef, uploadString, getDownloadURL } from "firebase/storage";
 import { db } from '@/lib/firebase';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
 
 const menuItems = [
     { label: "ওয়ালেট", icon: Wallet, href: "/wallet" },
@@ -36,6 +37,9 @@ export default function ProfilePage() {
     const [user, setUser] = useState<UserData | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editableName, setEditableName] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
     const router = useRouter();
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,9 +54,10 @@ export default function ProfilePage() {
                     const userRef = ref(db, 'users/' + localUser.uid);
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
-                            setUser(snapshot.val());
+                            const userData = snapshot.val();
+                            setUser(userData);
+                            setEditableName(userData.name);
                         } else {
-                            // User might be deleted from db, log out
                             handleLogout(true);
                         }
                     });
@@ -103,8 +108,6 @@ export default function ProfilePage() {
                 
                 const userRef = ref(db, 'users/' + userId);
                 await update(userRef, { photoURL });
-
-                // No need to set user state here, onValue listener will do it.
                 
                 toast({
                     title: 'সফল',
@@ -131,6 +134,37 @@ export default function ProfilePage() {
             });
             setIsUploading(false);
         };
+    };
+    
+    const handleSave = async () => {
+        if (!userId || !user) return;
+        if(editableName.trim().length < 3) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' });
+            return;
+        }
+
+        setIsSaving(true);
+        const userRef = ref(db, 'users/' + userId);
+        try {
+            await update(userRef, { name: editableName });
+            toast({
+                title: 'সফল',
+                description: 'আপনার প্রোফাইল আপডেট করা হয়েছে।',
+            });
+            setIsEditing(false);
+        } catch (error) {
+            console.error("Profile update failed:", error);
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: 'প্রোফাইল আপডেট করা যায়নি। আবার চেষ্টা করুন।' });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditing(false);
+        if (user) {
+            setEditableName(user.name);
+        }
     };
 
     const copyReferralCode = () => {
@@ -162,26 +196,59 @@ export default function ProfilePage() {
                             <AvatarImage src={user.photoURL || "https://placehold.co/150x150.png"} data-ai-hint="user avatar" />
                             <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <button 
-                            onClick={handleAvatarClick}
-                            disabled={isUploading}
-                            className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                            {isUploading ? 
-                                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : 
-                                <Upload className="w-8 h-8" />
-                            }
-                        </button>
+                        {(isEditing || !isEditing) && (
+                            <button 
+                                onClick={handleAvatarClick}
+                                disabled={isUploading || isSaving}
+                                className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                                {isUploading ? 
+                                    <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : 
+                                    <Upload className="w-8 h-8" />
+                                }
+                            </button>
+                        )}
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
                      </div>
-                    <CardTitle className="text-2xl pt-4">{user.name}</CardTitle>
-                    <CardDescription>{user.email}</CardDescription>
-                    <div className="flex items-center gap-2 pt-2">
-                        <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
-                         <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
-                            <Copy className="h-4 w-4 text-primary" />
-                        </Button>
-                    </div>
+                     
+                    {!isEditing ? (
+                        <>
+                            <div className="flex items-center gap-2">
+                                <CardTitle className="text-2xl pt-4">{user.name}</CardTitle>
+                                <Button size="icon" variant="ghost" className="h-8 w-8 mt-4" onClick={() => setIsEditing(true)}>
+                                    <Pencil className="h-5 w-5 text-primary" />
+                                </Button>
+                            </div>
+                            <CardDescription>{user.email}</CardDescription>
+                        </>
+                    ) : (
+                        <div className="w-full max-w-xs pt-4 space-y-2">
+                             <Input
+                                value={editableName}
+                                onChange={(e) => setEditableName(e.target.value)}
+                                className="h-12 text-center text-xl font-bold"
+                                disabled={isSaving}
+                            />
+                             <CardDescription>{user.email}</CardDescription>
+                            <div className="flex gap-2 justify-center">
+                                <Button size="icon" className="bg-red-500 hover:bg-red-600" onClick={handleCancelEdit} disabled={isSaving}>
+                                    <X className="h-5 w-5" />
+                                </Button>
+                                <Button size="icon" className="bg-green-500 hover:bg-green-600" onClick={handleSave} disabled={isSaving}>
+                                    {isSaving ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <Check className="h-5 w-5" />}
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {!isEditing && (
+                        <div className="flex items-center gap-2 pt-2">
+                            <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
+                                <Copy className="h-4 w-4 text-primary" />
+                            </Button>
+                        </div>
+                    )}
                 </CardHeader>
                 <CardContent className="p-0">
                     <div className="grid grid-cols-3 text-center">
@@ -227,6 +294,5 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
-}
 
     
