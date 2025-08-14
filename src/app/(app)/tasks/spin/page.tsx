@@ -140,7 +140,8 @@ export default function SpinWheelPage() {
 
 
         const fullSpins = 6;
-        const newRotation = (360 * fullSpins) + angleToSet;
+        // Make rotation cumulative
+        const newRotation = rotation + (360 * fullSpins) + angleToSet;
         setRotation(newRotation);
 
         setTimeout(() => {
