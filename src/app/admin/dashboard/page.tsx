@@ -45,7 +45,7 @@ export default function AdminDashboardPage() {
                 const totalUsers = usersList.length;
                 const totalEarnings = usersList.reduce((acc, user) => acc + user.balance, 0);
 
-                setUsers(usersList.slice(0, 10)); // Show latest 10 users for example
+                setUsers(usersList.sort((a, b) => b.balance - a.balance).slice(0, 10));
                 setStats(prev => ({ ...prev, totalUsers, totalEarnings }));
             }
             setLoading(false);
@@ -63,43 +63,46 @@ export default function AdminDashboardPage() {
                 <p className="text-muted-foreground">অ্যাপ্লিকেশন পরিচালনার জন্য আপনার কন্ট্রোল সেন্টার।</p>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">মোট ব্যবহারকারী</CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{stats.totalUsers.toLocaleString('en-US')}</div>
-                        <p className="text-xs text-muted-foreground">লাইভ ব্যবহারকারীর সংখ্যা</p>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                 <Card>
+                    <CardContent className="p-4 flex items-center gap-4">
+                        <div className="p-3 rounded-full bg-primary/10">
+                            <Users className="h-8 w-8 text-primary" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-muted-foreground">মোট ব্যবহারকারী</p>
+                            <p className="text-2xl font-bold">{stats.totalUsers.toLocaleString('en-US')}</p>
+                        </div>
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">মোট উপার্জন (ব্যালেন্স)</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD')}</div>
-                        <p className="text-xs text-muted-foreground">সমস্ত ব্যবহারকারীর মোট ব্যালেন্স</p>
+                 <Card>
+                    <CardContent className="p-4 flex items-center gap-4">
+                        <div className="p-3 rounded-full bg-emerald-500/10">
+                            <DollarSign className="h-8 w-8 text-emerald-500" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-muted-foreground">মোট উপার্জন</p>
+                            <p className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD')}</p>
+                        </div>
                     </CardContent>
                 </Card>
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">সক্রিয় কাজ</CardTitle>
-                        <Activity className="h-4 w-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{stats.activeTasks}</div>
-                         <p className="text-xs text-muted-foreground">অ্যাপে উপলব্ধ কাজের সংখ্যা</p>
+                 <Card>
+                    <CardContent className="p-4 flex items-center gap-4">
+                        <div className="p-3 rounded-full bg-sky-500/10">
+                            <Activity className="h-8 w-8 text-sky-500" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-muted-foreground">সক্রিয় কাজ</p>
+                            <p className="text-2xl font-bold">{stats.activeTasks}</p>
+                        </div>
                     </CardContent>
                 </Card>
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle>সাম্প্রতিক ব্যবহারকারী</CardTitle>
-                    <CardDescription>আপনার সাম্প্রতিক রেজিস্টার্ড ব্যবহারকারীদের দেখুন।</CardDescription>
+                    <CardTitle>শীর্ষ ব্যবহারকারী</CardTitle>
+                    <CardDescription>আপনার অ্যাপের সর্বোচ্চ উপার্জনকারী ব্যবহারকারী।</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -122,7 +125,7 @@ export default function AdminDashboardPage() {
                                     <TableRow key={user.id}>
                                         <TableCell className="font-medium">{user.name}</TableCell>
                                         <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                        <TableCell className="text-right">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
+                                        <TableCell className="text-right font-semibold">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
                                         <TableCell className="text-center">
                                             <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                                 {user.status}
