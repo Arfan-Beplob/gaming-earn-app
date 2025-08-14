@@ -41,6 +41,10 @@ const readFileAsDataURL = (file: File): Promise<string> => {
     });
 };
 
+const generateReferralCode = () => {
+    return Math.random().toString(36).substring(2, 8).toUpperCase();
+};
+
 export default function ProfilePage() {
     const [user, setUser] = useState<UserData | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
@@ -59,23 +63,22 @@ export default function ProfilePage() {
                 const localUser = JSON.parse(userStr);
                 if (localUser.uid) {
                     setUserId(localUser.uid);
-                    // Set initial user from localStorage to avoid flicker and ensure referralCode is available
-                    setUser({
-                        name: localUser.name || 'ব্যবহারকারী',
-                        email: localUser.email,
-                        photoURL: localUser.photoURL,
-                        referralCode: localUser.referralCode,
-                        balance: 0,
-                        referrals: 0,
-                        daily_earnings: 0
-                    });
-                    setEditableName(localUser.name || '');
-
+                    
                     const userRef = ref(db, 'users/' + localUser.uid);
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
                             const userData = snapshot.val();
-                            setUser(userData); // Update with full data from DB
+                             // --- One-time script to add referral code ---
+                            if (userData.email === 'bmdhamura1234@gmail.com' && !userData.referralCode) {
+                                const newReferralCode = generateReferralCode();
+                                update(userRef, { referralCode: newReferralCode }).then(() => {
+                                    console.log("Referral code added for admin user.");
+                                    userData.referralCode = newReferralCode;
+                                    setUser(userData);
+                                });
+                            } else {
+                                setUser(userData);
+                            }
                             setEditableName(userData.name);
                         } else {
                             handleLogout(true);
@@ -302,3 +305,4 @@ export default function ProfilePage() {
         </div>
     );
 }
+
