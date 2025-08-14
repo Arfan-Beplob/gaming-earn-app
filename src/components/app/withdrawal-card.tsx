@@ -39,7 +39,7 @@ export function WithdrawalCard({ currentBalance }: { currentBalance: number }) {
   };
 
   return (
-    <Card className="shadow-lg">
+    <Card>
       <CardHeader>
         <CardTitle>টাকা উত্তোলন করুন</CardTitle>
         <CardDescription>আপনার উপার্জন আপনার পছন্দের অ্যাকাউন্টে পাঠান।</CardDescription>

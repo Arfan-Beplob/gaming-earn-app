@@ -10,7 +10,7 @@ const AuthCard = ({ children }: { children: React.ReactNode }) => {
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: 'easeOut' }}
     >
-      <Card className="w-full max-w-sm shadow-2xl bg-card/80 backdrop-blur-sm border-primary/20">
+      <Card className="w-full max-w-sm shadow-2xl bg-card/80 backdrop-blur-sm border-border">
         {children}
       </Card>
     </motion.div>

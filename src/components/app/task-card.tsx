@@ -34,7 +34,7 @@ export function TaskCard({ task }: { task: Task }) {
       whileHover={{ y: -5, boxShadow: "0px 10px 20px rgba(0,0,0,0.1)" }}
       transition={{ type: "spring", stiffness: 300 }}
     >
-        <Card className="h-full flex flex-col overflow-hidden">
+        <Card className="h-full flex flex-col overflow-hidden bg-card/80 hover:bg-card transition-all duration-300">
             <CardHeader className="flex flex-row items-start gap-4 space-y-0 pb-4">
                 <div className="p-3 bg-primary/10 rounded-lg">
                     {task.iconName && <Icon name={task.iconName as IconName} className="w-6 h-6 text-primary" />}
@@ -52,9 +52,9 @@ export function TaskCard({ task }: { task: Task }) {
                     </div>
                 </div>
             </CardContent>
-            <CardFooter className="bg-muted/50 p-4 flex justify-between items-center">
-                <Badge variant="outline" className="text-lg border-accent text-accent py-1 px-3">৳{task.earning}</Badge>
-                <Button onClick={handleStartTask} size="sm" variant="ghost" className="text-primary hover:text-primary hover:bg-primary/10">
+            <CardFooter className="bg-muted/30 p-4 flex justify-between items-center">
+                <Badge variant="outline" className="text-lg border-primary/50 text-primary py-1 px-3">৳{task.earning}</Badge>
+                <Button onClick={handleStartTask} size="sm">
                     শুরু করুন
                     <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>

@@ -31,7 +31,7 @@ export default function SplashScreen() {
         <div className="p-6 bg-primary/10 rounded-full">
             <div className="p-5 bg-primary/20 rounded-full">
                 <motion.div
-                    className="text-primary bg-white p-4 rounded-full shadow-lg"
+                    className="text-primary bg-background p-4 rounded-full shadow-lg"
                     animate={{ rotate: [0, 10, -10, 10, -10, 0] }}
                     transition={{
                     duration: 2,

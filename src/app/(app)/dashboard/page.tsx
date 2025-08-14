@@ -44,15 +44,15 @@ const availableTasks: Omit<Task, 'icon'>[] = [
 
 export default function DashboardPage() {
   return (
-    <div className="container py-8">
-      <div className="space-y-4 mb-12">
+    <div className="space-y-8">
+      <div className="space-y-2">
         <h1 className="text-3xl font-bold font-headline tracking-tight">ড্যাশবোর্ড</h1>
         <p className="text-muted-foreground">এখানে আপনার জন্য উপলব্ধ কাজগুলো দেখুন।</p>
       </div>
       
       <div>
         <h2 className="text-2xl font-bold font-headline mb-6">সকল কাজ</h2>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {availableTasks.map((task) => (
             <TaskCard key={task.id} task={task as Task} />
           ))}

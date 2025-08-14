@@ -4,9 +4,8 @@ import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Edit, Mail, Phone, User } from "lucide-react";
+import { DollarSign, Edit, Mail, Phone } from "lucide-react";
 import { WithdrawalCard } from '@/components/app/withdrawal-card';
 import { useEffect, useState } from 'react';
 
@@ -32,7 +31,7 @@ export default function ProfilePage() {
     }, [])
 
     return (
-        <div className="container py-8">
+        <div className="space-y-8">
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -42,14 +41,14 @@ export default function ProfilePage() {
                 <p className="text-muted-foreground">আপনার তথ্য এবং উপার্জনের বিবরণ দেখুন।</p>
             </motion.div>
             
-            <div className="mt-8 grid gap-8 lg:grid-cols-3">
+            <div className="grid gap-8 lg:grid-cols-3">
                 <motion.div
                     className="lg:col-span-1"
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.5, delay: 0.2 }}
                 >
-                    <Card className="shadow-lg">
+                    <Card>
                         <CardHeader className="items-center text-center">
                             <Avatar className="h-24 w-24 mb-4 border-4 border-primary/50">
                                 <AvatarImage src="https://placehold.co/150x150.png" data-ai-hint="user avatar" />
@@ -84,16 +83,16 @@ export default function ProfilePage() {
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: 0.5, delay: 0.4 }}
                     >
-                         <Card className="shadow-lg">
+                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center">
-                                    <DollarSign className="mr-2 text-accent" />
+                                    <DollarSign className="mr-2 text-primary" />
                                     উপার্জনের সারসংক্ষেপ
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="text-center">
                                 <p className="text-sm text-muted-foreground mb-2">আপনার মোট উপার্জন</p>
-                                <p className="text-5xl font-bold text-accent">৳{user.earnings.toLocaleString('bn-BD')}</p>
+                                <p className="text-5xl font-bold text-primary">৳{user.earnings.toLocaleString('bn-BD')}</p>
                             </CardContent>
                         </Card>
                     </motion.div>
