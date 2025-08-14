@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
+import { AuthCard, AuthCardContent, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db } from '@/lib/firebase';
 
 const formSchema = z.object({
@@ -99,61 +99,61 @@ export function LoginForm() {
   };
 
   return (
-    <AuthCard>
-      <AuthCardHeader>
-        <div className="flex justify-center text-primary mb-4">
-            <div className="p-4 bg-white rounded-full shadow-md">
-                <Gamepad2 className="w-12 h-12" />
-            </div>
-        </div>
-        <AuthCardTitle>স্বাগতম!</AuthCardTitle>
-      </AuthCardHeader>
-      <AuthCardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input placeholder="ইমেল ঠিকানা" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Link href="#" className="text-sm text-primary hover:underline text-right block">
-                পাসওয়ার্ড ভুলে গেছেন?
-            </Link>
-            <Button type="submit" className="w-full !mt-6 bg-primary hover:bg-primary/90 text-primary-foreground text-lg h-12 rounded-full" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'প্রসেসিং...' : 'লগইন করুন'}
-            </Button>
-          </form>
-        </Form>
-      </AuthCardContent>
-      <AuthCardFooter>
-        <div className="text-center">
-            <p className="text-sm text-slate-600">
-                একাউন্ট নেই?{' '}
-                <Link href="/register" className="font-bold text-primary hover:underline">
-                    রেজিস্ট্রেশন করুন
-                </Link>
-            </p>
-        </div>
-      </AuthCardFooter>
-    </AuthCard>
+    <div className="w-full max-w-md">
+      <AuthCard>
+        <AuthCardHeader>
+          <div className="flex justify-center text-primary mb-4">
+              <div className="p-4 bg-white rounded-full shadow-md">
+                  <Gamepad2 className="w-12 h-12" />
+              </div>
+          </div>
+          <AuthCardTitle>স্বাগতম!</AuthCardTitle>
+        </AuthCardHeader>
+        <AuthCardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input placeholder="ইমেল ঠিকানা" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Link href="#" className="text-sm text-primary hover:underline text-right block">
+                  পাসওয়ার্ড ভুলে গেছেন?
+              </Link>
+              <Button type="submit" className="w-full !mt-6 bg-primary hover:bg-primary/90 text-primary-foreground text-lg h-12 rounded-full" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'প্রসেসিং...' : 'লগইন করুন'}
+              </Button>
+            </form>
+          </Form>
+        </AuthCardContent>
+      </AuthCard>
+      <div className="text-center mt-6">
+          <p className="text-sm text-slate-600">
+              একাউন্ট নেই?{' '}
+              <Link href="/register" className="font-bold text-primary hover:underline">
+                  রেজিস্ট্রেশন করুন
+              </Link>
+          </p>
+      </div>
+    </div>
   );
 }
