@@ -3,11 +3,11 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, Settings } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, Settings, BookOpen, Lightbulb } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { ref, onValue, get, update, query, limitToLast, orderByChild } from "firebase/database";
+import { ref, onValue, get } from "firebase/database";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
+import { update } from "firebase/database";
 
 interface User {
     id: string;
@@ -32,6 +33,8 @@ const allTasks = [
     { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
+    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", icon: BookOpen },
+    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", icon: Lightbulb },
     { id: 'refer', title: "রেফার করুন", icon: Users },
     { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
     { id: 'offers', title: "অন্যান্য", icon: ShoppingCart },
@@ -58,21 +61,21 @@ export default function AdminDashboardPage() {
     useEffect(() => {
         const usersRef = ref(db, 'users');
         const unsubscribeUsers = onValue(usersRef, (snapshot) => {
+            let usersList: User[] = [];
             if (snapshot.exists()) {
                 const data = snapshot.val();
-                const usersList: User[] = Object.keys(data).map(key => ({
+                usersList = Object.keys(data).map(key => ({
                     id: key,
                     ...data[key]
                 }));
-
-                const totalUsers = usersList.length;
-                const totalEarnings = usersList.reduce((acc, user) => acc + (user.balance || 0), 0);
-                
-                const sortedUsers = usersList.sort((a, b) => (b.balance || 0) - (a.balance || 0));
-                setTopUsers(sortedUsers.slice(0, 10));
-
-                setStats(prev => ({ ...prev, totalUsers, totalEarnings }));
             }
+            
+            const totalUsers = usersList.length;
+            const totalEarnings = usersList.reduce((acc, user) => acc + (user.balance || 0), 0);
+            const sortedUsers = [...usersList].sort((a, b) => (b.balance || 0) - (a.balance || 0));
+            
+            setTopUsers(sortedUsers.slice(0, 10));
+            setStats(prev => ({ ...prev, totalUsers, totalEarnings }));
             setLoading(false);
         });
         
