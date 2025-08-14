@@ -130,7 +130,8 @@ export default function MemoryMatchPage() {
         const allMatched = cards.every(card => card.isMatched);
         if (allMatched && cards.length > 0 && !isGameWon) {
             setIsGameWon(true);
-            setPendingReward(rewardAmount);
+            const randomReward = Math.floor(Math.random() * rewardAmount) + 1;
+            setPendingReward(randomReward);
             setShowConfetti(true);
         }
     }, [cards, isGameStarted, isGameWon, rewardAmount]);
@@ -256,7 +257,7 @@ export default function MemoryMatchPage() {
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>সবগুলো জোড়া সফলভাবে মেলালে ৳{rewardAmount} পুরস্কার পাবেন।</span>
+                                            <span>সবগুলো জোড়া সফলভাবে মেলালে ৳{rewardAmount} পর্যন্ত পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -332,5 +333,3 @@ export default function MemoryMatchPage() {
         </div>
     );
 }
-
-    

@@ -437,7 +437,7 @@ export default function AdminSettingsPage() {
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="space-y-2">
-                                <Label htmlFor={`${task.id}-reward`}>পুরস্কারের পরিমাণ</Label>
+                                <Label htmlFor={`${task.id}-reward`}>সর্বোচ্চ পুরস্কারের পরিমাণ</Label>
                                 <Input
                                     id={`${task.id}-reward`}
                                     type="number"
@@ -500,5 +500,3 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
-
-    
