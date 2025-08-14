@@ -10,7 +10,7 @@ import { Badge } from '../ui/badge';
 
 export function AppHeader() {
   const router = useRouter();
-  const [userName, setUserName] = = useState('মোঃ ইউজার');
+  const [userName, setUserName] = useState('মোঃ ইউজার');
   const [userBalance, setUserBalance] = useState(80);
 
   useEffect(() => {
