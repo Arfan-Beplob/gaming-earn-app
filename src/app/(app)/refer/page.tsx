@@ -44,14 +44,15 @@ export default function ReferPage() {
     }, []);
 
     const handleCopyCode = () => {
-        navigator.clipboard.writeText(userData.referralCode);
+        const textToCopy = `আমার রেফারেল কোড ব্যবহার করে গেমিং আর্ন-এ যোগ দিন এবং বোনাস জিতুন! কোড: ${userData.referralCode}`;
+        navigator.clipboard.writeText(textToCopy);
         toast({
             title: 'সফল',
-            description: 'আপনার রেফারেল কোড কপি করা হয়েছে!',
+            description: 'আপনার রেফারেল বার্তা কপি করা হয়েছে!',
         });
     };
     
-    const handleShare = () => {
+    const handleShare = async () => {
         const shareData = {
             title: 'গেমিং আর্ন-এ যোগ দিন!',
             text: `আমি আপনাকে গেমিং আর্ন অ্যাপে আমন্ত্রণ জানাচ্ছি। আমার রেফারেল কোড ব্যবহার করে সাইন আপ করুন এবং বোনাস জিতুন! কোড: ${userData.referralCode}`,
@@ -59,17 +60,13 @@ export default function ReferPage() {
         };
         try {
             if (navigator.share) {
-                navigator.share(shareData);
+                await navigator.share(shareData);
             } else {
                  handleCopyCode();
-                 toast({
-                    title: 'সফল',
-                    description: 'আপনার রেফারেল লিঙ্ক কপি করা হয়েছে!',
-                });
             }
         } catch (error) {
             console.error('Error sharing:', error);
-             handleCopyCode();
+            handleCopyCode();
              toast({
                 title: 'কপি করা হয়েছে',
                 description: 'আপনার রেফারেল বার্তাটি কপি করা হয়েছে।',
