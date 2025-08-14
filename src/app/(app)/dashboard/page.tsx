@@ -1,60 +1,66 @@
 export const dynamic = 'force-dynamic';
 
-import { TaskCard } from "@/components/app/task-card";
-import type { Task } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users } from "lucide-react";
+import Link from 'next/link';
 
-const availableTasks: Omit<Task, 'icon'>[] = [
-  {
-    id: "1",
-    title: "সার্ভে পূরণ করুন",
-    description: "আমাদের নতুন পণ্য সম্পর্কে আপনার মতামত দিন।",
-    earning: 50,
-    timeToComplete: "5 মিনিট",
-    iconName: "PenSquare",
-    category: "Survey"
-  },
-  {
-    id: "2",
-    title: "স্পেস শুটার খেলুন",
-    description: "স্কোর করুন এবং পয়েন্ট অর্জন করুন।",
-    earning: 100,
-    timeToComplete: "10 মিনিট",
-    iconName: "Gamepad2",
-    category: "Game"
-  },
-  {
-    id: "3",
-    title: "অ্যাপটি শেয়ার করুন",
-    description: "আপনার বন্ধুদের আমন্ত্রণ জানান এবং বোনাস পান।",
-    earning: 200,
-    timeToComplete: "2 মিনিট",
-    iconName: "Rocket",
-    category: "Social"
-  },
-    {
-    id: "4",
-    title: "লোগো ডিজাইন প্রতিযোগিতা",
-    description: "আমাদের নতুন ব্র্যান্ডের জন্য একটি লোগো তৈরি করুন।",
-    earning: 500,
-    timeToComplete: "১ ঘন্টা",
-    iconName: "PenSquare",
-    category: "Design"
-  },
-];
+const earningCards = [
+    { title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
+    { title: "ম্যাথ কুইজ", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
+    { title: "স্ক্র্যাচ কার্ড", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
+    { title: "রেফার করুন", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
+    { title: "ভিডিও দেখুন", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
+    { title: "অন্যান্য", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
+]
+
+const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: typeof earningCards[0]) => (
+    <Link href={href} className="block">
+        <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+            <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-3">
+                <div className={`p-4 rounded-full ${bgColor}`}>
+                    <Icon className={`w-8 h-8 ${iconColor}`} />
+                </div>
+                <p className="font-semibold text-slate-700">{title}</p>
+            </CardContent>
+        </Card>
+    </Link>
+)
 
 export default function DashboardPage() {
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">ড্যাশবোর্ড</h1>
-        <p className="text-muted-foreground">এখানে আপনার জন্য উপলব্ধ কাজগুলো দেখুন।</p>
-      </div>
+    <div className="space-y-6">
+      <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground">
+        <CardContent className="p-6 flex justify-between items-center">
+            <div>
+                <p className="text-lg">আমার উপার্জন</p>
+                <p className="text-4xl font-bold">৳1250</p>
+            </div>
+             <div>
+                <p className="text-md">আজকের উপার্জন</p>
+                <p className="text-2xl font-bold text-right">৳80</p>
+            </div>
+        </CardContent>
+      </Card>
       
+      <Card>
+        <CardContent className="p-4 flex justify-between items-center">
+            <div>
+                <h3 className="font-bold text-lg text-slate-800">ডেইলি বোনাস</h3>
+                <p className="text-sm text-slate-500">প্রতিদিন আপনার বোনাস সংগ্রহ করুন</p>
+            </div>
+            <Button>
+                সংগ্রহ করুন
+                <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+        </CardContent>
+      </Card>
+
       <div>
-        <h2 className="text-2xl font-bold font-headline mb-6">সকল কাজ</h2>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {availableTasks.map((task) => (
-            <TaskCard key={task.id} task={task as Task} />
+        <h2 className="text-xl font-bold text-slate-800 mb-4">উপার্জন করুন</h2>
+        <div className="grid grid-cols-3 gap-4">
+          {earningCards.map((card) => (
+            <EarningCard key={card.title} {...card} />
           ))}
         </div>
       </div>

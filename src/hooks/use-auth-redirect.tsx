@@ -1,13 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 export function useAuthRedirect(isAdminRoute = false) {
   const router = useRouter();
+  const pathname = usePathname();
   const [isAuth, setIsAuth] = useState(false);
 
   useEffect(() => {
+    // These are public routes that don't need authentication
+    if (['/login', '/register', '/'].includes(pathname)) {
+        setIsAuth(true); // Allow access
+        return;
+    }
+    
     const userStr = localStorage.getItem('user');
     if (!userStr) {
       router.replace('/login');
@@ -29,7 +36,12 @@ export function useAuthRedirect(isAdminRoute = false) {
       localStorage.removeItem('user');
       router.replace('/login');
     }
-  }, [router, isAdminRoute]);
+  }, [router, isAdminRoute, pathname]);
+
+  // For protected routes, we return auth status. For public, we can just return true.
+  if (['/login', '/register', '/'].includes(pathname)) {
+    return true;
+  }
 
   return isAuth;
 }

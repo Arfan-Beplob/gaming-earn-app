@@ -5,8 +5,7 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { UserPlus, Award } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { UserPlus, Gamepad2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -14,7 +13,6 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -41,8 +39,6 @@ export function RegisterForm() {
   });
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    // In a real app, you'd call an API here.
-    // For now, we'll just show a success message and redirect.
     console.log(values);
     toast({
       title: 'নিবন্ধন সফল',
@@ -53,89 +49,63 @@ export function RegisterForm() {
 
   return (
     <AuthCard>
-      <AuthCardHeader>
+       <AuthCardHeader>
         <div className="flex justify-center text-primary mb-4">
-          <Award className="w-12 h-12" />
+            <div className="p-4 bg-white rounded-full shadow-md">
+                <Gamepad2 className="w-12 h-12" />
+            </div>
         </div>
-        <AuthCardTitle>নতুন অ্যাকাউন্ট তৈরি করুন</AuthCardTitle>
+        <AuthCardTitle>নতুন একাউন্ট</AuthCardTitle>
       </AuthCardHeader>
       <AuthCardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-            >
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>আপনার নাম</FormLabel>
-                    <FormControl>
-                      <Input placeholder="আপনার পুরো নাম" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-            >
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>ইমেল</FormLabel>
-                    <FormControl>
-                      <Input placeholder="name@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-            >
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>পাসওয়ার্ড</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.5 }}
-            >
-              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'প্রসেসিং...' : 'নিবন্ধন করুন'}
-                <UserPlus className="ml-2 h-4 w-4" />
-              </Button>
-            </motion.div>
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="আপনার নাম" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input placeholder="ইমেল ঠিকানা" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                    <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" className="w-full !mt-6 bg-primary hover:bg-primary/90 text-primary-foreground text-lg h-12 rounded-full" disabled={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? 'প্রসেসিং...' : 'রেজিস্ট্রেশন করুন'}
+            </Button>
           </form>
         </Form>
       </AuthCardContent>
       <AuthCardFooter>
-        <p className="text-sm text-muted-foreground">
-          ইতিমধ্যে একটি অ্যাকাউন্ট আছে?{' '}
-          <Link href="/login" className="text-primary hover:underline">
+        <p className="text-sm text-slate-600">
+            একাউন্ট আছে?{' '}
+          <Link href="/login" className="font-bold text-primary hover:underline">
             লগইন করুন
           </Link>
         </p>

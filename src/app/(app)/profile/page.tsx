@@ -2,21 +2,29 @@
 
 import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Edit, Mail, Phone, History, Wallet } from "lucide-react";
+import { ChevronRight, Edit, History, LogOut, Mail, Phone, ShieldCheck, User } from "lucide-react";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 const mockUser = {
-    name: 'সাধারণ ব্যবহারকারী',
-    email: 'user@taskachiever.com',
-    earnings: 2550,
+    name: 'মোঃ ইউজার',
+    email: 'user@gamingearn.com',
 };
+
+const menuItems = [
+    { label: "আমার প্রোফাইল", icon: User, href: "/profile/edit" },
+    { label: "লেনদেনের ইতিহাস", icon: History, href: "/history" },
+    { label: "প্রাইভেসি পলিসি", icon: ShieldCheck, href: "/privacy" },
+];
 
 export default function ProfilePage() {
     const [user, setUser] = useState(mockUser);
+    const router = useRouter();
+    const { toast } = useToast();
 
     useEffect(() => {
         const storedUserStr = localStorage.getItem('user');
@@ -29,89 +37,59 @@ export default function ProfilePage() {
             }
         }
     }, [])
+    
+    const handleLogout = () => {
+        localStorage.removeItem('user');
+        toast({
+          title: 'লগ আউট সফল',
+          description: 'আপনি সফলভাবে লগ আউট করেছেন।',
+        });
+        router.push('/login');
+      };
 
     return (
-        <div className="space-y-8">
-            <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-            >
-                <h1 className="text-3xl font-bold font-headline tracking-tight">আমার প্রোফাইল</h1>
-                <p className="text-muted-foreground">আপনার তথ্য এবং উপার্জনের বিবরণ দেখুন।</p>
-            </motion.div>
-            
-            <div className="grid gap-8 lg:grid-cols-3">
-                <motion.div
-                    className="lg:col-span-1"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5, delay: 0.2 }}
-                >
-                    <Card>
-                        <CardHeader className="items-center text-center">
-                            <Avatar className="h-24 w-24 mb-4 border-4 border-primary/50">
-                                <AvatarImage src="https://placehold.co/150x150.png" data-ai-hint="user avatar" />
-                                <AvatarFallback className="text-3xl">{user.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <CardTitle className="text-2xl">{user.name}</CardTitle>
-                            <CardDescription>ব্যবহারকারী</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Separator />
-                            <div className="mt-4 space-y-3">
-                                <div className="flex items-center">
-                                    <Mail className="h-5 w-5 mr-3 text-muted-foreground" />
-                                    <span>{user.email}</span>
-                                </div>
-                                <div className="flex items-center">
-                                    <Phone className="h-5 w-5 mr-3 text-muted-foreground" />
-                                    <span>+৮৮০ ১২৩ ৪৫৬ ৭৮৯০</span>
-                                </div>
-                            </div>
-                            <Button variant="outline" className="w-full mt-6">
-                                <Edit className="mr-2 h-4 w-4" />
-                                প্রোফাইল সম্পাদনা করুন
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </motion.div>
+        <div className="space-y-6">
+             <h1 className="text-2xl font-bold text-slate-800">প্রোফাইল</h1>
 
-                <div className="lg:col-span-2 space-y-8">
-                    <motion.div
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.5, delay: 0.4 }}
-                    >
-                         <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center">
-                                    <DollarSign className="mr-2 text-primary" />
-                                    উপার্জনের সারসংক্ষেপ
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-center">
-                                <p className="text-sm text-muted-foreground mb-2">আপনার মোট উপার্জন</p>
-                                <p className="text-5xl font-bold text-primary">৳{user.earnings.toLocaleString('bn-BD')}</p>
-                                <div className="flex gap-4 mt-6 justify-center">
-                                    <Button asChild>
-                                        <Link href="/wallet">
-                                            <Wallet className="mr-2 h-4 w-4" />
-                                            টাকা উত্তোলন
-                                        </Link>
-                                    </Button>
-                                    <Button variant="outline" asChild>
-                                        <Link href="/wallet">
-                                            <History className="mr-2 h-4 w-4" />
-                                            লেনদেন দেখুন
-                                        </Link>
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
-                </div>
-            </div>
+            <Card className="shadow-lg">
+                <CardHeader className="items-center text-center !pb-4">
+                    <Avatar className="h-28 w-28 mb-4 border-4 border-primary/50">
+                        <AvatarImage src="https://placehold.co/150x150.png" data-ai-hint="user avatar" />
+                        <AvatarFallback className="text-4xl">{user.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <CardTitle className="text-2xl">{user.name}</CardTitle>
+                </CardHeader>
+                <CardContent className="text-center">
+                    <p className="text-muted-foreground">{user.email}</p>
+                    <Button variant="outline" className="w-full mt-6 rounded-full border-primary text-primary hover:bg-primary/10 hover:text-primary">
+                        <Edit className="mr-2 h-4 w-4" />
+                        প্রোফাইল এডিট
+                    </Button>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardContent className="p-4">
+                    <ul className="space-y-2">
+                        {menuItems.map(item => (
+                            <li key={item.label}>
+                                <Link href={item.href} className="flex items-center justify-between p-3 rounded-lg hover:bg-slate-100 transition-colors">
+                                    <div className="flex items-center gap-4">
+                                        <item.icon className="h-6 w-6 text-slate-500" />
+                                        <span className="font-semibold text-slate-700">{item.label}</span>
+                                    </div>
+                                    <ChevronRight className="h-5 w-5 text-slate-400" />
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </CardContent>
+            </Card>
+
+            <Button variant="destructive" className="w-full h-12 text-lg bg-rose-500/10 text-rose-600 hover:bg-rose-500/20" onClick={handleLogout}>
+                <LogOut className="mr-2 h-5 w-5" />
+                লগ আউট
+            </Button>
         </div>
     );
 }

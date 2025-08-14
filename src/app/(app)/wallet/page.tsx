@@ -1,104 +1,104 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { WithdrawalCard } from '@/components/app/withdrawal-card';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowRight, Smartphone, Building, Award } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogClose
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
 
-const mockUser = {
-    earnings: 2550,
-};
-
-const mockTransactions = [
-    { id: 1, type: 'Earning', description: 'সার্ভে পূরণ করুন', amount: 50, date: '2024-07-20', status: 'Completed' },
-    { id: 2, type: 'Earning', description: 'স্পেস শুটার খেলুন', amount: 100, date: '2024-07-19', status: 'Completed' },
-    { id: 3, type: 'Withdrawal', description: 'বিকাশ উইথড্র', amount: -500, date: '2024-07-18', status: 'Paid' },
-    { id: 4, type: 'Earning', description: 'অ্যাপটি শেয়ার করুন', amount: 200, date: '2024-07-17', status: 'Completed' },
-    { id: 5, type: 'Withdrawal', description: 'নগদ উইথড্র', amount: -1000, date: '2024-07-16', status: 'Pending' },
-];
+const withdrawalMethods = [
+    { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500' },
+    { name: 'নগদ', icon: Building, min: 50, color: 'text-orange-500' },
+    { name: 'রকেট', icon: Award, min: 100, color: 'text-purple-500' },
+    { name: 'মোবাইল রিচার্জ', icon: Smartphone, min: 10, color: 'text-sky-500' },
+]
 
 export default function WalletPage() {
-    const [user, setUser] = useState(mockUser);
+    const [currentBalance] = useState(1250);
+    const [selectedMethod, setSelectedMethod] = useState<typeof withdrawalMethods[0] | null>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const { toast } = useToast();
 
-    useEffect(() => {
-        // In a real app, you would fetch user data
-    }, []);
+    const handleWithdrawClick = (method: typeof withdrawalMethods[0]) => {
+        setSelectedMethod(method);
+        setIsDialogOpen(true);
+    };
+    
+    const handleConfirmWithdrawal = () => {
+        setIsDialogOpen(false);
+        toast({
+            title: "অনুরোধ সফল",
+            description: `আপনার ${selectedMethod?.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
+        });
+    }
 
     return (
-        <div className="space-y-8">
-            <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-            >
-                <h1 className="text-3xl font-bold font-headline tracking-tight">আমার ওয়ালেট</h1>
-                <p className="text-muted-foreground">আপনার উপার্জন এবং লেনদেনের বিবরণ দেখুন।</p>
-            </motion.div>
+        <div className="space-y-6">
+            <h1 className="text-2xl font-bold text-slate-800">ওয়ালেট</h1>
             
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <motion.div 
-                    className="lg:col-span-1"
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5, delay: 0.2 }}
-                >
-                    <WithdrawalCard currentBalance={user.earnings} />
-                </motion.div>
-                <motion.div 
-                    className="lg:col-span-2"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.5, delay: 0.4 }}
-                >
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>সর্বশেষ লেনদেন</CardTitle>
-                            <CardDescription>আপনার সাম্প্রতিক লেনদেনের তালিকা।</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>বিবরণ</TableHead>
-                                        <TableHead className="text-right">পরিমাণ</TableHead>
-                                        <TableHead>তারিখ</TableHead>
-                                        <TableHead>স্ট্যাটাস</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {mockTransactions.map((tx) => (
-                                        <TableRow key={tx.id}>
-                                            <TableCell>
-                                                <div className="flex items-center gap-2">
-                                                    {tx.type === 'Earning' ? 
-                                                        <span className="p-1.5 bg-green-500/10 rounded-full"><ArrowDownLeft className="h-4 w-4 text-green-500" /></span> :
-                                                        <span className="p-1.5 bg-red-500/10 rounded-full"><ArrowUpRight className="h-4 w-4 text-red-500" /></span>
-                                                    }
-                                                    <span className="font-medium">{tx.description}</span>
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className={`text-right font-semibold ${tx.amount > 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                                {tx.amount > 0 ? '+' : ''}৳{Math.abs(tx.amount).toLocaleString('bn-BD')}
-                                            </TableCell>
-                                            <TableCell>{new Date(tx.date).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric'})}</TableCell>
-                                            <TableCell>
-                                                <Badge variant={tx.status === 'Completed' || tx.status === 'Paid' ? 'default' : 'secondary'}
-                                                    className={`${tx.status === 'Completed' || tx.status === 'Paid' ? 'bg-green-600/80' : 'bg-yellow-600/80'} text-white`}
-                                                >
-                                                    {tx.status}
-                                                </Badge>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </CardContent>
-                    </Card>
-                </motion.div>
-            </div>
+            <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground">
+                <CardContent className="p-6 text-center">
+                    <p className="text-lg">বর্তমান ব্যালেন্স</p>
+                    <p className="text-5xl font-bold">৳{currentBalance}</p>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>টাকা উত্তোলন</CardTitle>
+                    <CardDescription>আপনার পছন্দের মাধ্যমে টাকা তুলুন</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {withdrawalMethods.map((method) => (
+                        <div key={method.name} className="flex items-center justify-between p-4 rounded-lg bg-slate-100">
+                           <div className="flex items-center gap-4">
+                               <method.icon className={`w-8 h-8 ${method.color}`} />
+                               <div>
+                                   <p className="font-bold text-slate-800">{method.name}</p>
+                                   <p className="text-sm text-slate-500">সর্বনিম্ন: ৳{method.min}</p>
+                               </div>
+                           </div>
+                           <Button size="sm" onClick={() => handleWithdrawClick(method)}>
+                               উইথড্র
+                               <ArrowRight className="w-4 h-4 ml-2" />
+                           </Button>
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+            
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="text-center text-2xl mb-2">উইথড্র নিশ্চিত করুন</DialogTitle>
+                        <DialogDescription className="text-center">
+                           আপনি {selectedMethod?.name} এর মাধ্যমে টাকা তুলতে যাচ্ছেন।
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-6 space-y-4">
+                        <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" />
+                        <Input placeholder="টাকার পরিমাণ" type="number" className="h-12 text-center" />
+                    </div>
+                     <Separator />
+                    <div className="flex justify-between items-center pt-4">
+                        <DialogClose asChild>
+                            <Button variant="outline" className="w-full mr-2">বাতিল</Button>
+                        </DialogClose>
+                        <Button onClick={handleConfirmWithdrawal} className="w-full ml-2">নিশ্চিত করুন</Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
