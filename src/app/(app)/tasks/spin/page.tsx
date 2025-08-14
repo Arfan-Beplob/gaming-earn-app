@@ -130,17 +130,13 @@ export default function SpinWheelPage() {
         
         // This angle calculation ensures the pointer always lands in the middle of a segment.
         // Pointer is at the top (-90 degrees or 270 degrees).
-        // To align segment `i` with the pointer, we need to rotate it to the top.
-        // The middle of segment `i` is at angle: `i * ANGLE_PER_SEGMENT + ANGLE_PER_SEGMENT / 2`.
-        // We want this angle to be at 270 degrees.
-        // So, rotation needed is `270 - (middle_angle)`.
-        const middleAngle = randomIndex * ANGLE_PER_SEGMENT + ANGLE_PER_SEGMENT / 2;
-        const targetAngle = 270; // The pointer is at the top
-        const angleToSet = targetAngle - middleAngle;
-
+        // To align the middle of segment `i` with the pointer, we need to rotate it to 270 degrees.
+        const middleOfSegment = ANGLE_PER_SEGMENT / 2;
+        const targetAngleForSegment = randomIndex * ANGLE_PER_SEGMENT + middleOfSegment;
+        const angleToSet = 270 - targetAngleForSegment;
 
         const fullSpins = 6;
-        // Make rotation cumulative
+        // Make rotation cumulative to avoid jerky movements
         const newRotation = rotation + (360 * fullSpins) + angleToSet;
         setRotation(newRotation);
 
@@ -226,10 +222,11 @@ export default function SpinWheelPage() {
                         <AnimatePresence>
                             {spinResult !== null && !isSpinning && (
                                 <motion.div
-                                    initial={{ scale: 0, opacity: 0 }}
-                                    animate={{ scale: 1, opacity: 1 }}
-                                    exit={{ scale: 0, opacity: 0 }}
-                                    className="p-4 bg-green-100 rounded-lg text-green-700 font-bold text-xl mb-4"
+                                    initial={{ scale: 0.8, opacity: 0, y: 20 }}
+                                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                                    exit={{ scale: 0.8, opacity: 0, y: 20 }}
+                                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                                    className="p-4 bg-gradient-to-br from-green-400 to-teal-500 rounded-xl text-white font-bold text-xl mb-4 shadow-lg w-full max-w-xs"
                                 >
                                     আপনি পেয়েছেন: ৳{spinResult}
                                 </motion.div>
@@ -274,3 +271,6 @@ export default function SpinWheelPage() {
         </div>
     )
 }
+
+
+    
