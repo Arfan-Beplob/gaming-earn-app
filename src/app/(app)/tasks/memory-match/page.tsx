@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import Confetti from 'react-confetti';
 
-const cardIcons = ['Cat', 'Dog', 'Bird', 'Fish', 'Rabbit', 'Turtle', 'Lion', 'Elephant'];
+const cardIcons = ['🐱', '🐶', '🐦', '🐠', '🐰', '🐢', '🦁', '🐘'];
 
 const generateCards = () => {
     const icons = [...cardIcons, ...cardIcons];
@@ -47,7 +47,7 @@ const MemoryCard = ({ card, onClick, isDisabled }: MemoryCardProps) => (
                 <BrainCircuit className="w-1/2 h-1/2 text-slate-400" />
             </div>
             <div className="absolute w-full h-full backface-hidden rotate-y-180 flex items-center justify-center bg-primary/20 rounded-lg">
-                <span className="text-4xl">{card.icon.slice(0, 2)}</span>
+                <span className="text-4xl">{card.icon}</span>
             </div>
         </motion.div>
     </motion.div>
@@ -61,6 +61,7 @@ export default function MemoryMatchPage() {
     const [gamesLeft, setGamesLeft] = useState(3);
     const [isGameWon, setIsGameWon] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
+    const [isGameStarted, setIsGameStarted] = useState(false);
 
     const [userId, setUserId] = useState<string | null>(null);
     const [userBalance, setUserBalance] = useState(0);
@@ -114,11 +115,11 @@ export default function MemoryMatchPage() {
 
     useEffect(() => {
         const allMatched = cards.every(card => card.isMatched);
-        if (allMatched && cards.length > 0) {
+        if (allMatched && cards.length > 0 && isGameStarted) {
             setIsGameWon(true);
             handleWin();
         }
-    }, [cards]);
+    }, [cards, isGameStarted]);
 
     const handleWin = () => {
         if (!userId) return;
@@ -188,39 +189,76 @@ export default function MemoryMatchPage() {
             </header>
 
             <main className="container py-6 space-y-6">
-                <Card>
-                    <CardContent className="p-4 flex justify-around items-center text-center">
-                        <div>
-                            <p className="text-slate-500">চাল</p>
-                            <p className="font-bold text-2xl text-primary">{moves}</p>
-                        </div>
-                        <div>
-                            <p className="text-slate-500">অবশিষ্ট</p>
-                            <p className="font-bold text-2xl text-pink-500">{gamesLeft}</p>
-                        </div>
-                    </CardContent>
-                </Card>
-                
-                <div className="grid grid-cols-4 gap-4">
-                    {cards.map(card => (
-                        <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || isGameWon} />
-                    ))}
-                </div>
+                {!isGameStarted ? (
+                    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+                        <Card className="text-center">
+                            <CardContent className="p-6">
+                                <BrainCircuit className="w-16 h-16 text-primary mx-auto mb-4" />
+                                <h2 className="text-2xl font-bold text-slate-800 mb-2">মেমরি ম্যাচ চ্যালেঞ্জ</h2>
+                                <p className="text-slate-500 mb-6">আপনার স্মৃতিশক্তি পরীক্ষা করুন এবং পুরস্কার জিতুন!</p>
+                                
+                                <div className="text-left bg-slate-100 p-4 rounded-lg mb-6">
+                                    <h3 className="font-bold text-lg mb-2 text-slate-800">খেলার নিয়ম</h3>
+                                    <ul className="space-y-2 text-slate-600">
+                                        <li className="flex items-start gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                            <span>একই রকম দুটি কার্ড খুঁজে বের করে মেলাতে হবে।</span>
+                                        </li>
+                                        <li className="flex items-start gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                            <span>সবগুলো জোড়া সফলভাবে মেলাতে পারলে পুরস্কার পাবেন।</span>
+                                        </li>
+                                        <li className="flex items-start gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                            <span>দৈনিক সর্বোচ্চ ৩ বার গেম খেলতে পারবেন।</span>
+                                        </li>
+                                    </ul>
+                                </div>
 
-                <AnimatePresence>
-                    {isGameWon && (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                        >
-                            <Button onClick={resetGame} className="w-full h-14 text-xl rounded-full">
-                                <RefreshCw className="mr-2" />
-                                {gamesLeft > 1 ? 'আবার খেলুন' : 'আজকের জন্য শেষ'}
-                            </Button>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                    খেলা শুরু করুন
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                ) : (
+                    <>
+                        <Card>
+                            <CardContent className="p-4 flex justify-around items-center text-center">
+                                <div>
+                                    <p className="text-slate-500">চাল</p>
+                                    <p className="font-bold text-2xl text-primary">{moves}</p>
+                                </div>
+                                <div>
+                                    <p className="text-slate-500">অবশিষ্ট</p>
+                                    <p className="font-bold text-2xl text-pink-500">{gamesLeft}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                        
+                        <div className="grid grid-cols-4 gap-4">
+                            {cards.map(card => (
+                                <MemoryCard key={card.id} card={card} onClick={handleCardClick} isDisabled={isChecking || isGameWon} />
+                            ))}
+                        </div>
+
+                        <AnimatePresence>
+                            {isGameWon && (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.8 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                >
+                                    <Button onClick={resetGame} className="w-full h-14 text-xl rounded-full">
+                                        <RefreshCw className="mr-2" />
+                                        {gamesLeft > 1 ? 'আবার খেলুন' : 'আজকের জন্য শেষ'}
+                                    </Button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </>
+                )}
             </main>
         </div>
     );
-}
+
+    
