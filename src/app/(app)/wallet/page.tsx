@@ -4,7 +4,7 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy } from 'lucide-react';
+import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy, MessageSquareWarning } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -44,6 +44,7 @@ interface Transaction {
     date: string;
     status: 'সম্পন্ন' | 'অপেক্ষমান' | 'ব্যর্থ';
     accountNumber?: string;
+    failureReason?: string;
 }
 
 export default function WalletPage() {
@@ -428,6 +429,16 @@ export default function WalletPage() {
                                     {selectedTransaction.status}
                                 </Badge>
                             </div>
+                            {selectedTransaction.status === 'ব্যর্থ' && selectedTransaction.failureReason && (
+                                <div className="pt-2">
+                                    <h4 className="text-sm text-slate-500 flex items-center gap-2 mb-1">
+                                        <MessageSquareWarning className="w-4 h-4"/> ব্যর্থতার কারণ
+                                    </h4>
+                                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                                        {selectedTransaction.failureReason}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                     <DialogFooter className="pt-6">

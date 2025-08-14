@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, update, runTransaction, get } from 'firebase/database';
-import { Loader2, Check, X, Clock, User, Phone, Calendar, Hash, Copy } from 'lucide-react';
+import { Loader2, Check, X, Clock, User, Phone, Calendar, Hash, Copy, MessageSquareWarning } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -18,6 +18,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 interface WithdrawalRequest {
     id: string;
@@ -28,6 +30,7 @@ interface WithdrawalRequest {
     accountNumber: string;
     date: string;
     status: 'অপেক্ষমান' | 'সম্পন্ন' | 'ব্যর্থ';
+    failureReason?: string;
 }
 
 export default function AdminWithdrawalsPage() {
@@ -36,6 +39,8 @@ export default function AdminWithdrawalsPage() {
     const [updatingId, setUpdatingId] = useState<string | null>(null);
     const [selectedRequest, setSelectedRequest] = useState<WithdrawalRequest | null>(null);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+    const [isFailureDialogOpen, setIsFailureDialogOpen] = useState(false);
+    const [failureReason, setFailureReason] = useState('');
     const { toast } = useToast();
 
     useEffect(() => {
@@ -56,7 +61,13 @@ export default function AdminWithdrawalsPage() {
         return () => unsubscribe();
     }, []);
 
-    const handleUpdateRequest = async (request: WithdrawalRequest, newStatus: 'সম্পন্ন' | 'ব্যর্থ') => {
+    const handleOpenFailureDialog = (request: WithdrawalRequest) => {
+        setSelectedRequest(request);
+        setFailureReason('');
+        setIsFailureDialogOpen(true);
+    };
+
+    const handleUpdateRequest = async (request: WithdrawalRequest, newStatus: 'সম্পন্ন' | 'ব্যর্থ', reason?: string) => {
         if (updatingId) return;
         setUpdatingId(request.id);
 
@@ -64,6 +75,11 @@ export default function AdminWithdrawalsPage() {
             const updates: { [key: string]: any } = {};
             updates[`/withdrawalRequests/${request.id}/status`] = newStatus;
             updates[`/users/${request.userId}/transactions/${request.id}/status`] = newStatus;
+
+            if (newStatus === 'ব্যর্থ' && reason) {
+                updates[`/withdrawalRequests/${request.id}/failureReason`] = reason;
+                updates[`/users/${request.userId}/transactions/${request.id}/failureReason`] = reason;
+            }
             
             await update(ref(db), updates);
 
@@ -91,6 +107,8 @@ export default function AdminWithdrawalsPage() {
             });
         } finally {
             setUpdatingId(null);
+            setIsFailureDialogOpen(false);
+            setSelectedRequest(null);
         }
     };
 
@@ -100,7 +118,7 @@ export default function AdminWithdrawalsPage() {
     };
 
     const RequestItem = ({ request }: { request: WithdrawalRequest }) => (
-        <Card className="p-4" onClick={() => { setSelectedRequest(request); setIsDetailsOpen(true); }}>
+        <Card className="p-4 cursor-pointer hover:bg-slate-50" onClick={() => { setSelectedRequest(request); setIsDetailsOpen(true); }}>
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div className="flex-1 space-y-2">
                      <div className="flex items-center gap-2">
@@ -127,7 +145,7 @@ export default function AdminWithdrawalsPage() {
                             <Button
                                 size="sm"
                                 variant="destructive"
-                                onClick={(e) => { e.stopPropagation(); handleUpdateRequest(request, 'ব্যর্থ'); }}
+                                onClick={(e) => { e.stopPropagation(); handleOpenFailureDialog(request); }}
                                 disabled={updatingId === request.id}
                             >
                                 {updatingId === request.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <X />}
@@ -265,12 +283,53 @@ export default function AdminWithdrawalsPage() {
                                     {selectedRequest.status}
                                 </Badge>
                             </div>
+                            {selectedRequest.status === 'ব্যর্থ' && selectedRequest.failureReason && (
+                                <div className="pt-2">
+                                    <h4 className="text-sm text-slate-500 flex items-center gap-2 mb-1">
+                                        <MessageSquareWarning className="w-4 h-4"/> ব্যর্থতার কারণ
+                                    </h4>
+                                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
+                                        {selectedRequest.failureReason}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                     <DialogFooter className="pt-6">
                         <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>বন্ধ করুন</Button>
                     </DialogFooter>
                 </DialogContent>
+            </Dialog>
+
+            <Dialog open={isFailureDialogOpen} onOpenChange={setIsFailureDialogOpen}>
+                 <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>ব্যর্থতার কারণ উল্লেখ করুন</DialogTitle>
+                        <DialogDescription>
+                            ব্যবহারকারীকে জানানো হবে কেন তার উইথড্রল অনুরোধটি ব্যর্থ হয়েছে। এটি ব্যবহারকারীর আস্থা বাড়াতে সাহায্য করবে।
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 space-y-2">
+                        <Label htmlFor="failure-reason">কারণ</Label>
+                        <Textarea
+                            id="failure-reason"
+                            placeholder="যেমন: অ্যাকাউন্ট নম্বর ভুল।"
+                            value={failureReason}
+                            onChange={(e) => setFailureReason(e.target.value)}
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="ghost" onClick={() => setIsFailureDialogOpen(false)}>বাতিল</Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => selectedRequest && handleUpdateRequest(selectedRequest, 'ব্যর্থ', failureReason)}
+                            disabled={!failureReason || updatingId !== null}
+                        >
+                             {updatingId ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                            ব্যর্থতা নিশ্চিত করুন
+                        </Button>
+                    </DialogFooter>
+                 </DialogContent>
             </Dialog>
         </div>
     );
