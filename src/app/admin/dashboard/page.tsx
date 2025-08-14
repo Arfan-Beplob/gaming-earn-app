@@ -34,7 +34,7 @@ interface Stats {
 }
 
 export default function AdminDashboardPage() {
-    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: 7 });
+    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: 0 });
     const [topUsers, setTopUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -46,7 +46,7 @@ export default function AdminDashboardPage() {
 
     useEffect(() => {
         const usersRef = ref(db, 'users');
-        const unsubscribe = onValue(usersRef, (snapshot) => {
+        const unsubscribeUsers = onValue(usersRef, (snapshot) => {
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 const usersList: User[] = Object.keys(data).map(key => ({
@@ -64,8 +64,20 @@ export default function AdminDashboardPage() {
             }
             setLoading(false);
         });
+        
+        const tasksRef = ref(db, 'settings/tasks');
+        const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const tasks = snapshot.val();
+                const activeCount = Object.values(tasks).filter((task: any) => task.enabled).length;
+                setStats(prev => ({ ...prev, activeTasks: activeCount }));
+            }
+        });
 
-        return () => unsubscribe();
+        return () => {
+            unsubscribeUsers();
+            unsubscribeTasks();
+        };
     }, []);
 
     const handleUserClick = async (user: User) => {
@@ -145,17 +157,19 @@ export default function AdminDashboardPage() {
                         </div>
                     </CardContent>
                 </Card>
-                 <Card>
-                    <CardContent className="p-4 flex items-center gap-4">
-                        <div className="p-3 rounded-full bg-sky-500/10">
-                            <Activity className="h-8 w-8 text-sky-500" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">সক্রিয় কাজ</p>
-                            <p className="text-2xl font-bold">{stats.activeTasks}</p>
-                        </div>
-                    </CardContent>
-                </Card>
+                 <Link href="/admin/tasks">
+                    <Card className="hover:bg-slate-100 transition-colors">
+                        <CardContent className="p-4 flex items-center gap-4">
+                            <div className="p-3 rounded-full bg-sky-500/10">
+                                <Activity className="h-8 w-8 text-sky-500" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">সক্রিয় কাজ</p>
+                                <p className="text-2xl font-bold">{stats.activeTasks}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 </Link>
             </div>
 
             <Card>

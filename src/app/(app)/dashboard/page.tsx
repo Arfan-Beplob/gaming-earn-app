@@ -5,24 +5,25 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity } from "lucide-react";
 import Link from 'next/link';
 import { useEffect, useState } from "react";
-import { ref, onValue, runTransaction, push } from "firebase/database";
+import { ref, onValue, runTransaction, push, get } from "firebase/database";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const earningCards = [
-    { title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
-    { title: "ম্যাথ কুইজ", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
-    { title: "স্ক্র্যাচ কার্ড", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
-    { title: "মেমরি ম্যাচ", icon: BrainCircuit, href: "/tasks/memory-match", bgColor: "bg-pink-500/10", iconColor: "text-pink-500" },
-    { title: "রেফার করুন", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
-    { title: "ভিডিও দেখুন", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
-    { title: "অন্যান্য", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
+const allEarningCards = [
+    { id: 'spin', title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
+    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
+    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
+    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit, href: "/tasks/memory-match", bgColor: "bg-pink-500/10", iconColor: "text-pink-500" },
+    { id: 'refer', title: "রেফার করুন", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
+    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
+    { id: 'offers', title: "অন্যান্য", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
 ]
 
-const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof earningCards[0])) => (
+const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof allEarningCards[0])) => (
     <Link href={href} className="block">
         <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
             <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-3">
@@ -46,6 +47,8 @@ export default function DashboardPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [bonusCollected, setBonusCollected] = useState(false);
   const [isCollecting, setIsCollecting] = useState(false);
+  const [earningCards, setEarningCards] = useState<(typeof allEarningCards)>([]);
+  const [loadingTasks, setLoadingTasks] = useState(true);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function DashboardPage() {
         if (user.uid) {
           setUserId(user.uid);
           const userRef = ref(db, 'users/' + user.uid);
-          const unsubscribe = onValue(userRef, (snapshot) => {
+          const unsubscribeUser = onValue(userRef, (snapshot) => {
             if (snapshot.exists()) {
               const data = snapshot.val();
               setUserData({
@@ -74,10 +77,28 @@ export default function DashboardPage() {
               }
             }
           });
-          return () => unsubscribe();
+          
+          const tasksRef = ref(db, 'settings/tasks');
+          const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
+              if (snapshot.exists()) {
+                  const tasksData = snapshot.val();
+                  const enabledCards = allEarningCards.filter(card => tasksData[card.id]?.enabled !== false);
+                  setEarningCards(enabledCards);
+              } else {
+                  // If no settings, show all cards by default
+                  setEarningCards(allEarningCards);
+              }
+              setLoadingTasks(false);
+          });
+          
+          return () => {
+              unsubscribeUser();
+              unsubscribeTasks();
+          };
         }
       } catch (e) {
         console.error("Failed to fetch user data from Firebase", e);
+        setLoadingTasks(false);
       }
     }
   }, []);
@@ -186,9 +207,20 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-xl font-bold text-slate-800 mb-4">উপার্জন করুন</h2>
         <div className="grid grid-cols-3 gap-4">
-          {earningCards.map((card) => (
-            <EarningCard key={card.title} {...card} />
-          ))}
+          {loadingTasks ? (
+              Array.from({ length: 6 }).map((_, index) => (
+                  <Card key={index}>
+                      <CardContent className="p-4 flex flex-col items-center justify-center gap-3">
+                           <Skeleton className="h-16 w-16 rounded-full" />
+                           <Skeleton className="h-4 w-20" />
+                      </CardContent>
+                  </Card>
+              ))
+          ) : (
+            earningCards.map((card) => (
+                <EarningCard key={card.title} {...card} />
+            ))
+          )}
         </div>
       </div>
     </div>
