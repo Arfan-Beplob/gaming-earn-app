@@ -4,83 +4,85 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, ArrowLeft, Star } from "lucide-react";
+import { CheckCircle, ArrowLeft, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import Confetti from 'react-confetti';
 
-const rewards = [10, 5, 50, 1, 20, 0, 15, 2];
-const NUM_SEGMENTS = rewards.length;
-const ANGLE_PER_SEGMENT = 360 / NUM_SEGMENTS;
+const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
+    const NUM_SEGMENTS = rewards.length;
+    const ANGLE_PER_SEGMENT = 360 / NUM_SEGMENTS;
 
-const WheelSVG = ({ rotation }: { rotation: number }) => (
-    <motion.svg
-        viewBox="0 0 300 300"
-        className="w-full h-full"
-        animate={{ rotate: rotation }}
-        transition={{ duration: 5, ease: 'circOut' }}
-    >
-        <defs>
-            <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
-                <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000000" floodOpacity="0.2"/>
-            </filter>
-        </defs>
-        <g filter="url(#shadow)">
+    return (
+        <motion.svg
+            viewBox="0 0 300 300"
+            className="w-full h-full"
+            animate={{ rotate: rotation }}
+            transition={{ duration: 5, ease: 'circOut' }}
+        >
+            <defs>
+                <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#000000" floodOpacity="0.2"/>
+                </filter>
+            </defs>
+            <g filter="url(#shadow)">
+                {rewards.map((reward, i) => {
+                    const startAngle = i * ANGLE_PER_SEGMENT;
+                    const endAngle = (i + 1) * ANGLE_PER_SEGMENT;
+                    const largeArcFlag = ANGLE_PER_SEGMENT <= 180 ? '0' : '1';
+                    
+                    const x1 = 150 + 140 * Math.cos(Math.PI * startAngle / 180);
+                    const y1 = 150 + 140 * Math.sin(Math.PI * startAngle / 180);
+                    const x2 = 150 + 140 * Math.cos(Math.PI * endAngle / 180);
+                    const y2 = 150 + 140 * Math.sin(Math.PI * endAngle / 180);
+                    
+                    const colors = ["#fde68a", "#fca5a5", "#a7f3d0", "#a5f3fc", "#d8b4fe", "#f9a8d4", "#fcd34d", "#fdba74"];
+                    
+                    return (
+                        <path
+                            key={i}
+                            d={`M150,150 L${x1},${y1} A140,140 0 ${largeArcFlag},1 ${x2},${y2} Z`}
+                            fill={colors[i % colors.length]}
+                            stroke="#ffffff"
+                            strokeWidth="2"
+                        />
+                    );
+                })}
+            </g>
             {rewards.map((reward, i) => {
-                const startAngle = i * ANGLE_PER_SEGMENT;
-                const endAngle = (i + 1) * ANGLE_PER_SEGMENT;
-                const largeArcFlag = ANGLE_PER_SEGMENT <= 180 ? '0' : '1';
-                
-                const x1 = 150 + 140 * Math.cos(Math.PI * startAngle / 180);
-                const y1 = 150 + 140 * Math.sin(Math.PI * startAngle / 180);
-                const x2 = 150 + 140 * Math.cos(Math.PI * endAngle / 180);
-                const y2 = 150 + 140 * Math.sin(Math.PI * endAngle / 180);
-                
-                const colors = ["#fde68a", "#fca5a5", "#a7f3d0", "#a5f3fc", "#d8b4fe", "#f9a8d4", "#fcd34d", "#fdba74"];
-                
+                const angle = (i * ANGLE_PER_SEGMENT) + (ANGLE_PER_SEGMENT / 2);
+                const textX = 150 + 100 * Math.cos(Math.PI * angle / 180);
+                const textY = 150 + 100 * Math.sin(Math.PI * angle / 180);
+
                 return (
-                    <path
+                     <text
                         key={i}
-                        d={`M150,150 L${x1},${y1} A140,140 0 ${largeArcFlag},1 ${x2},${y2} Z`}
-                        fill={colors[i % colors.length]}
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                    />
+                        x={textX}
+                        y={textY}
+                        dy="8"
+                        transform={`rotate(${angle + 90}, ${textX}, ${textY})`}
+                        fill="#44403c"
+                        fontSize="24"
+                        fontWeight="bold"
+                        textAnchor="middle"
+                    >
+                       ৳{reward}
+                    </text>
                 );
             })}
-        </g>
-        {rewards.map((reward, i) => {
-            const angle = (i * ANGLE_PER_SEGMENT) + (ANGLE_PER_SEGMENT / 2);
-            const textX = 150 + 100 * Math.cos(Math.PI * angle / 180);
-            const textY = 150 + 100 * Math.sin(Math.PI * angle / 180);
-
-            return (
-                 <text
-                    key={i}
-                    x={textX}
-                    y={textY}
-                    dy="8"
-                    transform={`rotate(${angle + 90}, ${textX}, ${textY})`}
-                    fill="#44403c"
-                    fontSize="24"
-                    fontWeight="bold"
-                    textAnchor="middle"
-                >
-                   ৳{reward}
-                </text>
-            );
-        })}
-    </motion.svg>
-);
+        </motion.svg>
+    )
+};
 
 
 export default function SpinWheelPage() {
+    const [rewards, setRewards] = useState<number[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [isSpinning, setIsSpinning] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [spinsLeft, setSpinsLeft] = useState(5);
@@ -97,21 +99,23 @@ export default function SpinWheelPage() {
             try {
                 const user = JSON.parse(userStr);
                 setUserId(user.uid);
-                if (user.uid) {
-                    const userRef = ref(db, 'users/' + user.uid);
-                    const unsubscribe = onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            // const data = snapshot.val();
-                            // setUserBalance(data.balance || 0);
-                            // TODO: Add logic for daily spin limit from DB
-                        }
-                    });
-                    return () => unsubscribe();
-                }
             } catch (e) {
                 console.error("Failed to parse user from localStorage", e);
             }
         }
+
+        const settingsRef = ref(db, 'settings/spinWheel');
+        const unsubscribe = onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const settings = snapshot.val();
+                setRewards(settings.rewards || []);
+            } else {
+                setRewards([10, 5, 50, 1, 20, 0, 15, 2]); // Fallback rewards
+            }
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
     }, []);
 
     const handleSpin = () => {
@@ -123,7 +127,7 @@ export default function SpinWheelPage() {
             });
             return;
         }
-        if (isSpinning || pendingReward !== null || !userId) return;
+        if (isSpinning || pendingReward !== null || !userId || rewards.length === 0) return;
 
         setIsSpinning(true);
         setSpinsLeft(prev => prev - 1);
@@ -131,6 +135,7 @@ export default function SpinWheelPage() {
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
         
+        const ANGLE_PER_SEGMENT = 360 / rewards.length;
         const segmentCenterAngle = ANGLE_PER_SEGMENT * randomIndex + ANGLE_PER_SEGMENT / 2;
         const rotationToTarget = 270 - segmentCenterAngle;
         
@@ -254,24 +259,30 @@ export default function SpinWheelPage() {
                     <Card className="overflow-hidden shadow-lg">
                         <CardContent className="p-6 flex flex-col items-center text-center">
                              <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
-                               <div className="absolute w-full h-full p-2 flex items-center justify-center">
-                                    <WheelSVG rotation={rotation} />
-                               </div>
-                               <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
-                                    <div className="w-0 h-0 
-                                      border-l-[20px] border-l-transparent
-                                      border-r-[20px] border-r-transparent
-                                      border-t-[30px] border-t-rose-500 shadow-lg"
-                                      style={{filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.5))'}}
-                                      >
+                               {isLoading ? (
+                                    <Loader2 className="w-16 h-16 animate-spin text-primary" />
+                               ) : (
+                                <>
+                                   <div className="absolute w-full h-full p-2 flex items-center justify-center">
+                                        <WheelSVG rotation={rotation} rewards={rewards} />
+                                   </div>
+                                   <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
+                                        <div className="w-0 h-0 
+                                          border-l-[20px] border-l-transparent
+                                          border-r-[20px] border-r-transparent
+                                          border-t-[30px] border-t-rose-500 shadow-lg"
+                                          style={{filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.5))'}}
+                                          >
+                                        </div>
                                     </div>
-                                </div>
-                               <div 
-                                    className="absolute w-20 h-20 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
-                                    onClick={handleSpin}
-                                >
-                                    <span className="font-bold text-rose-500 text-xl">স্পিন</span>
-                               </div>
+                                   <div 
+                                        className="absolute w-20 h-20 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
+                                        onClick={handleSpin}
+                                    >
+                                        <span className="font-bold text-rose-500 text-xl">স্পিন</span>
+                                   </div>
+                                </>
+                               )}
                             </div>
                             
                             <p className="text-slate-500 mt-1">চাকা ঘুরান ও পুরস্কার জিতুন</p>
@@ -279,7 +290,7 @@ export default function SpinWheelPage() {
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
                                     <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">৳0-50</p>
+                                    <p className="font-bold text-lg text-primary">৳{Math.min(...rewards)}-{Math.max(...rewards)}</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
