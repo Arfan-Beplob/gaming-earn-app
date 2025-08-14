@@ -104,48 +104,51 @@ export default function AdminDashboardPage() {
                     <CardDescription>আপনার অ্যাপের সর্বোচ্চ উপার্জনকারী ব্যবহারকারী।</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>নাম</TableHead>
-                                <TableHead className="hidden md:table-cell">ইমেল</TableHead>
-                                <TableHead className="text-right">ব্যালেন্স</TableHead>
-                                <TableHead className="text-center">স্ট্যাটাস</TableHead>
-                                <TableHead className="text-right">অ্যাকশন</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
+                    <div className="overflow-auto">
+                        <Table>
+                            <TableHeader>
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">লোড হচ্ছে...</TableCell>
+                                    <TableHead>নাম</TableHead>
+                                    <TableHead className="hidden md:table-cell">ইমেল</TableHead>
+                                    <TableHead className="text-right">ব্যালেন্স</TableHead>
+                                    <TableHead className="text-center">স্ট্যাটাস</TableHead>
+                                    <TableHead className="text-right">অ্যাকশন</TableHead>
                                 </TableRow>
-                            ) : users.length > 0 ? (
-                                users.map((user) => (
-                                    <TableRow key={user.id}>
-                                        <TableCell className="font-medium">{user.name}</TableCell>
-                                        <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                        <TableCell className="text-right font-semibold">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
-                                        <TableCell className="text-center">
-                                            <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                                {user.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Button variant="ghost" size="icon">
-                                                <Eye className="h-4 w-4" />
-                                            </Button>
-                                        </TableCell>
+                            </TableHeader>
+                            <TableBody>
+                                {loading ? (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="h-24 text-center">লোড হচ্ছে...</TableCell>
                                     </TableRow>
-                                ))
-                            ) : (
-                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-24 text-center">কোনো ব্যবহারকারী পাওয়া যায়নি।</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
+                                ) : users.length > 0 ? (
+                                    users.map((user) => (
+                                        <TableRow key={user.id}>
+                                            <TableCell className="font-medium">{user.name}</TableCell>
+                                            <TableCell className="hidden md:table-cell">{user.email}</TableCell>
+                                            <TableCell className="text-right font-semibold">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
+                                            <TableCell className="text-center">
+                                                <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                                    {user.status}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right">
+                                                <Button variant="ghost" size="icon">
+                                                    <Eye className="h-4 w-4" />
+                                                </Button>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="h-24 text-center">কোনো ব্যবহারকারী পাওয়া যায়নি।</TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
         </div>
     );
 }
+
