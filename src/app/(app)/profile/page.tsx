@@ -63,7 +63,15 @@ export default function ProfilePage() {
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
                             const userData = snapshot.val();
-                            setUser(userData);
+                            setUser({
+                                name: userData.name,
+                                email: userData.email,
+                                photoURL: userData.photoURL,
+                                balance: userData.balance,
+                                referrals: userData.referrals,
+                                referralCode: userData.referralCode,
+                                daily_earnings: userData.daily_earnings,
+                            });
                             setEditableName(userData.name);
                         } else {
                             handleLogout(true);
@@ -290,3 +298,5 @@ export default function ProfilePage() {
         </div>
     );
 }
+
+    
