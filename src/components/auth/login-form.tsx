@@ -45,7 +45,7 @@ export function LoginForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    const userId = values.email.replace(/\./g, '_');
+    const userId = values.email.replace(/[.@]/g, '_');
     const dbRef = ref(db);
     
     try {

@@ -42,8 +42,8 @@ export function RegisterForm() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-        // Using email as a key, replacing dots with underscores for Firebase
-        const userId = values.email.replace(/\./g, '_');
+        // Using email as a key, replacing dots and @ with underscores for Firebase
+        const userId = values.email.replace(/[.@]/g, '_');
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
