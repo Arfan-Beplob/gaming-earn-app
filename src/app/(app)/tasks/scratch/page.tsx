@@ -23,6 +23,14 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
+        // Set canvas dimensions based on container
+        const container = canvas.parentElement;
+        if (container) {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+
         // Gradient for the scratch-off layer
         const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         gradient.addColorStop(0, '#bdc3c7');
@@ -38,15 +46,19 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
         const canvas = canvasRef.current;
         if (!canvas) return { x: 0, y: 0 };
         const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+
         if ('touches' in e) {
-            return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+            return { x: (e.touches[0].clientX - rect.left) * scaleX, y: (e.touches[0].clientY - rect.top) * scaleY };
         }
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
     }
 
     const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
         e.preventDefault();
         setIsDrawing(true);
+        draw(e); // Start drawing immediately
     };
 
     const draw = (e: React.MouseEvent | React.TouchEvent) => {
@@ -69,14 +81,14 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
         
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) return;
 
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const data = imageData.data;
         let transparentPixels = 0;
         for (let i = 3; i < data.length; i += 4) {
-            if (data[i] === 0) {
+            if (data[i] < 128) { // Consider semi-transparent pixels as scratched
                 transparentPixels++;
             }
         }
@@ -86,15 +98,13 @@ const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: nu
 
     return (
         <div className="relative w-full aspect-[1.618] max-w-sm rounded-2xl shadow-2xl overflow-hidden bg-gradient-to-br from-amber-300 to-yellow-500 flex items-center justify-center">
-            <div className="text-center">
+            <div className="text-center p-4">
                 <p className="text-xl font-semibold text-yellow-900">অভিনন্দন!</p>
-                <p className="text-6xl font-bold text-white tracking-tight">৳{reward}</p>
+                <p className="text-6xl font-bold text-white tracking-tight my-2">৳{reward}</p>
                  <p className="text-lg font-medium text-yellow-800">আপনি জিতেছেন</p>
             </div>
             <canvas
                 ref={canvasRef}
-                width={400}
-                height={247}
                 className="absolute top-0 left-0 w-full h-full cursor-crosshair rounded-2xl"
                 onMouseDown={startDrawing}
                 onMouseMove={draw}
@@ -215,6 +225,7 @@ export default function ScratchCardPage() {
                                 animate={{ opacity: 1, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.8 }}
                                 transition={{ duration: 0.5 }}
+                                className="w-full flex justify-center"
                             >
                                 {scratchesLeft > 0 ? (
                                     <ScratchCard onComplete={handleScratchComplete} reward={currentReward} />
