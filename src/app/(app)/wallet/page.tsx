@@ -193,8 +193,8 @@ export default function WalletPage() {
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
-                    <ScrollArea className="max-h-[80vh] pr-2">
-                        <div className="p-1">
+                    <ScrollArea className="max-h-[80vh]">
+                        <div className="p-1 pr-4">
                             <DialogHeader>
                                 {selectedMethod && (
                                     <div className="flex justify-center items-center gap-3">
@@ -209,8 +209,22 @@ export default function WalletPage() {
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="py-6 space-y-4">
-                                <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
-                                <Input placeholder={`টাকার পরিমাণ (সর্বনিম্ন ৳${selectedMethod?.min})`} type="number" className="h-12 text-center" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                                <Input 
+                                    placeholder="আপনার অ্যাকাউন্ট নম্বর" 
+                                    className="h-12 text-center" 
+                                    value={accountNumber} 
+                                    onChange={(e) => setAccountNumber(e.target.value)}
+                                    type="number"
+                                    inputMode="numeric" 
+                                />
+                                <Input 
+                                    placeholder={`টাকার পরিমাণ (সর্বনিম্ন ৳${selectedMethod?.min})`} 
+                                    type="number"
+                                    inputMode="numeric" 
+                                    className="h-12 text-center" 
+                                    value={amount} 
+                                    onChange={(e) => setAmount(e.target.value)}
+                                />
                             </div>
                              <Separator />
                             <DialogFooter className="pt-4">
