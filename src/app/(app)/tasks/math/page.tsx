@@ -1,0 +1,192 @@
+
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { CheckCircle, Puzzle, ArrowLeft, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
+
+type Operator = '+' | '-' | '*';
+
+const generateQuestion = () => {
+    const operators: Operator[] = ['+', '-', '*'];
+    const operator = operators[Math.floor(Math.random() * operators.length)];
+    let num1, num2, answer;
+
+    switch (operator) {
+        case '+':
+            num1 = Math.floor(Math.random() * 20) + 1;
+            num2 = Math.floor(Math.random() * 20) + 1;
+            answer = num1 + num2;
+            break;
+        case '-':
+            num1 = Math.floor(Math.random() * 20) + 10;
+            num2 = Math.floor(Math.random() * num1) + 1;
+            answer = num1 - num2;
+            break;
+        case '*':
+            num1 = Math.floor(Math.random() * 10) + 1;
+            num2 = Math.floor(Math.random() * 10) + 1;
+            answer = num1 * num2;
+            break;
+    }
+
+    return {
+        text: `${num1} ${operator} ${num2} = ?`,
+        answer: answer,
+    };
+};
+
+export default function MathQuizPage() {
+    const [question, setQuestion] = useState(generateQuestion());
+    const [answer, setAnswer] = useState('');
+    const [quizzesLeft, setQuizzesLeft] = useState(10);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [userBalance, setUserBalance] = useState(0);
+    const [userId, setUserId] = useState<string | null>(null);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                setUserId(user.uid);
+                if (user.uid) {
+                    const userRef = ref(db, 'users/' + user.uid);
+                    onValue(userRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            const data = snapshot.val();
+                            setUserBalance(data.balance || 0);
+                            // TODO: Add daily quiz limit logic from DB
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error("Failed to parse user from localStorage", e);
+            }
+        }
+    }, []);
+
+    const handleSubmit = () => {
+        if (!answer || isSubmitting || !userId) return;
+
+        setIsSubmitting(true);
+        const userAnswer = parseInt(answer, 10);
+        const reward = 5;
+
+        if (userAnswer === question.answer) {
+            const userRef = ref(db, 'users/' + userId);
+            runTransaction(userRef, (currentData) => {
+                if (currentData) {
+                    currentData.balance = (currentData.balance || 0) + reward;
+                    currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
+                    // TODO: Update transaction history and daily limit
+                }
+                return currentData;
+            }).then(() => {
+                toast({
+                    title: "সঠিক উত্তর!",
+                    description: `আপনি ৳${reward} জিতেছেন!`,
+                    className: "bg-green-100 text-green-700 border-green-300"
+                });
+                setQuizzesLeft(prev => prev - 1);
+                setQuestion(generateQuestion());
+                setAnswer('');
+            }).catch((error) => {
+                toast({
+                    variant: "destructive",
+                    title: "ব্যর্থ",
+                    description: "কিছু একটা সমস্যা হয়েছে।",
+                });
+            }).finally(() => {
+                setIsSubmitting(false);
+            });
+        } else {
+            toast({
+                variant: "destructive",
+                title: "ভুল উত্তর",
+                description: "সঠিক উত্তর দিয়ে আবার চেষ্টা করুন।",
+            });
+            setIsSubmitting(false);
+        }
+    };
+
+    return (
+        <div className="bg-slate-50 min-h-screen">
+            <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
+                <div className="container flex h-20 items-center justify-between">
+                    <Link href="/dashboard">
+                        <Button variant="ghost" size="icon">
+                            <ArrowLeft className="h-6 w-6" />
+                        </Button>
+                    </Link>
+                    <h1 className="text-xl font-bold text-slate-800">ম্যাথ কুইজ</h1>
+                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
+                         ৳{userBalance.toLocaleString('bn-BD')}
+                    </Badge>
+                </div>
+            </header>
+
+            <main className="container py-6 space-y-6">
+                <Card className="overflow-hidden shadow-lg">
+                    <CardContent className="p-6 flex flex-col items-center text-center">
+                        <div className="p-5 bg-blue-500/10 rounded-2xl mb-4">
+                            <Puzzle className="w-16 h-16 text-blue-500" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800 tracking-widest">{question.text}</h2>
+                        <p className="text-slate-500 mt-1">সঠিক উত্তর দিয়ে পুরস্কার জিতুন</p>
+                        <Separator className="my-6" />
+                        <div className="w-full max-w-sm">
+                            <Input
+                                type="number"
+                                placeholder="আপনার উত্তর লিখুন"
+                                value={answer}
+                                onChange={(e) => setAnswer(e.target.value)}
+                                className="h-14 text-center text-2xl font-bold rounded-full"
+                                disabled={isSubmitting}
+                            />
+                            <Button
+                                className="w-full mt-4 h-14 text-xl rounded-full"
+                                onClick={handleSubmit}
+                                disabled={isSubmitting || quizzesLeft <= 0}
+                            >
+                                {isSubmitting ? 'প্রসেসিং...' : 'জমা দিন'}
+                            </Button>
+                        </div>
+                         <p className="text-sm text-slate-500 mt-4">
+                            {quizzesLeft > 0 ? `আজকের জন্য ${quizzesLeft}টি কুইজ বাকি আছে` : "আজকের জন্য আপনার কুইজ শেষ"}
+                        </p>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardContent className="p-6">
+                        <h3 className="font-bold text-lg mb-4 text-slate-800">খেলার নিয়ম</h3>
+                        <ul className="space-y-3 text-slate-600">
+                            <li className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-primary" />
+                                <span>সঠিক উত্তর দিলে পয়েন্ট আপনার ব্যালেন্সে যোগ হবে।</span>
+                            </li>
+                            <li className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-primary" />
+                                <span>ভুল উত্তর দিলে কোনো পয়েন্ট কাটা যাবে না।</span>
+                            </li>
+                            <li className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-primary" />
+                                <span>দৈনিক সর্বোচ্চ ১০ বার কুইজ খেলতে পারবেন।</span>
+                            </li>
+                        </ul>
+                    </CardContent>
+                </Card>
+            </main>
+        </div>
+    );
+}
