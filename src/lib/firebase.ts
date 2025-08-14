@@ -7,12 +7,13 @@ import { getDatabase } from "firebase/database";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  "projectId": "task-achiever-l765x",
+  "appId": "1:462297691842:web:ea272175306c90abbfed5b",
+  "storageBucket": "task-achiever-l765x.firebasestorage.app",
+  "apiKey": "AIzaSyB_Bckgj6Y9OBQcngsLpKqsig8qt1HAMgI",
+  "authDomain": "task-achiever-l765x.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "462297691842"
 };
 
 // Initialize Firebase
