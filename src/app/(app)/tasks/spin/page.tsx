@@ -148,7 +148,7 @@ export default function SpinWheelPage() {
                  }).then(() => {
                      const transactionData = {
                         type: 'উপার্জন',
-                        description: 'স্পিন হুইল',
+                        description: 'স্পิน হুইল',
                         amount: reward,
                         date: new Date().toISOString(),
                         status: 'সম্পন্ন'
@@ -181,7 +181,7 @@ export default function SpinWheelPage() {
                             <ArrowLeft className="h-6 w-6" />
                         </Button>
                     </Link>
-                    <h1 className="text-xl font-bold text-slate-800">স্পিন হুইল</h1>
+                    <h1 className="text-xl font-bold text-slate-800">স্পิน হুইল</h1>
                     <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
                         ৳{userBalance.toLocaleString('bn-BD')}
                     </Badge>
@@ -262,16 +262,6 @@ export default function SpinWheelPage() {
                     </CardContent>
                 </Card>
             </main>
-            
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-sm border-t">
-                <Button 
-                    className="w-full h-14 text-xl rounded-full" 
-                    onClick={handleSpin}
-                    disabled={isSpinning || spinsLeft <= 0}
-                >
-                    {isSpinning ? 'ঘুরছে...' : 'স্পিন করুন'}
-                </Button>
-            </div>
         </div>
     )
 }
