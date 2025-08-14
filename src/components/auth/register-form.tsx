@@ -140,7 +140,7 @@ export function RegisterForm() {
             
             const referrerTransactionData = {
                 type: 'উপার্জন',
-                description: 'নতুন রেফারেল',
+                description: 'নতুন রেফার',
                 amount: referrerBonus,
                 date: new Date().toISOString(),
                 status: 'সম্পন্ন'
