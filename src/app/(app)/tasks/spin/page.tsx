@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
 
-const rewards = [10, 50, 2, 20, 0, 15, 1, 5];
+const rewards = [10, 5, 50, 1, 20, 0, 15, 2];
 const NUM_SEGMENTS = rewards.length;
 const ANGLE_PER_SEGMENT = 360 / NUM_SEGMENTS;
 
@@ -127,9 +127,14 @@ export default function SpinWheelPage() {
 
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
-        const angle = randomIndex * ANGLE_PER_SEGMENT;
         
-        const newRotation = rotation + 360 * 6 - angle - (ANGLE_PER_SEGMENT / 2);
+        // Correct rotation calculation
+        // The pointer is at the top (270 degrees or -90 degrees in SVG coordinate system)
+        // We add some randomness to where it lands in the segment
+        const randomAngleInSegment = Math.random() * (ANGLE_PER_SEGMENT - 10) + 5;
+        const targetAngle = (randomIndex * ANGLE_PER_SEGMENT) + randomAngleInSegment;
+        
+        const newRotation = rotation + (360 * 6) - targetAngle + (ANGLE_PER_SEGMENT / 2);
         setRotation(newRotation);
 
         setTimeout(() => {
@@ -176,7 +181,7 @@ export default function SpinWheelPage() {
                     <CardContent className="p-6 flex flex-col items-center text-center">
                          <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
                            <div className="absolute w-full h-full p-2 flex items-center justify-center"
-                                style={{ transform: 'rotate(90deg)' }}
+                                style={{ transform: 'rotate(-90deg)' }}
                            >
                                 <WheelSVG rotation={rotation} />
                            </div>
@@ -256,6 +261,5 @@ export default function SpinWheelPage() {
                 </Button>
             </div>
         </div>
-    );
-
+    
     
