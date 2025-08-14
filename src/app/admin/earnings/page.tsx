@@ -69,12 +69,12 @@ export default function AdminEarningsPage() {
             
             <Card>
                 <CardHeader>
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
                             <CardTitle>উপার্জনের উৎস</CardTitle>
                             <CardDescription>কোন কাজ থেকে কত টাকা উপার্জন হয়েছে তার তালিকা।</CardDescription>
                         </div>
-                        <div className="text-right">
+                        <div className="text-left sm:text-right">
                              <p className="text-sm text-muted-foreground">সর্বমোট উপার্জন</p>
                              <p className="text-2xl font-bold text-primary">৳{totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
@@ -85,9 +85,9 @@ export default function AdminEarningsPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-[60%]">কাজের নাম</TableHead>
-                                    <TableHead className="text-center">কতবার সম্পন্ন হয়েছে</TableHead>
-                                    <TableHead className="text-right">মোট উপার্জন</TableHead>
+                                    <TableHead className="w-[50%] px-2">কাজের নাম</TableHead>
+                                    <TableHead className="text-center px-2">কতবার সম্পন্ন হয়েছে</TableHead>
+                                    <TableHead className="text-right px-2">মোট উপার্জন</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -101,9 +101,9 @@ export default function AdminEarningsPage() {
                                 ) : earnings.length > 0 ? (
                                     earnings.map((source) => (
                                         <TableRow key={source.name}>
-                                            <TableCell className="font-medium whitespace-nowrap">{source.name}</TableCell>
-                                            <TableCell className="text-center">{source.count.toLocaleString('bn-BD')} বার</TableCell>
-                                            <TableCell className="text-right font-semibold whitespace-nowrap">
+                                            <TableCell className="font-medium whitespace-nowrap px-2 py-3 text-sm">{source.name}</TableCell>
+                                            <TableCell className="text-center px-2 py-3 text-xs sm:text-sm">{source.count.toLocaleString('bn-BD')} বার</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap px-2 py-3 text-sm">
                                                 ৳{source.total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </TableCell>
                                         </TableRow>
