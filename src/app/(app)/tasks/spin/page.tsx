@@ -128,9 +128,19 @@ export default function SpinWheelPage() {
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
         
-        const angle = 360 - (randomIndex * ANGLE_PER_SEGMENT) - (ANGLE_PER_SEGMENT / 2);
+        // This angle calculation ensures the pointer always lands in the middle of a segment.
+        // Pointer is at the top (-90 degrees or 270 degrees).
+        // To align segment `i` with the pointer, we need to rotate it to the top.
+        // The middle of segment `i` is at angle: `i * ANGLE_PER_SEGMENT + ANGLE_PER_SEGMENT / 2`.
+        // We want this angle to be at 270 degrees.
+        // So, rotation needed is `270 - (middle_angle)`.
+        const middleAngle = randomIndex * ANGLE_PER_SEGMENT + ANGLE_PER_SEGMENT / 2;
+        const targetAngle = 270; // The pointer is at the top
+        const angleToSet = targetAngle - middleAngle;
 
-        const newRotation = rotation + (360 * 6) + angle;
+
+        const fullSpins = 6;
+        const newRotation = (360 * fullSpins) + angleToSet;
         setRotation(newRotation);
 
         setTimeout(() => {
@@ -148,7 +158,7 @@ export default function SpinWheelPage() {
                  }).then(() => {
                      const transactionData = {
                         type: 'উপার্জন',
-                        description: 'স্পิน হুইল',
+                        description: 'স্পিন হুইল',
                         amount: reward,
                         date: new Date().toISOString(),
                         status: 'সম্পন্ন'
@@ -181,7 +191,7 @@ export default function SpinWheelPage() {
                             <ArrowLeft className="h-6 w-6" />
                         </Button>
                     </Link>
-                    <h1 className="text-xl font-bold text-slate-800">স্পิน হুইল</h1>
+                    <h1 className="text-xl font-bold text-slate-800">স্পিন হুইল</h1>
                     <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
                         ৳{userBalance.toLocaleString('bn-BD')}
                     </Badge>
@@ -192,9 +202,7 @@ export default function SpinWheelPage() {
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
                          <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
-                           <div className="absolute w-full h-full p-2 flex items-center justify-center"
-                                style={{ transform: 'rotate(-90deg)' }}
-                           >
+                           <div className="absolute w-full h-full p-2 flex items-center justify-center">
                                 <WheelSVG rotation={rotation} />
                            </div>
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
