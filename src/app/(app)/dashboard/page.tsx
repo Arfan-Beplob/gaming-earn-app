@@ -1,3 +1,4 @@
+
 'use client';
 
 export const dynamic = 'force-dynamic';
@@ -137,18 +138,20 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground">
-        <CardContent className="p-6 flex justify-between items-center">
-            <div>
-                <p className="text-lg">আমার উপার্জন</p>
-                <p className="text-4xl font-bold">৳{userData.balance.toLocaleString('bn-BD')}</p>
-            </div>
-             <div>
-                <p className="text-md">আজকের উপার্জন</p>
-                <p className="text-2xl font-bold text-right">৳{userData.daily_earnings.toLocaleString('bn-BD')}</p>
-            </div>
-        </CardContent>
-      </Card>
+      <Link href="/wallet">
+        <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground cursor-pointer hover:shadow-lg transition-shadow">
+          <CardContent className="p-6 flex justify-between items-center">
+              <div>
+                  <p className="text-lg">আমার উপার্জন</p>
+                  <p className="text-4xl font-bold">৳{userData.balance.toLocaleString('bn-BD')}</p>
+              </div>
+              <div>
+                  <p className="text-md">আজকের উপার্জন</p>
+                  <p className="text-2xl font-bold text-right">৳{userData.daily_earnings.toLocaleString('bn-BD')}</p>
+              </div>
+          </CardContent>
+        </Card>
+      </Link>
       
       <Card>
         <CardContent className="p-4 flex justify-between items-center">
