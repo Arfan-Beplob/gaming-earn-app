@@ -1,0 +1,16 @@
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Allow read access to all files
+    match /{allPaths=**} {
+      allow read;
+    }
+
+    // Allow write access only for image files in the 'avatars' folder
+    match /avatars/{userId}/{allPaths=**} {
+      allow write: if request.resource.contentType.matches('image/.*');
+    }
+  }
+}
