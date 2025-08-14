@@ -5,9 +5,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Edit, Mail, Phone } from "lucide-react";
-import { WithdrawalCard } from '@/components/app/withdrawal-card';
+import { DollarSign, Edit, Mail, Phone, History, Wallet } from "lucide-react";
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 const mockUser = {
     name: 'সাধারণ ব্যবহারকারী',
@@ -93,16 +93,22 @@ export default function ProfilePage() {
                             <CardContent className="text-center">
                                 <p className="text-sm text-muted-foreground mb-2">আপনার মোট উপার্জন</p>
                                 <p className="text-5xl font-bold text-primary">৳{user.earnings.toLocaleString('bn-BD')}</p>
+                                <div className="flex gap-4 mt-6 justify-center">
+                                    <Button asChild>
+                                        <Link href="/wallet">
+                                            <Wallet className="mr-2 h-4 w-4" />
+                                            টাকা উত্তোলন
+                                        </Link>
+                                    </Button>
+                                    <Button variant="outline" asChild>
+                                        <Link href="/wallet">
+                                            <History className="mr-2 h-4 w-4" />
+                                            লেনদেন দেখুন
+                                        </Link>
+                                    </Button>
+                                </div>
                             </CardContent>
                         </Card>
-                    </motion.div>
-                    
-                    <motion.div
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.5, delay: 0.6 }}
-                    >
-                        <WithdrawalCard currentBalance={user.earnings} />
                     </motion.div>
                 </div>
             </div>

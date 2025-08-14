@@ -2,7 +2,7 @@
 
 import { useAuthRedirect } from '@/hooks/use-auth-redirect';
 import { motion } from 'framer-motion';
-import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 import { Award, Home, User, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -27,8 +27,8 @@ export default function AppLayout({
   return (
     <SidebarProvider>
         <div className="flex min-h-screen bg-background">
-            <Sidebar collapsible="icon" className="border-r border-border/20">
-                <div className="p-4 border-b border-border/20">
+            <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+                <div className="p-4 border-b border-sidebar-border flex items-center justify-center">
                     <Link href="/dashboard" className="flex items-center gap-2">
                         <Award className="w-8 h-8 text-primary" />
                         <span className="text-xl font-bold group-data-[collapsible=icon]:hidden">Task Achiever</span>
@@ -39,7 +39,15 @@ export default function AppLayout({
                         <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip={{children: 'ড্যাশবোর্ড'}}>
                             <Link href="/dashboard">
                                 <Home />
-                                <span>ড্যাশবোর্ড</span>
+                                <span className="group-data-[collapsible=icon]:hidden">ড্যাশবোর্ড</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuButton asChild isActive={pathname === '/wallet'} tooltip={{children: 'ওয়ালেট'}}>
+                            <Link href="/wallet">
+                                <Wallet />
+                                <span className="group-data-[collapsible=icon]:hidden">ওয়ালেট</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -47,7 +55,7 @@ export default function AppLayout({
                         <SidebarMenuButton asChild isActive={pathname === '/profile'} tooltip={{children: 'প্রোফাইল'}}>
                             <Link href="/profile">
                                 <User />
-                                <span>প্রোফাইল</span>
+                                <span className="group-data-[collapsible=icon]:hidden">প্রোফাইল</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
