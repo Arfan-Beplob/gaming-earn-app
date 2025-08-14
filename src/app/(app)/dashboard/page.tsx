@@ -1,4 +1,3 @@
-import { PersonalizedTasks } from "@/components/app/personalized-tasks";
 import { TaskCard } from "@/components/app/task-card";
 import type { Task } from "@/lib/types";
 import { Gamepad2, PenSquare, Rocket } from "lucide-react";
@@ -47,12 +46,10 @@ export default function DashboardPage() {
     <div className="container py-8">
       <div className="space-y-4 mb-12">
         <h1 className="text-3xl font-bold font-headline tracking-tight">ড্যাশবোর্ড</h1>
-        <p className="text-muted-foreground">এখানে আপনার জন্য প্রস্তাবিত এবং উপলব্ধ কাজগুলো দেখুন।</p>
+        <p className="text-muted-foreground">এখানে আপনার জন্য উপলব্ধ কাজগুলো দেখুন।</p>
       </div>
       
-      <PersonalizedTasks availableTasks={availableTasks} />
-
-      <div className="mt-12">
+      <div>
         <h2 className="text-2xl font-bold font-headline mb-6">সকল কাজ</h2>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {availableTasks.map((task) => (
