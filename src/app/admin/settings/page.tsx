@@ -9,9 +9,8 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, onValue, update } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
-import { Textarea } from '@/components/ui/textarea';
 
 interface TaskSetting {
     reward: string;
@@ -22,7 +21,7 @@ interface TaskSetting {
 interface VideoSettings {
     reward: string;
     duration: string;
-    urls: string;
+    urls: string[];
 }
 
 interface SpinWheelSettings {
@@ -50,7 +49,7 @@ const offerTasks = [
 
 export default function AdminSettingsPage() {
     const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
-    const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ''});
+    const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     
@@ -75,7 +74,7 @@ export default function AdminSettingsPage() {
                     setVideoSettings({
                         reward: data.video.reward?.toString() || '',
                         duration: data.video.duration?.toString() || '',
-                        urls: data.video.urls?.join('\\n') || ''
+                        urls: Array.isArray(data.video.urls) && data.video.urls.length > 0 ? data.video.urls : ['']
                     });
                 }
                 // Other Task Settings
@@ -139,10 +138,25 @@ export default function AdminSettingsPage() {
         handleSaveSettings('spinWheel', { rewards: rewardsArray, dailyLimit: limit });
     }
     
+     const handleVideoUrlChange = (index: number, value: string) => {
+        const newUrls = [...videoSettings.urls];
+        newUrls[index] = value;
+        setVideoSettings(p => ({ ...p, urls: newUrls }));
+    };
+
+    const addVideoUrl = () => {
+        setVideoSettings(p => ({ ...p, urls: [...p.urls, ''] }));
+    };
+
+    const removeVideoUrl = (index: number) => {
+        const newUrls = videoSettings.urls.filter((_, i) => i !== index);
+        setVideoSettings(p => ({ ...p, urls: newUrls.length > 0 ? newUrls : [''] }));
+    };
+    
     const handleSaveVideoSettings = () => {
         const reward = parseInt(videoSettings.reward, 10);
         const duration = parseInt(videoSettings.duration, 10);
-        const urls = videoSettings.urls.split('\\n').map(url => url.trim()).filter(url => url.length > 0);
+        const urls = videoSettings.urls.map(url => url.trim()).filter(url => url.length > 0);
 
         if (isNaN(reward) || reward < 0 || isNaN(duration) || duration <= 0) {
              toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কার এবং সময়কাল লিখুন।' });
@@ -266,15 +280,30 @@ export default function AdminSettingsPage() {
                             </div>
                         </div>
                          <div className="space-y-2">
-                            <Label htmlFor="video-urls">ভিডিও ইউআরএল তালিকা (প্রতি লাইনে একটি)</Label>
-                            <Textarea
-                                id="video-urls"
-                                placeholder="https://www.youtube.com/embed/videoid1\\nhttps://www.youtube.com/embed/videoid2"
-                                value={videoSettings.urls}
-                                onChange={(e) => setVideoSettings(p => ({...p, urls: e.target.value}))}
-                                disabled={savingStates['video']}
-                                className="min-h-[100px]"
-                            />
+                            <Label>ভিডিও ইউআরএল তালিকা</Label>
+                            {videoSettings.urls.map((url, index) => (
+                                <div key={index} className="flex items-center gap-2">
+                                    <Input
+                                        placeholder="https://www.youtube.com/embed/videoid"
+                                        value={url}
+                                        onChange={(e) => handleVideoUrlChange(index, e.target.value)}
+                                        disabled={savingStates['video']}
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => removeVideoUrl(index)}
+                                        disabled={savingStates['video'] || videoSettings.urls.length === 1}
+                                        className="text-red-500 hover:text-red-600"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </Button>
+                                </div>
+                            ))}
+                             <Button variant="outline" size="sm" onClick={addVideoUrl} disabled={savingStates['video']} className="mt-2">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                আরও ইউআরএল যোগ করুন
+                            </Button>
                         </div>
                         <Button onClick={handleSaveVideoSettings} disabled={savingStates['video']}>
                             {savingStates['video'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -355,4 +384,3 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
-
