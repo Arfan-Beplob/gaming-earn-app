@@ -10,15 +10,17 @@ import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
+import Image from 'next/image';
 
 export default function SpinWheelPage() {
     const [isSpinning, setIsSpinning] = useState(false);
     const [spinResult, setSpinResult] = useState<number | null>(null);
     const [spinsLeft, setSpinsLeft] = useState(5);
+    const [rotation, setRotation] = useState(0);
     const { toast } = useToast();
 
     const rewards = [10, 5, 20, 0, 15, 2, 50, 1];
-    const spinDuration = 4000;
+    const spinDuration = 4; // seconds
 
     const handleSpin = () => {
         if (spinsLeft <= 0) {
@@ -37,7 +39,11 @@ export default function SpinWheelPage() {
 
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
-        const finalRotation = 360 * 5 + (360 / rewards.length) * randomIndex;
+        // Each segment is 360 / 8 = 45 degrees.
+        // We add a random offset within the segment to make it look more natural.
+        const angle = randomIndex * 45 + Math.random() * 30 - 15;
+        const newRotation = rotation + 360 * 5 + angle;
+        setRotation(newRotation);
 
         setTimeout(() => {
             setIsSpinning(false);
@@ -46,7 +52,7 @@ export default function SpinWheelPage() {
                 title: "অভিনন্দন!",
                 description: `আপনি ৳${reward} জিতেছেন!`,
             });
-        }, spinDuration);
+        }, spinDuration * 1000);
     };
 
     return (
@@ -68,40 +74,40 @@ export default function SpinWheelPage() {
             <main className="container py-6 space-y-6">
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="relative w-72 h-72 md:w-80 md:h-80 mb-8 flex items-center justify-center">
-                           <motion.div
-                             animate={{ rotate: isSpinning ? 360 * 5 + Math.random() * 360 : 0 }}
-                             transition={{ duration: spinDuration / 1000, ease: "easeOut" }}
-                             className="absolute w-full h-full rounded-full border-8 border-teal-200"
-                             style={{
-                                 background: `conic-gradient(
-                                     from 0deg,
-                                     #fde047, #f97316, #ec4899, #8b5cf6, #3b82f6, #14b8a6, #65a30d, #ca8a04, #fde047
-                                 )`
-                             }}
-                           >
-                                {rewards.map((reward, index) => (
-                                    <div key={index}
-                                        className="absolute w-1/2 h-1/2 origin-bottom-right text-center"
-                                        style={{
-                                            transform: `rotate(${index * (360 / rewards.length)}deg) translateY(-25%)`,
-                                            clipPath: 'polygon(50% 0, 100% 100%, 0 100%)',
-                                        }}
-                                    >
-                                        <span className="font-bold text-white text-lg" style={{ transform: 'rotate(22.5deg) translateY(20px)'}}>{reward}</span>
-                                    </div>
-                                ))}
-                           </motion.div>
-                           <div className="absolute w-2 h-full bg-transparent flex justify-center">
-                                <div className="w-0 h-0 border-l-8 border-r-8 border-b-16 border-l-transparent border-r-transparent border-b-rose-500 transform -translate-y-full" style={{top: '8px'}}></div>
+                        <div className="relative w-80 h-80 md:w-96 md:h-96 mb-8 flex items-center justify-center">
+                           <div className="absolute w-full h-full flex items-center justify-center">
+                             <motion.div
+                               animate={{ rotate: rotation }}
+                               transition={{ duration: spinDuration, ease: "easeOut" }}
+                               className="relative w-[95%] h-[95%]"
+                             >
+                                <Image 
+                                    src="https://placehold.co/400x400.png" 
+                                    alt="Spin Wheel" 
+                                    width={400} 
+                                    height={400}
+                                    data-ai-hint="spin wheel"
+                                    className="object-contain"
+                                />
+                             </motion.div>
+                           </div>
+                           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 z-10">
+                                <div className="w-0 h-0 
+                                  border-l-[15px] border-l-transparent
+                                  border-r-[15px] border-r-transparent
+                                  border-t-[25px] border-t-rose-500">
+                                </div>
                             </div>
-                           <div className="absolute w-20 h-20 rounded-full bg-white border-4 border-rose-500 flex items-center justify-center">
-                                <RotateCw className="w-8 h-8 text-rose-500" />
+                           <div 
+                                className="absolute w-20 h-20 rounded-full bg-white border-4 border-rose-500 flex items-center justify-center cursor-pointer select-none"
+                                onClick={handleSpin}
+                            >
+                                <span className="font-bold text-rose-500 text-lg">স্পিন</span>
                            </div>
                         </div>
 
                         <AnimatePresence>
-                            {spinResult !== null && (
+                            {spinResult !== null && !isSpinning && (
                                 <motion.div
                                     initial={{ scale: 0, opacity: 0 }}
                                     animate={{ scale: 1, opacity: 1 }}
