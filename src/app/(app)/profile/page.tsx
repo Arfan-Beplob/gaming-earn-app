@@ -207,17 +207,7 @@ export default function ProfilePage() {
                         <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" disabled={isUploading || isSaving}/>
                      </div>
                      
-                    {!isEditing ? (
-                        <>
-                            <div className="flex items-center gap-2">
-                                <CardTitle className="text-2xl pt-4">{user.name}</CardTitle>
-                                <Button size="icon" variant="ghost" className="h-8 w-8 mt-4" onClick={() => setIsEditing(true)}>
-                                    <Pencil className="h-5 w-5 text-primary" />
-                                </Button>
-                            </div>
-                            <CardDescription>{user.email}</CardDescription>
-                        </>
-                    ) : (
+                    {isEditing ? (
                         <div className="w-full max-w-xs pt-4 space-y-2">
                              <Input
                                 value={editableName}
@@ -235,14 +225,23 @@ export default function ProfilePage() {
                                 </Button>
                             </div>
                         </div>
-                    )}
-                    
-                    {!isEditing && user?.referralCode && (
-                        <div className="flex items-center gap-2 pt-2">
-                            <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
-                            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
-                                <Copy className="h-4 w-4 text-primary" />
-                            </Button>
+                    ) : (
+                        <div className="text-center pt-4">
+                            <div className="flex items-center justify-center gap-2">
+                                <CardTitle className="text-2xl">{user.name}</CardTitle>
+                                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditing(true)}>
+                                    <Pencil className="h-5 w-5 text-primary" />
+                                </Button>
+                            </div>
+                            <CardDescription>{user.email}</CardDescription>
+                             {user?.referralCode && (
+                                <div className="flex items-center justify-center gap-2 pt-2">
+                                    <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
+                                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
+                                        <Copy className="h-4 w-4 text-primary" />
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     )}
                 </CardHeader>
