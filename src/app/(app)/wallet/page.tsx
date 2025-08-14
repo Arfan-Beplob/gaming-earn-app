@@ -4,7 +4,7 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Smartphone, Building, Award, Info } from 'lucide-react';
+import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -18,12 +18,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { ref, onValue, runTransaction, push } from 'firebase/database';
+import { ref, onValue, runTransaction, push, query, orderByChild, equalTo } from 'firebase/database';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -34,6 +36,16 @@ const withdrawalMethods = [
 
 type WithdrawalMethod = typeof withdrawalMethods[0];
 
+interface Transaction {
+    id: string;
+    type: 'উপার্জন' | 'উত্তোলন';
+    description: string;
+    amount: number;
+    date: string;
+    status: 'সম্পন্ন' | 'অপেক্ষমান' | 'ব্যর্থ';
+    accountNumber?: string;
+}
+
 export default function WalletPage() {
     const [currentBalance, setCurrentBalance] = useState(0);
     const [selectedMethod, setSelectedMethod] = useState<WithdrawalMethod | null>(null);
@@ -42,6 +54,8 @@ export default function WalletPage() {
     const [amount, setAmount] = useState('');
     const [userId, setUserId] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [withdrawals, setWithdrawals] = useState<Transaction[]>([]);
+    const [loading, setLoading] = useState(true);
     const { toast } = useToast();
 
      useEffect(() => {
@@ -51,15 +65,38 @@ export default function WalletPage() {
                 const user = JSON.parse(userStr);
                 if (user.uid) {
                     setUserId(user.uid);
+                    // Fetch balance
                     const userRef = ref(db, 'users/' + user.uid + '/balance');
-                    const unsubscribe = onValue(userRef, (snapshot) => {
-                        const balance = snapshot.val() || 0;
-                        setCurrentBalance(balance);
+                    const balanceUnsubscribe = onValue(userRef, (snapshot) => {
+                        setCurrentBalance(snapshot.val() || 0);
                     });
-                    return () => unsubscribe();
+
+                    // Fetch withdrawals
+                    const transactionsRef = ref(db, `users/${user.uid}/transactions`);
+                    const withdrawalsQuery = query(transactionsRef, orderByChild('type'), equalTo('উত্তোলন'));
+
+                    const withdrawalsUnsubscribe = onValue(withdrawalsQuery, (snapshot) => {
+                         if (snapshot.exists()) {
+                            const data = snapshot.val();
+                            const transactionsList: Transaction[] = Object.keys(data).map(key => ({
+                                id: key,
+                                ...data[key]
+                            })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                            setWithdrawals(transactionsList);
+                        } else {
+                            setWithdrawals([]);
+                        }
+                        setLoading(false);
+                    });
+                    
+                    return () => {
+                        balanceUnsubscribe();
+                        withdrawalsUnsubscribe();
+                    };
                 }
             } catch (e) {
-                console.error("Failed to fetch balance from Firebase", e);
+                console.error("Failed to fetch data from Firebase", e);
+                setLoading(false);
             }
         }
     }, []);
@@ -136,6 +173,35 @@ export default function WalletPage() {
         }
     }
 
+    const pendingWithdrawals = withdrawals.filter(tx => tx.status === 'অপেক্ষমান');
+    const pastWithdrawals = withdrawals.filter(tx => tx.status !== 'অপেক্ষমান');
+
+    const WithdrawalItem = ({ tx }: { tx: Transaction }) => (
+        <div className="flex justify-between items-center py-3">
+            <div className="flex items-center gap-3">
+                {tx.status === 'অপেক্ষমান' && <Clock className="w-5 h-5 text-amber-500" />}
+                {tx.status === 'সম্পন্ন' && <CheckCircle className="w-5 h-5 text-green-500" />}
+                {tx.status === 'ব্যর্থ' && <XCircle className="w-5 h-5 text-red-500" />}
+                <div>
+                    <p className="font-bold text-slate-700">{tx.description}</p>
+                    <p className="text-xs text-slate-500">{new Date(tx.date).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'})}</p>
+                </div>
+            </div>
+             <div className="text-right">
+                <p className="font-bold text-lg text-red-600">৳{Math.abs(tx.amount).toLocaleString('bn-BD')}</p>
+                 <Badge variant={tx.status === 'সম্পন্ন' ? 'default' : 'secondary'}
+                    className={`${
+                        tx.status === 'সম্পন্ন' ? 'bg-green-100 text-green-700' 
+                        : tx.status === 'অপেক্ষমান' ? 'bg-amber-100 text-amber-700' 
+                        : 'bg-red-100 text-red-700'
+                    }`}
+                >
+                    {tx.status}
+                </Badge>
+            </div>
+        </div>
+    )
+
     return (
         <div className="space-y-6">
             <h1 className="text-2xl font-bold text-slate-800">ওয়ালেট</h1>
@@ -153,7 +219,7 @@ export default function WalletPage() {
                 <Alert className="mb-4 bg-sky-100 border-sky-200 text-sky-800 [&>svg]:text-sky-600">
                     <Info className="h-4 w-4" />
                     <AlertDescription>
-                        যেকোনো পদ্ধতির জন্য আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স থাকলে, সেই কার্ডটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।
+                       যেকোনো পদ্ধতির জন্য আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স থাকলে, সেই কার্ডটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।
                     </AlertDescription>
                 </Alert>
                 
@@ -189,6 +255,42 @@ export default function WalletPage() {
                         );
                     })}
                 </div>
+            </div>
+
+            <div className="pt-4">
+                 <h2 className="text-xl font-bold text-slate-800 mb-4">উইথড্র ইতিহাস</h2>
+                 <Card>
+                    <CardContent className="p-0">
+                         <Tabs defaultValue="pending" className="w-full">
+                            <TabsList className="grid w-full grid-cols-2 rounded-t-lg rounded-b-none h-14">
+                                <TabsTrigger value="pending" className="h-full rounded-b-none text-md">অপেক্ষমান</TabsTrigger>
+                                <TabsTrigger value="history" className="h-full rounded-b-none text-md">ইতিহাস</TabsTrigger>
+                            </TabsList>
+                            <div className="p-4">
+                                <TabsContent value="pending">
+                                    {loading ? <p className="text-center py-4">লোড হচ্ছে...</p> :
+                                    pendingWithdrawals.length > 0 ? (
+                                        <div className="divide-y">
+                                            {pendingWithdrawals.map(tx => <WithdrawalItem key={tx.id} tx={tx} />)}
+                                        </div>
+                                    ) : (
+                                        <p className="text-center text-slate-500 py-4">কোনো অপেক্ষমান উইথড্র নেই।</p>
+                                    )}
+                                </TabsContent>
+                                <TabsContent value="history">
+                                    {loading ? <p className="text-center py-4">লোড হচ্ছে...</p> :
+                                    pastWithdrawals.length > 0 ? (
+                                         <div className="divide-y">
+                                            {pastWithdrawals.map(tx => <WithdrawalItem key={tx.id} tx={tx} />)}
+                                        </div>
+                                    ) : (
+                                        <p className="text-center text-slate-500 py-4">কোনো পুরনো উইথড্র নেই।</p>
+                                    )}
+                                </TabsContent>
+                            </div>
+                        </Tabs>
+                    </CardContent>
+                 </Card>
             </div>
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -239,4 +341,5 @@ export default function WalletPage() {
             </Dialog>
         </div>
     );
-}
+
+    
