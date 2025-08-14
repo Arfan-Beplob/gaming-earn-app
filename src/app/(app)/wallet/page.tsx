@@ -156,8 +156,14 @@ export default function WalletPage() {
                 await push(transactionsRef, transactionData);
                 
                 toast({
-                    title: "অনুরোধ সফল",
+                    title: (
+                        <div className="flex items-center gap-2">
+                            <CheckCircle className="h-5 w-5 text-green-500" />
+                            <span className="font-bold">অনুরোধ সফল</span>
+                        </div>
+                    ),
                     description: `আপনার ${selectedMethod.name} উইথড্র অনুরোধ গ্রহণ করা হয়েছে।`,
+                    className: "bg-green-50 border-green-200 text-slate-800"
                 });
                 setIsWithdrawDialogOpen(false);
                 setAmount('');
@@ -310,7 +316,7 @@ export default function WalletPage() {
             
             <Dialog open={isWithdrawDialogOpen} onOpenChange={setIsWithdrawDialogOpen}>
                 <DialogContent>
-                    <ScrollArea className="max-h-[80vh]">
+                    <ScrollArea className="max-h-[80vh] overflow-y-auto">
                         <div className="p-1 pr-4">
                             <DialogHeader>
                                 {selectedMethod && (
@@ -413,5 +419,7 @@ export default function WalletPage() {
         </div>
     );
 }
+
+    
 
     
