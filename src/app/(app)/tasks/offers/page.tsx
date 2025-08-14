@@ -29,7 +29,6 @@ const availableOffers: Offer[] = [
 export default function OffersPage() {
     const [completedOffers, setCompletedOffers] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState('');
-    const [userBalance, setUserBalance] = useState(0);
     const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
 
@@ -43,8 +42,7 @@ export default function OffersPage() {
                     const userRef = ref(db, 'users/' + user.uid);
                     onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
-                            const data = snapshot.val();
-                            setUserBalance(data.balance || 0);
+                            // const data = snapshot.val();
                         }
                     });
                     
@@ -110,9 +108,7 @@ export default function OffersPage() {
                         </Button>
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">অফার এবং সার্ভে</h1>
-                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                         ৳{userBalance.toLocaleString('bn-BD')}
-                    </Badge>
+                    <div className="w-10"></div>
                 </div>
             </header>
 

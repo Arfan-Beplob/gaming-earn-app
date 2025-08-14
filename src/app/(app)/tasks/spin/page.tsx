@@ -85,7 +85,6 @@ export default function SpinWheelPage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [spinsLeft, setSpinsLeft] = useState(5);
     const [rotation, setRotation] = useState(0);
-    const [userBalance, setUserBalance] = useState(0);
     const [userId, setUserId] = useState<string | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
@@ -102,8 +101,8 @@ export default function SpinWheelPage() {
                     const userRef = ref(db, 'users/' + user.uid);
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
-                            const data = snapshot.val();
-                            setUserBalance(data.balance || 0);
+                            // const data = snapshot.val();
+                            // setUserBalance(data.balance || 0);
                             // TODO: Add logic for daily spin limit from DB
                         }
                     });
@@ -207,9 +206,7 @@ export default function SpinWheelPage() {
                         </Button>
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">স্পিন হুইল</h1>
-                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                        ৳{userBalance.toLocaleString('bn-BD')}
-                    </Badge>
+                    <div className="w-10"></div>
                 </div>
             </header>
 

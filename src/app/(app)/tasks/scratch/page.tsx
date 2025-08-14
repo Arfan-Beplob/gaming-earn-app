@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -128,7 +129,6 @@ function ScratchCard({ onComplete, reward, isScratched }: { onComplete: (scratch
 export default function ScratchCardPage() {
     const [scratchesLeft, setScratchesLeft] = useState(3);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [userBalance, setUserBalance] = useState(0);
     const [userId, setUserId] = useState<string | null>(null);
     const [showConfetti, setShowConfetti] = useState(false);
     const [currentReward, setCurrentReward] = useState(0);
@@ -145,8 +145,7 @@ export default function ScratchCardPage() {
                     const userRef = ref(db, 'users/' + user.uid);
                     onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
-                            const data = snapshot.val();
-                            setUserBalance(data.balance || 0);
+                            // const data = snapshot.val();
                         }
                     });
                 }
@@ -227,9 +226,7 @@ export default function ScratchCardPage() {
                         </Button>
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">স্ক্র্যাচ কার্ড</h1>
-                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                         ৳{userBalance.toLocaleString('bn-BD')}
-                    </Badge>
+                    <div className="w-10"></div>
                 </div>
             </header>
 

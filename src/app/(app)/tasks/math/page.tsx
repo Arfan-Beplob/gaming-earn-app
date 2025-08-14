@@ -49,7 +49,6 @@ export default function MathQuizPage() {
     const [answer, setAnswer] = useState('');
     const [quizzesLeft, setQuizzesLeft] = useState(10);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [userBalance, setUserBalance] = useState(0);
     const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
 
@@ -63,8 +62,7 @@ export default function MathQuizPage() {
                     const userRef = ref(db, 'users/' + user.uid);
                     onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
-                            const data = snapshot.val();
-                            setUserBalance(data.balance || 0);
+                            // const data = snapshot.val();
                             // TODO: Add daily quiz limit logic from DB
                         }
                     });
@@ -138,9 +136,7 @@ export default function MathQuizPage() {
                         </Button>
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">ম্যাথ কুইজ</h1>
-                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                         ৳{userBalance.toLocaleString('bn-BD')}
-                    </Badge>
+                    <div className="w-10"></div>
                 </div>
             </header>
 

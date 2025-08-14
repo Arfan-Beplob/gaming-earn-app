@@ -64,7 +64,6 @@ export default function MemoryMatchPage() {
     const [isGameStarted, setIsGameStarted] = useState(false);
 
     const [userId, setUserId] = useState<string | null>(null);
-    const [userBalance, setUserBalance] = useState(0);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -76,8 +75,7 @@ export default function MemoryMatchPage() {
                 const userRef = ref(db, 'users/' + user.uid);
                 onValue(userRef, (snapshot) => {
                     if (snapshot.exists()) {
-                        const data = snapshot.val();
-                        setUserBalance(data.balance || 0);
+                        // const data = snapshot.val();
                         // TODO: Add daily game limit logic from DB
                     }
                 });
@@ -204,9 +202,7 @@ export default function MemoryMatchPage() {
                         </Button>
                     </Link>
                     <h1 className="text-xl font-bold text-slate-800">মেমরি ম্যাচ</h1>
-                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
-                        ৳{userBalance.toLocaleString('bn-BD')}
-                    </Badge>
+                    <div className="w-10"></div>
                 </div>
             </header>
 
