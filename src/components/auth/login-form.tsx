@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { AuthCard, AuthCardContent, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
+import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db } from '@/lib/firebase';
 
 const formSchema = z.object({
@@ -99,8 +99,7 @@ export function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md">
-      <AuthCard>
+    <AuthCard>
         <AuthCardHeader>
           <div className="flex justify-center text-primary mb-4">
               <div className="p-4 bg-white rounded-full shadow-md">
@@ -145,15 +144,14 @@ export function LoginForm() {
             </form>
           </Form>
         </AuthCardContent>
-      </AuthCard>
-      <div className="text-center mt-6">
-          <p className="text-sm text-slate-600">
-              একাউন্ট নেই?{' '}
-              <Link href="/register" className="font-bold text-primary hover:underline">
-                  রেজিস্ট্রেশন করুন
-              </Link>
-          </p>
-      </div>
-    </div>
+        <AuthCardFooter>
+            <p className="text-sm text-slate-600">
+                একাউন্ট নেই?{' '}
+                <Link href="/register" className="font-bold text-primary hover:underline">
+                    রেজিস্ট্রেশন করুন
+                </Link>
+            </p>
+        </AuthCardFooter>
+    </AuthCard>
   );
 }
