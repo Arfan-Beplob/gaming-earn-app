@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
+import { ref, onValue, runTransaction, push } from "firebase/database";
 
 type Operator = '+' | '-' | '*';
 
@@ -88,10 +88,19 @@ export default function MathQuizPage() {
                 if (currentData) {
                     currentData.balance = (currentData.balance || 0) + reward;
                     currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
-                    // TODO: Update transaction history and daily limit
                 }
                 return currentData;
             }).then(() => {
+                const transactionData = {
+                    type: 'উপার্জন',
+                    description: 'ম্যাথ কুইজ',
+                    amount: reward,
+                    date: new Date().toISOString(),
+                    status: 'সম্পন্ন'
+                };
+                const transactionsRef = ref(db, `users/${userId}/transactions`);
+                push(transactionsRef, transactionData);
+
                 toast({
                     title: "সঠিক উত্তর!",
                     description: `আপনি ৳${reward} জিতেছেন!`,

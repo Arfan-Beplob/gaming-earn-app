@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction } from "firebase/database";
+import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import Confetti from 'react-confetti';
@@ -132,10 +132,19 @@ export default function MemoryMatchPage() {
             if (currentData) {
                 currentData.balance = (currentData.balance || 0) + reward;
                 currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
-                // TODO: Update transaction history and daily limit
             }
             return currentData;
         }).then(() => {
+            const transactionData = {
+                type: 'উপার্জন',
+                description: 'মেমরি ম্যাচ',
+                amount: reward,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const transactionsRef = ref(db, `users/${userId}/transactions`);
+            push(transactionsRef, transactionData);
+
             toast({
                 title: "অভিনন্দন!",
                 description: `আপনি ৳${reward} জিতেছেন!`,

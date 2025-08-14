@@ -11,7 +11,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
+import { ref, onValue, runTransaction, push } from "firebase/database";
 
 const rewards = [10, 5, 50, 1, 20, 0, 15, 2];
 const NUM_SEGMENTS = rewards.length;
@@ -143,16 +143,32 @@ export default function SpinWheelPage() {
                      if (currentData) {
                          currentData.balance = (currentData.balance || 0) + reward;
                          currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
-                         // TODO: Update transaction history
                      }
                      return currentData;
+                 }).then(() => {
+                     const transactionData = {
+                        type: 'উপার্জন',
+                        description: 'স্পিন হুইল',
+                        amount: reward,
+                        date: new Date().toISOString(),
+                        status: 'সম্পন্ন'
+                    };
+                    const transactionsRef = ref(db, `users/${userId}/transactions`);
+                    push(transactionsRef, transactionData);
+
+                    toast({
+                        title: "অভিনন্দন!",
+                        description: `আপনি ৳${reward} জিতেছেন!`,
+                    });
                  });
+            } else {
+                 toast({
+                    title: "দুঃখিত!",
+                    description: `আপনি কোনো পুরস্কার পাননি। আবার চেষ্টা করুন!`,
+                    variant: "destructive"
+                });
             }
 
-            toast({
-                title: "অভিনন্দন!",
-                description: `আপনি ৳${reward} জিতেছেন!`,
-            });
         }, 5000); // 5 seconds spin
     };
 

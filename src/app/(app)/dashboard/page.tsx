@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check } from "lucide-react";
 import Link from 'next/link';
 import { useEffect, useState } from "react";
-import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
+import { ref, onValue, runTransaction, push } from "firebase/database";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 
@@ -87,11 +87,12 @@ export default function DashboardPage() {
     setIsCollecting(true);
     const userRef = ref(db, 'users/' + userId);
     const bonusAmount = 10;
+    const today = new Date();
 
     runTransaction(userRef, (currentData) => {
       if (currentData) {
         const lastCollectedDateStr = currentData.last_bonus_collected_at;
-        const todayStr = new Date().toDateString();
+        const todayStr = today.toDateString();
 
         if (lastCollectedDateStr) {
             const lastCollectedDate = new Date(lastCollectedDateStr).toDateString();
@@ -102,12 +103,23 @@ export default function DashboardPage() {
         
         currentData.balance = (currentData.balance || 0) + bonusAmount;
         currentData.daily_earnings = (currentData.daily_earnings || 0) + bonusAmount;
-        currentData.last_bonus_collected_at = new Date().toISOString();
+        currentData.last_bonus_collected_at = today.toISOString();
       }
       return currentData;
     }).then(() => {
         setBonusCollected(true);
         setIsCollecting(false);
+
+        const transactionData = {
+            type: 'উপার্জন',
+            description: 'ডেইলি বোনাস',
+            amount: bonusAmount,
+            date: today.toISOString(),
+            status: 'সম্পন্ন'
+        };
+        const transactionsRef = ref(db, `users/${userId}/transactions`);
+        push(transactionsRef, transactionData);
+
         toast({
             title: "অভিনন্দন!",
             description: `আপনি ৳${bonusAmount} ডেইলি বোনাস পেয়েছেন।`,

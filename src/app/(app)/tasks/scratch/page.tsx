@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction } from "firebase/database";
+import { ref, onValue, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 
@@ -187,6 +187,16 @@ export default function ScratchCardPage() {
             }
             return currentData;
         }).then(() => {
+            const transactionData = {
+                type: 'উপার্জন',
+                description: 'স্ক্র্যাচ কার্ড',
+                amount: reward,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const transactionsRef = ref(db, `users/${userId}/transactions`);
+            push(transactionsRef, transactionData);
+            
             toast({
                 title: "অভিনন্দন!",
                 description: `আপনি ৳${reward} জিতেছেন!`,
