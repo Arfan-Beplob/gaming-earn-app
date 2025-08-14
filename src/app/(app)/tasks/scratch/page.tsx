@@ -1,0 +1,251 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { CheckCircle, Gift, ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { ref, onValue, runTransaction } from "firebase/database";
+import { motion, AnimatePresence } from 'framer-motion';
+import Confetti from 'react-confetti';
+
+const ScratchCard = ({ onComplete, reward }: { onComplete: (scratchedPercent: number) => void, reward: number }) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const [isDrawing, setIsDrawing] = useState(false);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Gradient for the scratch-off layer
+        const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        gradient.addColorStop(0, '#bdc3c7');
+        gradient.addColorStop(1, '#2c3e50');
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.globalCompositeOperation = 'destination-out';
+    }, []);
+
+    const getPosition = (e: React.MouseEvent | React.TouchEvent) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return { x: 0, y: 0 };
+        const rect = canvas.getBoundingClientRect();
+        if ('touches' in e) {
+            return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+        }
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+        e.preventDefault();
+        setIsDrawing(true);
+    };
+
+    const draw = (e: React.MouseEvent | React.TouchEvent) => {
+        e.preventDefault();
+        if (!isDrawing) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const { x, y } = getPosition(e);
+        ctx.beginPath();
+        ctx.arc(x, y, 25, 0, 2 * Math.PI);
+        ctx.fill();
+    };
+
+    const stopDrawing = () => {
+        if (!isDrawing) return;
+        setIsDrawing(false);
+        
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        let transparentPixels = 0;
+        for (let i = 3; i < data.length; i += 4) {
+            if (data[i] === 0) {
+                transparentPixels++;
+            }
+        }
+        const scratchedPercent = (transparentPixels / (canvas.width * canvas.height)) * 100;
+        onComplete(scratchedPercent);
+    };
+
+    return (
+        <div className="relative w-full aspect-[1.618] max-w-sm rounded-2xl shadow-2xl overflow-hidden bg-gradient-to-br from-amber-300 to-yellow-500 flex items-center justify-center">
+            <div className="text-center">
+                <p className="text-xl font-semibold text-yellow-900">অভিনন্দন!</p>
+                <p className="text-6xl font-bold text-white tracking-tight">৳{reward}</p>
+                 <p className="text-lg font-medium text-yellow-800">আপনি জিতেছেন</p>
+            </div>
+            <canvas
+                ref={canvasRef}
+                width={400}
+                height={247}
+                className="absolute top-0 left-0 w-full h-full cursor-crosshair rounded-2xl"
+                onMouseDown={startDrawing}
+                onMouseMove={draw}
+                onMouseUp={stopDrawing}
+                onMouseLeave={stopDrawing}
+                onTouchStart={startDrawing}
+                onTouchMove={draw}
+                onTouchEnd={stopDrawing}
+            />
+        </div>
+    );
+};
+
+
+export default function ScratchCardPage() {
+    const [scratchesLeft, setScratchesLeft] = useState(3);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [userBalance, setUserBalance] = useState(0);
+    const [userId, setUserId] = useState<string | null>(null);
+    const [showConfetti, setShowConfetti] = useState(false);
+    const [currentReward, setCurrentReward] = useState(0);
+    const [isCardScratched, setIsCardScratched] = useState(false);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                setUserId(user.uid);
+                if (user.uid) {
+                    const userRef = ref(db, 'users/' + user.uid);
+                    onValue(userRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            const data = snapshot.val();
+                            setUserBalance(data.balance || 0);
+                            // TODO: Add daily scratch limit logic from DB
+                        }
+                    });
+                }
+            } catch (e) { console.error("Failed to parse user", e); }
+        }
+        generateNewCard();
+    }, []);
+
+    const generateNewCard = () => {
+        setCurrentReward(Math.floor(Math.random() * 20) + 5);
+        setIsCardScratched(false);
+        setShowConfetti(false);
+    }
+
+    const handleScratchComplete = (scratchedPercent: number) => {
+        if (isCardScratched || scratchedPercent < 50 || !userId) return;
+
+        setIsCardScratched(true);
+        setIsSubmitting(true);
+        const reward = currentReward;
+        
+        const userRef = ref(db, 'users/' + userId);
+        runTransaction(userRef, (currentData) => {
+            if (currentData) {
+                currentData.balance = (currentData.balance || 0) + reward;
+                currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
+            }
+            return currentData;
+        }).then(() => {
+            toast({
+                title: "অভিনন্দন!",
+                description: `আপনি ৳${reward} জিতেছেন!`,
+                className: "bg-green-100 text-green-700 border-green-300"
+            });
+            setShowConfetti(true);
+            setScratchesLeft(prev => prev - 1);
+        }).catch(() => {
+            toast({
+                variant: "destructive",
+                title: "ব্যর্থ",
+                description: "কিছু একটা সমস্যা হয়েছে।",
+            });
+        }).finally(() => {
+            setIsSubmitting(false);
+        });
+    };
+
+    return (
+        <div className="bg-slate-50 min-h-screen">
+            <AnimatePresence>
+                {showConfetti && <Confetti recycle={false} numberOfPieces={300} onConfettiComplete={() => setShowConfetti(false)} />}
+            </AnimatePresence>
+            <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
+                <div className="container flex h-20 items-center justify-between">
+                    <Link href="/dashboard">
+                        <Button variant="ghost" size="icon">
+                            <ArrowLeft className="h-6 w-6" />
+                        </Button>
+                    </Link>
+                    <h1 className="text-xl font-bold text-slate-800">স্ক্র্যাচ কার্ড</h1>
+                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
+                         ৳{userBalance.toLocaleString('bn-BD')}
+                    </Badge>
+                </div>
+            </header>
+
+            <main className="container py-6 space-y-6">
+                <Card className="overflow-hidden shadow-lg">
+                    <CardContent className="p-6 flex flex-col items-center text-center">
+                        <div className="p-5 bg-rose-500/10 rounded-2xl mb-4">
+                            <Gift className="w-16 h-16 text-rose-500" />
+                        </div>
+                        <p className="text-slate-500 mt-1 mb-6">কার্ডটি ঘষে আপনার পুরস্কার জিতুন</p>
+                        
+                        <AnimatePresence mode="wait">
+                            <motion.div
+                                key={scratchesLeft}
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.8 }}
+                                transition={{ duration: 0.5 }}
+                            >
+                                {scratchesLeft > 0 ? (
+                                    <ScratchCard onComplete={handleScratchComplete} reward={currentReward} />
+                                ) : (
+                                     <div className="w-full aspect-[1.618] max-w-sm rounded-2xl bg-slate-200 flex items-center justify-center">
+                                        <p className="text-slate-600 text-xl font-bold">আজকের জন্য শেষ</p>
+                                     </div>
+                                )}
+                            </motion.div>
+                        </AnimatePresence>
+
+                        <Separator className="my-6" />
+                        <div className="flex justify-around w-full">
+                            <div className="text-center">
+                                <p className="text-slate-500">পুরস্কার</p>
+                                <p className="font-bold text-lg text-primary">৳5-25</p>
+                            </div>
+                            <div className="text-center">
+                                <p className="text-slate-500">অবশিষ্ট</p>
+                                <p className="font-bold text-lg text-rose-500">{scratchesLeft} বার</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                 {scratchesLeft > 0 && isCardScratched && (
+                    <motion.div initial={{opacity: 0, y: 20}} animate={{opacity: 1, y: 0}}>
+                        <Button onClick={generateNewCard} className="w-full h-12 text-lg">
+                           পরবর্তী কার্ড
+                        </Button>
+                    </motion.div>
+                 )}
+            </main>
+        </div>
+    );
+}
