@@ -123,9 +123,9 @@ export default function AdminDashboardPage() {
                                 ) : users.length > 0 ? (
                                     users.map((user) => (
                                         <TableRow key={user.id}>
-                                            <TableCell className="font-medium">{user.name}</TableCell>
+                                            <TableCell className="font-medium whitespace-nowrap">{user.name}</TableCell>
                                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                            <TableCell className="text-right font-semibold">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
                                             <TableCell className="text-center">
                                                 <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                                     {user.status}
@@ -151,4 +151,3 @@ export default function AdminDashboardPage() {
         </div>
     );
 }
-
