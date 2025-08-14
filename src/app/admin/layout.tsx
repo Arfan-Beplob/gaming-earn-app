@@ -3,7 +3,7 @@
 
 import { useAuthRedirect } from '@/hooks/use-auth-redirect';
 import { motion } from 'framer-motion';
-import { Award, LogOut, Shield, Settings, LayoutDashboard, Menu } from 'lucide-react';
+import { Award, LogOut, Shield, Settings, LayoutDashboard, Menu, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ import React from 'react';
 
 const navItems = [
     { href: '/admin/dashboard', label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
+    { href: '/admin/users', label: 'ব্যবহারকারীগণ', icon: Users },
     { href: '/admin/settings', label: 'সেটিংস', icon: Settings },
 ]
 
@@ -50,7 +51,7 @@ export default function AdminLayout({
                 {navItems.map((item) => (
                      <Link key={item.label} href={item.href} className={cn(
                         "flex items-center gap-3 rounded-lg px-3 py-3 text-slate-300 transition-all hover:text-slate-50 hover:bg-slate-800",
-                        pathname === item.href && "bg-primary text-slate-50"
+                        pathname.startsWith(item.href) && "bg-primary text-slate-50"
                         )}>
                         <item.icon className="h-5 w-5" />
                         <span className="text-md">{item.label}</span>
@@ -91,7 +92,7 @@ export default function AdminLayout({
                             {navItems.map((item) => (
                                 <Link key={item.label} href={item.href} onClick={() => setIsSidebarOpen(false)} className={cn(
                                     "flex items-center gap-3 rounded-lg px-3 py-3 text-slate-300 transition-all hover:text-slate-50 hover:bg-slate-800",
-                                    pathname === item.href && "bg-primary text-slate-50"
+                                    pathname.startsWith(item.href) && "bg-primary text-slate-50"
                                     )}>
                                     <item.icon className="h-5 w-5" />
                                     <span className="text-md">{item.label}</span>
@@ -123,3 +124,5 @@ export default function AdminLayout({
     </div>
   );
 }
+
+    

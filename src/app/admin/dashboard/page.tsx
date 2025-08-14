@@ -7,13 +7,14 @@ import { DollarSign, Users, Activity, Loader2, Edit, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { ref, onValue, get, update } from "firebase/database";
+import { ref, onValue, get, update, query, limitToLast, orderByChild } from "firebase/database";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 interface User {
     id: string;
@@ -26,9 +27,15 @@ interface User {
     daily_earnings?: number;
 }
 
+interface Stats {
+    totalUsers: number;
+    totalEarnings: number;
+    activeTasks: number;
+}
+
 export default function AdminDashboardPage() {
     const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: 7 });
-    const [users, setUsers] = useState<User[]>([]);
+    const [topUsers, setTopUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [editableUser, setEditableUser] = useState<Partial<User> | null>(null);
@@ -49,8 +56,10 @@ export default function AdminDashboardPage() {
 
                 const totalUsers = usersList.length;
                 const totalEarnings = usersList.reduce((acc, user) => acc + (user.balance || 0), 0);
+                
+                const sortedUsers = usersList.sort((a, b) => (b.balance || 0) - (a.balance || 0));
+                setTopUsers(sortedUsers.slice(0, 10));
 
-                setUsers(usersList.sort((a, b) => b.balance - a.balance));
                 setStats(prev => ({ ...prev, totalUsers, totalEarnings }));
             }
             setLoading(false);
@@ -112,17 +121,19 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                 <Card>
-                    <CardContent className="p-4 flex items-center gap-4">
-                        <div className="p-3 rounded-full bg-primary/10">
-                            <Users className="h-8 w-8 text-primary" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">মোট ব্যবহারকারী</p>
-                            <p className="text-2xl font-bold">{stats.totalUsers.toLocaleString('en-US')}</p>
-                        </div>
-                    </CardContent>
-                </Card>
+                 <Link href="/admin/users">
+                    <Card className="hover:bg-slate-100 transition-colors">
+                        <CardContent className="p-4 flex items-center gap-4">
+                            <div className="p-3 rounded-full bg-primary/10">
+                                <Users className="h-8 w-8 text-primary" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">মোট ব্যবহারকারী</p>
+                                <p className="text-2xl font-bold">{stats.totalUsers.toLocaleString('en-US')}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 </Link>
                  <Card>
                     <CardContent className="p-4 flex items-center gap-4">
                         <div className="p-3 rounded-full bg-emerald-500/10">
@@ -130,7 +141,7 @@ export default function AdminDashboardPage() {
                         </div>
                         <div>
                             <p className="text-sm text-muted-foreground">মোট উপার্জন</p>
-                            <p className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD')}</p>
+                            <p className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                         </div>
                     </CardContent>
                 </Card>
@@ -150,7 +161,7 @@ export default function AdminDashboardPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>শীর্ষ ব্যবহারকারী</CardTitle>
-                    <CardDescription>আপনার অ্যাপের সর্বোচ্চ উপার্জনকারী ব্যবহারকারী।</CardDescription>
+                    <CardDescription>আপনার অ্যাপের সর্বোচ্চ উপার্জনকারী ১০ জন ব্যবহারকারী।</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="overflow-auto">
@@ -166,14 +177,16 @@ export default function AdminDashboardPage() {
                             <TableBody>
                                 {loading ? (
                                     <TableRow>
-                                        <TableCell colSpan={4} className="h-24 text-center">লোড হচ্ছে...</TableCell>
+                                        <TableCell colSpan={4} className="h-24 text-center">
+                                            <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                                        </TableCell>
                                     </TableRow>
-                                ) : users.length > 0 ? (
-                                    users.map((user) => (
+                                ) : topUsers.length > 0 ? (
+                                    topUsers.map((user) => (
                                         <TableRow key={user.id} onClick={() => handleUserClick(user)} className="cursor-pointer">
                                             <TableCell className="font-medium whitespace-nowrap">{user.name}</TableCell>
                                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                            <TableCell className="text-right font-semibold whitespace-nowrap">৳{user.balance.toLocaleString('bn-BD')}</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap">৳{(user.balance || 0).toLocaleString('bn-BD')}</TableCell>
                                             <TableCell className="text-center">
                                                 <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                                     {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
@@ -238,7 +251,7 @@ export default function AdminDashboardPage() {
                                     </div>
                                     <div className="flex justify-between items-center">
                                         <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
-                                        <span className="font-semibold">৳{selectedUser.balance.toLocaleString('bn-BD')}</span>
+                                        <span className="font-semibold">৳{(selectedUser.balance || 0).toLocaleString('bn-BD')}</span>
                                     </div>
                                      <div className="flex justify-between items-center">
                                         <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
@@ -286,3 +299,5 @@ export default function AdminDashboardPage() {
         </div>
     );
 }
+
+    
