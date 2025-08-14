@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { ref, onValue } from 'firebase/database';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -111,30 +112,34 @@ export default function WalletPage() {
             
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogContent>
-                    <DialogHeader>
-                        {selectedMethod && (
-                            <div className="flex justify-center items-center gap-3">
-                                <div className={cn("p-2 rounded-full", selectedMethod.bgColor)}>
-                                    <selectedMethod.icon className={cn("w-6 h-6", selectedMethod.color)} />
-                                </div>
-                                <DialogTitle className="text-2xl">উইথড্র নিশ্চিত করুন</DialogTitle>
+                    <ScrollArea className="max-h-[80vh]">
+                        <div className="p-1">
+                            <DialogHeader>
+                                {selectedMethod && (
+                                    <div className="flex justify-center items-center gap-3">
+                                        <div className={cn("p-2 rounded-full", selectedMethod.bgColor)}>
+                                            <selectedMethod.icon className={cn("w-6 h-6", selectedMethod.color)} />
+                                        </div>
+                                        <DialogTitle className="text-2xl">উইথড্র নিশ্চিত করুন</DialogTitle>
+                                    </div>
+                                )}
+                                <DialogDescription className="text-center pt-2">
+                                   আপনি {selectedMethod?.name} এর মাধ্যমে টাকা তুলতে যাচ্ছেন।
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="py-6 space-y-4">
+                                <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" />
+                                <Input placeholder={`টাকার পরিমাণ (সর্বোচ্চ ৳${currentBalance.toLocaleString('bn-BD')})`} type="number" className="h-12 text-center" />
                             </div>
-                        )}
-                        <DialogDescription className="text-center pt-2">
-                           আপনি {selectedMethod?.name} এর মাধ্যমে টাকা তুলতে যাচ্ছেন।
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="py-6 space-y-4">
-                        <Input placeholder="আপনার অ্যাকাউন্ট নম্বর" className="h-12 text-center" />
-                        <Input placeholder={`টাকার পরিমাণ (সর্বোচ্চ ৳${currentBalance.toLocaleString('bn-BD')})`} type="number" className="h-12 text-center" />
-                    </div>
-                     <Separator />
-                    <DialogFooter className="pt-4">
-                        <DialogClose asChild>
-                            <Button variant="outline" className="w-full">বাতিল করুন</Button>
-                        </DialogClose>
-                        <Button onClick={handleConfirmWithdrawal} className="w-full">নিশ্চিত করুন</Button>
-                    </DialogFooter>
+                             <Separator />
+                            <DialogFooter className="pt-4 !flex-col !gap-2 sm:!flex-row">
+                                <DialogClose asChild>
+                                    <Button variant="outline" className="w-full">বাতিল করুন</Button>
+                                </DialogClose>
+                                <Button onClick={handleConfirmWithdrawal} className="w-full">নিশ্চিত করুন</Button>
+                            </DialogFooter>
+                        </div>
+                    </ScrollArea>
                 </DialogContent>
             </Dialog>
         </div>
