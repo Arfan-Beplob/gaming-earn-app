@@ -49,7 +49,7 @@ const allTasks = [
 ];
 
 const offerTasks = [
-     { id: 'offer1', title: 'অ্যাপ ডাউনলোড করুন' },
+     { id: 'offer1', title: 'অ্যাপ ডাউনলোড' },
      { id: 'offer2', title: 'ছোট সার্ভে' },
      { id: 'offer3', title: 'গেম খেলুন' },
 ]
@@ -322,7 +322,10 @@ export default function AdminSettingsPage() {
                         type="number"
                         placeholder="5"
                         value={settings.reward}
-                        onChange={(e) => handleQuizQuestionChange(quizType, 0, 'question', e.target.value)}
+                        onChange={(e) => {
+                             const setter = { math: setMathSettings, islamic: setIslamicSettings, general: setGeneralSettings }[quizType];
+                             setter(p => ({...p, reward: e.target.value}));
+                        }}
                         disabled={savingStates[dbKey]}
                     />
                 </div>
