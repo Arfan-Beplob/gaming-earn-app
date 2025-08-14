@@ -1,9 +1,10 @@
+
 'use client';
 
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Smartphone, Building, Award } from 'lucide-react';
+import { ArrowRight, Smartphone, Building, Award, Info } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,6 +22,7 @@ import { ref, onValue, runTransaction, push } from 'firebase/database';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -146,6 +148,14 @@ export default function WalletPage() {
 
             <div className="pt-4">
                 <h2 className="text-xl font-bold text-slate-800 mb-4">টাকা উত্তোলন করুন</h2>
+                
+                <Alert className="mb-4 bg-sky-100 border-sky-200 text-sky-800 [&>svg]:text-sky-600">
+                    <Info className="h-4 w-4" />
+                    <AlertDescription>
+                        যেকোনো পদ্ধতির জন্য আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স থাকলে, সেই কার্ডটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।
+                    </AlertDescription>
+                </Alert>
+                
                 <div className="grid grid-cols-2 gap-4">
                     {withdrawalMethods.map((method) => {
                          const isDisabled = currentBalance < method.min;
