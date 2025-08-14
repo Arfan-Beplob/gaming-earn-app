@@ -19,17 +19,16 @@ interface QuizQuestion {
     answer: string;
 }
 
-const DEFAULT_LIMIT = 10;
 const DEFAULT_REWARD = 5;
 
 export default function MathQuizPage() {
     const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>([]);
     const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion | null>(null);
     const [answer, setAnswer] = useState('');
-    const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
+    const [dailyLimit, setDailyLimit] = useState(0);
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
     const [isLoading, setIsLoading] = useState(true);
-    const [quizzesLeft, setQuizzesLeft] = useState(DEFAULT_LIMIT);
+    const [quizzesLeft, setQuizzesLeft] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
@@ -56,16 +55,15 @@ export default function MathQuizPage() {
         const unsubscribe = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
                 const settings = snapshot.val();
-                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
-                setRewardAmount(settings.reward || DEFAULT_REWARD);
-                setQuizzesLeft(settings.dailyLimit || DEFAULT_LIMIT);
-                
                 const questions = settings.questions || [];
+                const limit = questions.length;
+                
+                setDailyLimit(limit);
+                setRewardAmount(settings.reward || DEFAULT_REWARD);
+                setQuizzesLeft(limit);
                 setAllQuestions(questions);
                 setCurrentQuestion(generateQuestion(questions));
 
-            } else {
-                setQuizzesLeft(DEFAULT_LIMIT);
             }
             setIsLoading(false);
         });
@@ -257,7 +255,3 @@ export default function MathQuizPage() {
         </div>
     );
 }
-
-    
-
-    

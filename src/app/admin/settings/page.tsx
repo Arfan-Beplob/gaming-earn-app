@@ -40,7 +40,6 @@ interface MathQuestion {
 }
 interface MathSettings {
     reward: string;
-    dailyLimit: string;
     questions: MathQuestion[];
 }
 
@@ -60,7 +59,7 @@ export default function AdminSettingsPage() {
     const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
-    const [mathSettings, setMathSettings] = useState<MathSettings>({ reward: '', dailyLimit: '', questions: [{ question: '', answer: '' }] });
+    const [mathSettings, setMathSettings] = useState<MathSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
     
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
@@ -87,7 +86,6 @@ export default function AdminSettingsPage() {
                  if (data.math) {
                     setMathSettings({
                         reward: data.math.reward?.toString() || '',
-                        dailyLimit: data.math.dailyLimit?.toString() || '',
                         questions: Array.isArray(data.math.questions) && data.math.questions.length > 0 ? data.math.questions : [{ question: '', answer: '' }]
                     });
                 }
@@ -224,11 +222,10 @@ export default function AdminSettingsPage() {
 
     const handleSaveMathSettings = () => {
         const reward = parseInt(mathSettings.reward, 10);
-        const dailyLimit = parseInt(mathSettings.dailyLimit, 10);
         const questions = mathSettings.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
 
-        if (isNaN(reward) || reward < 0 || isNaN(dailyLimit) || dailyLimit <= 0) {
-            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কার এবং দৈনিক সীমা লিখুন।' });
+        if (isNaN(reward) || reward < 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।' });
             return;
         }
         if (questions.length === 0) {
@@ -236,7 +233,7 @@ export default function AdminSettingsPage() {
             return;
         }
 
-        handleSaveSettings('math', { reward, dailyLimit, questions });
+        handleSaveSettings('math', { reward, questions });
     };
 
 
@@ -295,32 +292,19 @@ export default function AdminSettingsPage() {
                 <Card className="lg:row-span-2">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Puzzle className="w-6 h-6"/> ম্যাথ কুইজ সেটিংস</CardTitle>
-                        <CardDescription>ম্যাথ কুইজের পুরস্কার, দৈনিক খেলার সীমা এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
+                        <CardDescription>ম্যাথ কুইজের পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                         <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="math-reward">পুরস্কারের পরিমাণ</Label>
-                                <Input
-                                    id="math-reward"
-                                    type="number"
-                                    placeholder="5"
-                                    value={mathSettings.reward}
-                                    onChange={(e) => setMathSettings(p => ({...p, reward: e.target.value}))}
-                                    disabled={savingStates['math']}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="math-dailyLimit">দৈনিক খেলার সংখ্যা</Label>
-                                <Input
-                                    id="math-dailyLimit"
-                                    type="number"
-                                    placeholder="10"
-                                    value={mathSettings.dailyLimit}
-                                    onChange={(e) => setMathSettings(p => ({...p, dailyLimit: e.target.value}))}
-                                    disabled={savingStates['math']}
-                                />
-                            </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="math-reward">প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
+                            <Input
+                                id="math-reward"
+                                type="number"
+                                placeholder="5"
+                                value={mathSettings.reward}
+                                onChange={(e) => setMathSettings(p => ({...p, reward: e.target.value}))}
+                                disabled={savingStates['math']}
+                            />
                         </div>
                         <Separator />
                          <div className="space-y-4">
