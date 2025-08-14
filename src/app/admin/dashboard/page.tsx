@@ -78,14 +78,13 @@ export default function AdminDashboardPage() {
         
         const tasksRef = ref(db, 'settings/tasks');
         const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
-            let activeCount = 0;
-            if (snapshot.exists()) {
-                const tasks = snapshot.val();
-                activeCount = Object.values(tasks).filter((task: any) => task.enabled).length;
-            } else {
-                // If no settings, all tasks are enabled by default
-                activeCount = allTasks.length;
-            }
+            const taskSettings = snapshot.val() || {};
+            const activeCount = allTasks.reduce((count, task) => {
+                // A task is active if it's not explicitly set to disabled in the database.
+                // If a task setting doesn't exist, it's enabled by default.
+                const isEnabled = taskSettings[task.id]?.enabled ?? true;
+                return isEnabled ? count + 1 : count;
+            }, 0);
             setStats(prev => ({ ...prev, activeTasks: activeCount }));
         });
 
