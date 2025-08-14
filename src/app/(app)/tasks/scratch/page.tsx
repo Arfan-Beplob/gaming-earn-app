@@ -124,11 +124,16 @@ function ScratchCardComponent({ onComplete, reward, isScratched }: { onComplete:
     );
 };
 
-const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCardComponent), { ssr: false });
+const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCardComponent), { 
+    ssr: false,
+    loading: () =>  <div className="w-full aspect-[1.618] max-w-sm rounded-2xl bg-slate-200 flex items-center justify-center">
+        <p className="text-slate-600 text-xl font-bold">লোড হচ্ছে...</p>
+    </div>
+});
 
 
 export default function ScratchCardPage() {
-    const [scratchesLeft, setScratchesLeft] = useState(3);
+    const [scratchesLeft, setScratchesLeft] = useState(10);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
     const [showConfetti, setShowConfetti] = useState(false);
