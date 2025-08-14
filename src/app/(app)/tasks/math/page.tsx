@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
+import { motion } from 'framer-motion';
 
 type Operator = '+' | '-' | '*';
 
@@ -49,6 +50,7 @@ export default function MathQuizPage() {
     const [answer, setAnswer] = useState('');
     const [quizzesLeft, setQuizzesLeft] = useState(10);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isGameStarted, setIsGameStarted] = useState(false);
     const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
 
@@ -146,56 +148,72 @@ export default function MathQuizPage() {
             </header>
 
             <main className="container py-6 space-y-6">
-                <Card className="overflow-hidden shadow-lg">
-                    <CardContent className="p-6 flex flex-col items-center text-center">
-                        <div className="p-5 bg-blue-500/10 rounded-2xl mb-4">
-                            <Puzzle className="w-16 h-16 text-blue-500" />
-                        </div>
-                        <h2 className="text-3xl font-bold text-slate-800 tracking-widest">{question.text}</h2>
-                        <p className="text-slate-500 mt-1">সঠিক উত্তর দিয়ে পুরস্কার জিতুন</p>
-                        <Separator className="my-6" />
-                        <div className="w-full max-w-sm">
-                            <Input
-                                type="number"
-                                placeholder="আপনার উত্তর লিখুন"
-                                value={answer}
-                                onChange={(e) => setAnswer(e.target.value)}
-                                className="h-14 text-center text-2xl font-bold rounded-full"
-                                disabled={isSubmitting}
-                            />
-                            <Button
-                                className="w-full mt-4 h-14 text-xl rounded-full"
-                                onClick={handleSubmit}
-                                disabled={isSubmitting || quizzesLeft <= 0}
-                            >
-                                {isSubmitting ? 'প্রসেসিং...' : 'জমা দিন'}
-                            </Button>
-                        </div>
-                         <p className="text-sm text-slate-500 mt-4">
-                            {quizzesLeft > 0 ? `আজকের জন্য ${quizzesLeft}টি কুইজ বাকি আছে` : "আজকের জন্য আপনার কুইজ শেষ"}
-                        </p>
-                    </CardContent>
-                </Card>
+                {!isGameStarted ? (
+                    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+                        <Card className="text-center">
+                            <CardContent className="p-6">
+                                <Puzzle className="w-16 h-16 text-primary mx-auto mb-4" />
+                                <h2 className="text-2xl font-bold text-slate-800 mb-2">ম্যাথ কুইজ চ্যালেঞ্জ</h2>
+                                <p className="text-slate-500 mb-6">গণিতের সমাধান করে আপনার জ্ঞান পরীক্ষা করুন এবং পুরস্কার জিতুন!</p>
+                                
+                                <div className="text-left bg-slate-100 p-4 rounded-lg mb-6">
+                                    <h3 className="font-bold text-lg mb-2 text-slate-800">খেলার নিয়ম</h3>
+                                    <ul className="space-y-3 text-slate-600">
+                                        <li className="flex items-center gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary" />
+                                            <span>সঠিক উত্তর দিলে পয়েন্ট আপনার ব্যালেন্সে যোগ হবে।</span>
+                                        </li>
+                                        <li className="flex items-center gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary" />
+                                            <span>ভুল উত্তর দিলে কোনো পয়েন্ট কাটা যাবে না।</span>
+                                        </li>
+                                        <li className="flex items-center gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary" />
+                                            <span>দৈনিক সর্বোচ্চ ১০ বার কুইজ খেলতে পারবেন।</span>
+                                        </li>
+                                    </ul>
+                                </div>
 
-                <Card>
-                    <CardContent className="p-6">
-                        <h3 className="font-bold text-lg mb-4 text-slate-800">খেলার নিয়ম</h3>
-                        <ul className="space-y-3 text-slate-600">
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>সঠিক উত্তর দিলে পয়েন্ট আপনার ব্যালেন্সে যোগ হবে।</span>
-                            </li>
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>ভুল উত্তর দিলে কোনো পয়েন্ট কাটা যাবে না।</span>
-                            </li>
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>দৈনিক সর্বোচ্চ ১০ বার কুইজ খেলতে পারবেন।</span>
-                            </li>
-                        </ul>
-                    </CardContent>
-                </Card>
+                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                    খেলা শুরু করুন
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                ) : (
+                    <>
+                        <Card className="overflow-hidden shadow-lg">
+                            <CardContent className="p-6 flex flex-col items-center text-center">
+                                <div className="p-5 bg-blue-500/10 rounded-2xl mb-4">
+                                    <Puzzle className="w-16 h-16 text-blue-500" />
+                                </div>
+                                <h2 className="text-3xl font-bold text-slate-800 tracking-widest">{question.text}</h2>
+                                <p className="text-slate-500 mt-1">সঠিক উত্তর দিয়ে পুরস্কার জিতুন</p>
+                                <Separator className="my-6" />
+                                <div className="w-full max-w-sm">
+                                    <Input
+                                        type="number"
+                                        placeholder="আপনার উত্তর লিখুন"
+                                        value={answer}
+                                        onChange={(e) => setAnswer(e.target.value)}
+                                        className="h-14 text-center text-2xl font-bold rounded-full"
+                                        disabled={isSubmitting}
+                                    />
+                                    <Button
+                                        className="w-full mt-4 h-14 text-xl rounded-full"
+                                        onClick={handleSubmit}
+                                        disabled={isSubmitting || quizzesLeft <= 0}
+                                    >
+                                        {isSubmitting ? 'প্রসেসিং...' : 'জমা দিন'}
+                                    </Button>
+                                </div>
+                                <p className="text-sm text-slate-500 mt-4">
+                                    {quizzesLeft > 0 ? `আজকের জন্য ${quizzesLeft}টি কুইজ বাকি আছে` : "আজকের জন্য আপনার কুইজ শেষ"}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    </>
+                )}
             </main>
         </div>
     );
