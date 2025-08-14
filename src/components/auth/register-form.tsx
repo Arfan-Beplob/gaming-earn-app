@@ -44,11 +44,17 @@ export function RegisterForm() {
     try {
         // Using email as a key, replacing dots and @ with underscores for Firebase
         const userId = values.email.replace(/[.@]/g, '_');
+        
+        // In a real app, you would hash the password here before saving.
+        // For this demo, we are not storing the password.
+        // The login form uses a hardcoded password check.
+
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
             balance: 0,
             daily_earnings: 0,
+            // Set isAdmin to true if the email is 'admin@gamingearn.com'
             isAdmin: values.email === 'admin@gamingearn.com',
         });
 

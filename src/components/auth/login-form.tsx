@@ -26,6 +26,8 @@ const formSchema = z.object({
   password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
 });
 
+// NOTE: This is an insecure, temporary way to handle passwords for demonstration.
+// In a real application, you should use Firebase Authentication or a secure password hashing mechanism.
 const hardcodedPasswords: { [key: string]: string } = {
     'user@gamingearn.com': 'userpass',
     'admin@gamingearn.com': 'adminpass'
@@ -53,16 +55,22 @@ export function LoginForm() {
         if (snapshot.exists()) {
             // NOTE: In a real app, you'd verify a hashed password.
             // Here, we're just checking against hardcoded passwords for simplicity.
-            if (hardcodedPasswords[values.email] === values.password) {
+            // This will only work for the two predefined users. 
+            // For users registered via the app, this check needs to be updated.
+            const expectedPassword = hardcodedPasswords[values.email];
+
+            if (expectedPassword && expectedPassword === values.password) {
                 const userData = snapshot.val();
-                localStorage.setItem('user', JSON.stringify({ uid: userId, ...userData }));
+                 // Add uid to the user data before storing in localStorage
+                const userToStore = { uid: userId, ...userData };
+                localStorage.setItem('user', JSON.stringify(userToStore));
 
                 toast({
                     title: 'লগইন সফল',
                     description: `${userData.isAdmin ? 'অ্যাডমিন ড্যাশবোর্ডে' : 'গেমিং আর্ন-এ'} আপনাকে স্বাগতম।`,
                 });
 
-                if (userData.isAdmin) {
+                if (userData.isAdmin === true) {
                     router.push('/admin/dashboard');
                 } else {
                     router.push('/dashboard');
