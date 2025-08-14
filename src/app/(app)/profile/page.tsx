@@ -59,11 +59,23 @@ export default function ProfilePage() {
                 const localUser = JSON.parse(userStr);
                 if (localUser.uid) {
                     setUserId(localUser.uid);
+                    // Set initial user from localStorage to avoid flicker
+                    setUser({
+                        name: localUser.name || 'ব্যবহারকারী',
+                        email: localUser.email,
+                        photoURL: localUser.photoURL,
+                        referralCode: localUser.referralCode,
+                        balance: 0,
+                        referrals: 0,
+                        daily_earnings: 0
+                    });
+                    setEditableName(localUser.name || '');
+
                     const userRef = ref(db, 'users/' + localUser.uid);
                     const unsubscribe = onValue(userRef, (snapshot) => {
                         if (snapshot.exists()) {
                             const userData = snapshot.val();
-                            setUser({
+                            setUser({ // Update with full data from DB
                                 name: userData.name,
                                 email: userData.email,
                                 photoURL: userData.photoURL,
@@ -88,7 +100,7 @@ export default function ProfilePage() {
         } else {
             router.push('/login');
         }
-    }, [router]);
+    }, []);
     
     const handleLogout = (silent = false) => {
         localStorage.removeItem('user');
@@ -198,7 +210,7 @@ export default function ProfilePage() {
                  <CardHeader className="items-center text-center !pb-4 bg-slate-50 relative">
                      <div className="relative group">
                         <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
-                            <AvatarImage src={user.photoURL || "/default-avatar.png"} data-ai-hint="user avatar" />
+                            <AvatarImage src={user.photoURL || "/default-avatar.png"} alt={user.name} data-ai-hint="user avatar" />
                             <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <button
