@@ -12,28 +12,32 @@ export function useAuthRedirect(isAdminRoute = false) {
 
   useEffect(() => {
     const checkAuth = async () => {
+        // Handle public pages: /, /login, /register
         if (['/login', '/register', '/'].includes(pathname)) {
             const userStr = localStorage.getItem('user');
             if (userStr) {
                 try {
                     const localUser = JSON.parse(userStr);
                     if (localUser.uid) {
+                       // If user is already logged in, redirect them away from public pages
                        if (localUser.isAdmin === true) {
                            router.replace('/admin/dashboard');
                        } else {
                            router.replace('/dashboard');
                        }
-                       // Don't set isAuth(true) here, let the redirect happen.
+                       // Let the redirect happen, don't set isAuth(true) yet.
                        return;
                     }
                 } catch (e) {
-                    // Ignore parsing errors, let them proceed to the public page
+                    // Ignore parsing errors, user will stay on public page
                 }
             }
-            setIsAuth(true); // Allow rendering of public page
+            // If no user in storage, it's safe to render the public page
+            setIsAuth(true); 
             return;
         }
 
+        // Handle protected routes
         const userStr = localStorage.getItem('user');
         if (!userStr) {
             router.replace('/login');
@@ -51,21 +55,26 @@ export function useAuthRedirect(isAdminRoute = false) {
 
             if (snapshot.exists()) {
                 const dbUser = snapshot.val();
+                // Persist the latest user data to localStorage
                 localStorage.setItem('user', JSON.stringify({ uid: localUser.uid, ...dbUser }));
                 
                 const userIsAdmin = dbUser.isAdmin === true;
 
                 if (isAdminRoute && !userIsAdmin) {
+                    // Trying to access admin route as a normal user
                     router.replace('/dashboard');
                     return;
                 }
                 if (!isAdminRoute && userIsAdmin) {
+                     // Trying to access normal user route as an admin
                     router.replace('/admin/dashboard');
                     return;
                 }
                 
+                // If all checks pass, authorize rendering
                 setIsAuth(true);
             } else {
+                 // User is in localStorage but not in DB. This is an invalid state.
                  throw new Error("User not found in DB. Logging out.");
             }
         } catch (e) {
@@ -74,12 +83,16 @@ export function useAuthRedirect(isAdminRoute = false) {
             router.replace('/login');
         }
     }
+    
     checkAuth();
+    
   }, [router, isAdminRoute, pathname]);
 
+  // For public routes, we can authorize rendering immediately if no redirect is happening
   if (['/login', '/register', '/'].includes(pathname)) {
     return true;
   }
 
+  // For protected routes, rendering depends on the async auth check
   return isAuth;
 }
