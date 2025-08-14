@@ -89,6 +89,7 @@ export default function SpinWheelPage() {
     const [userId, setUserId] = useState<string | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
+    const [isGameStarted, setIsGameStarted] = useState(false);
     const { toast } = useToast();
     
     useEffect(() => {
@@ -131,15 +132,12 @@ export default function SpinWheelPage() {
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
         
-        const middleOfSegment = ANGLE_PER_SEGMENT / 2;
-        const targetAngleForSegment = randomIndex * ANGLE_PER_SEGMENT + middleOfSegment;
-        
-        // The pointer is at 270 degrees (top of the circle)
-        // We want to rotate the wheel so that the target segment's middle aligns with 270 degrees.
-        const rotationToTarget = 270 - targetAngleForSegment;
+        const segmentCenterAngle = ANGLE_PER_SEGMENT * randomIndex + ANGLE_PER_SEGMENT / 2;
+        const rotationToTarget = 270 - segmentCenterAngle;
         
         const fullSpins = 6;
-        const newRotation = rotation + (360 * fullSpins) + rotationToTarget;
+        const newRotation = rotation - (rotation % 360) + (360 * fullSpins) + rotationToTarget;
+
         setRotation(newRotation);
 
         setTimeout(() => {
@@ -216,63 +214,99 @@ export default function SpinWheelPage() {
             </header>
 
             <main className="container py-6 space-y-6">
-                <Card className="overflow-hidden shadow-lg">
-                    <CardContent className="p-6 flex flex-col items-center text-center">
-                         <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
-                           <div className="absolute w-full h-full p-2 flex items-center justify-center">
-                                <WheelSVG rotation={rotation} />
-                           </div>
-                           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
-                                <div className="w-0 h-0 
-                                  border-l-[20px] border-l-transparent
-                                  border-r-[20px] border-r-transparent
-                                  border-t-[30px] border-t-rose-500 shadow-lg"
-                                  style={{filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.5))'}}
-                                  >
+                {!isGameStarted ? (
+                    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
+                        <Card className="text-center">
+                            <CardContent className="p-6">
+                                <Star className="w-16 h-16 text-primary mx-auto mb-4" />
+                                <h2 className="text-2xl font-bold text-slate-800 mb-2">স্পিন হুইল চ্যালেঞ্জ</h2>
+                                <p className="text-slate-500 mb-6">চাকা ঘুরিয়ে আপনার ভাগ্য পরীক্ষা করুন এবং পুরস্কার জিতুন!</p>
+                                
+                                <div className="text-left bg-slate-100 p-4 rounded-lg mb-6">
+                                    <h3 className="font-bold text-lg mb-2 text-slate-800">খেলার নিয়ম</h3>
+                                    <ul className="space-y-3 text-slate-600">
+                                         <li className="flex items-center gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary" />
+                                            <span>দৈনিক সর্বোচ্চ ৫ বার স্পিন করতে পারবেন।</span>
+                                        </li>
+                                        <li className="flex items-center gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary" />
+                                            <span>পুরস্কার সংগ্রহ করার পর তা আপনার ব্যালেন্সে যোগ হবে।</span>
+                                        </li>
+                                         <li className="flex items-center gap-3">
+                                            <CheckCircle className="w-5 h-5 text-primary" />
+                                            <span>প্রতিটি স্পিনের জন্য কোনো পয়েন্ট কাটা হবে না।</span>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                    খেলা শুরু করুন
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                ) : (
+                <>
+                    <Card className="overflow-hidden shadow-lg">
+                        <CardContent className="p-6 flex flex-col items-center text-center">
+                             <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
+                               <div className="absolute w-full h-full p-2 flex items-center justify-center">
+                                    <WheelSVG rotation={rotation} />
+                               </div>
+                               <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
+                                    <div className="w-0 h-0 
+                                      border-l-[20px] border-l-transparent
+                                      border-r-[20px] border-r-transparent
+                                      border-t-[30px] border-t-rose-500 shadow-lg"
+                                      style={{filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.5))'}}
+                                      >
+                                    </div>
+                                </div>
+                               <div 
+                                    className="absolute w-20 h-20 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
+                                    onClick={handleSpin}
+                                >
+                                    <span className="font-bold text-rose-500 text-xl">স্পিন</span>
+                               </div>
+                            </div>
+                            
+                            <p className="text-slate-500 mt-1">চাকা ঘুরান ও পুরস্কার জিতুন</p>
+                            <Separator className="my-6" />
+                            <div className="flex justify-around w-full">
+                                <div className="text-center">
+                                    <p className="text-slate-500">পুরস্কার</p>
+                                    <p className="font-bold text-lg text-primary">৳0-50</p>
+                                </div>
+                                <div className="text-center">
+                                    <p className="text-slate-500">অবশিষ্ট</p>
+                                    <p className="font-bold text-lg text-teal-500">{spinsLeft} বার</p>
                                 </div>
                             </div>
-                           <div 
-                                className="absolute w-20 h-20 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
-                                onClick={handleSpin}
-                            >
-                                <span className="font-bold text-rose-500 text-xl">স্পিন</span>
-                           </div>
-                        </div>
-                        
-                        <p className="text-slate-500 mt-1">চাকা ঘুরান ও পুরস্কার জিতুন</p>
-                        <Separator className="my-6" />
-                        <div className="flex justify-around w-full">
-                            <div className="text-center">
-                                <p className="text-slate-500">পুরস্কার</p>
-                                <p className="font-bold text-lg text-primary">৳0-50</p>
-                            </div>
-                            <div className="text-center">
-                                <p className="text-slate-500">অবশিষ্ট</p>
-                                <p className="font-bold text-lg text-teal-500">{spinsLeft} বার</p>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+                        </CardContent>
+                    </Card>
 
-                <Card>
-                    <CardContent className="p-6">
-                        <h3 className="font-bold text-lg mb-4 text-slate-800">খেলার নিয়ম</h3>
-                        <ul className="space-y-3 text-slate-600">
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>দৈনিক সর্বোচ্চ ৫ বার স্পিন করতে পারবেন।</span>
-                            </li>
-                            <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>পুরস্কার সংগ্রহ করার পর তা আপনার ব্যালেন্সে যোগ হবে।</span>
-                            </li>
-                             <li className="flex items-center gap-3">
-                                <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>প্রতিটি স্পিনের জন্য কোনো পয়েন্ট কাটা হবে না।</span>
-                            </li>
-                        </ul>
-                    </CardContent>
-                </Card>
+                    <Card>
+                        <CardContent className="p-6">
+                            <h3 className="font-bold text-lg mb-4 text-slate-800">খেলার নিয়ম</h3>
+                            <ul className="space-y-3 text-slate-600">
+                                <li className="flex items-center gap-3">
+                                    <CheckCircle className="w-5 h-5 text-primary" />
+                                    <span>দৈনিক সর্বোচ্চ ৫ বার স্পিন করতে পারবেন।</span>
+                                </li>
+                                <li className="flex items-center gap-3">
+                                    <CheckCircle className="w-5 h-5 text-primary" />
+                                    <span>পুরস্কার সংগ্রহ করার পর তা আপনার ব্যালেন্সে যোগ হবে।</span>
+                                </li>
+                                 <li className="flex items-center gap-3">
+                                    <CheckCircle className="w-5 h-5 text-primary" />
+                                    <span>প্রতিটি স্পিনের জন্য কোনো পয়েন্ট কাটা হবে না।</span>
+                                </li>
+                            </ul>
+                        </CardContent>
+                    </Card>
+                </>
+                )}
             </main>
 
             <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
