@@ -64,13 +64,22 @@ export default function ReferPage() {
             } else {
                  handleCopyCode();
             }
-        } catch (error) {
-            console.error('Error sharing:', error);
-            handleCopyCode();
-             toast({
-                title: 'কপি করা হয়েছে',
-                description: 'আপনার রেফারেল বার্তাটি কপি করা হয়েছে।',
-            });
+        } catch (error: any) {
+            // Don't log error if user cancels share
+            if (error.name === 'AbortError' || error.message.includes('Permission denied')) {
+                 handleCopyCode();
+                 toast({
+                    title: 'কপি করা হয়েছে',
+                    description: 'আপনার রেফারেল বার্তাটি কপি করা হয়েছে।',
+                });
+            } else {
+                console.error('Error sharing:', error);
+                handleCopyCode();
+                 toast({
+                    title: 'কপি করা হয়েছে',
+                    description: 'আপনার রেফারেল বার্তাটি কপি করা হয়েছে।',
+                });
+            }
         }
     };
 
