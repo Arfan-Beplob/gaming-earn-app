@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, ArrowLeft } from "lucide-react";
+import { CheckCircle, ArrowLeft, Star } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
@@ -12,6 +12,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, push } from "firebase/database";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import Confetti from 'react-confetti';
 
 const rewards = [10, 5, 50, 1, 20, 0, 15, 2];
 const NUM_SEGMENTS = rewards.length;
@@ -80,11 +82,13 @@ const WheelSVG = ({ rotation }: { rotation: number }) => (
 
 export default function SpinWheelPage() {
     const [isSpinning, setIsSpinning] = useState(false);
-    const [spinResult, setSpinResult] = useState<number | null>(null);
+    const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [spinsLeft, setSpinsLeft] = useState(5);
     const [rotation, setRotation] = useState(0);
     const [userBalance, setUserBalance] = useState(0);
     const [userId, setUserId] = useState<string | null>(null);
+    const [isCollecting, setIsCollecting] = useState(false);
+    const [showConfetti, setShowConfetti] = useState(false);
     const { toast } = useToast();
     
     useEffect(() => {
@@ -119,69 +123,85 @@ export default function SpinWheelPage() {
             });
             return;
         }
-        if (isSpinning || !userId) return;
+        if (isSpinning || pendingReward !== null || !userId) return;
 
         setIsSpinning(true);
-        setSpinResult(null);
         setSpinsLeft(prev => prev - 1);
 
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
         
-        // This angle calculation ensures the pointer always lands in the middle of a segment.
-        // Pointer is at the top (-90 degrees or 270 degrees).
-        // To align the middle of segment `i` with the pointer, we need to rotate it to 270 degrees.
         const middleOfSegment = ANGLE_PER_SEGMENT / 2;
         const targetAngleForSegment = randomIndex * ANGLE_PER_SEGMENT + middleOfSegment;
-        const angleToSet = 270 - targetAngleForSegment;
-
+        
+        // The pointer is at 270 degrees (top of the circle)
+        // We want to rotate the wheel so that the target segment's middle aligns with 270 degrees.
+        const rotationToTarget = 270 - targetAngleForSegment;
+        
         const fullSpins = 6;
-        // Make rotation cumulative to avoid jerky movements
-        const newRotation = rotation + (360 * fullSpins) + angleToSet;
+        const newRotation = rotation + (360 * fullSpins) + rotationToTarget;
         setRotation(newRotation);
 
         setTimeout(() => {
             setIsSpinning(false);
-            setSpinResult(reward);
-
-            if (reward > 0) {
-                 const userRef = ref(db, 'users/' + userId);
-                 runTransaction(userRef, (currentData) => {
-                     if (currentData) {
-                         currentData.balance = (currentData.balance || 0) + reward;
-                         currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
-                     }
-                     return currentData;
-                 }).then(() => {
-                     const transactionData = {
-                        type: 'উপার্জন',
-                        description: 'স্পিন হুইল',
-                        amount: reward,
-                        date: new Date().toISOString(),
-                        status: 'সম্পন্ন'
-                    };
-                    const transactionsRef = ref(db, `users/${userId}/transactions`);
-                    push(transactionsRef, transactionData);
-
-                    toast({
-                        title: "অভিনন্দন!",
-                        description: `আপনি ৳${reward} জিতেছেন!`,
-                    });
-                 });
-            } else {
-                 toast({
-                    title: "দুঃখিত!",
-                    description: `আপনি কোনো পুরস্কার পাননি। আবার চেষ্টা করুন!`,
-                    variant: "destructive"
-                });
+            setPendingReward(reward);
+            if(reward > 0) {
+                setShowConfetti(true);
             }
-
         }, 5000); // 5 seconds spin
     };
+    
+    const handleCollectReward = () => {
+        if (pendingReward === null || isCollecting || !userId) return;
+
+        setIsCollecting(true);
+        const reward = pendingReward;
+
+        if (reward > 0) {
+             const userRef = ref(db, 'users/' + userId);
+             runTransaction(userRef, (currentData) => {
+                 if (currentData) {
+                     currentData.balance = (currentData.balance || 0) + reward;
+                     currentData.daily_earnings = (currentData.daily_earnings || 0) + reward;
+                 }
+                 return currentData;
+             }).then(() => {
+                 const transactionData = {
+                    type: 'উপার্জন',
+                    description: 'স্পিন হুইল',
+                    amount: reward,
+                    date: new Date().toISOString(),
+                    status: 'সম্পন্ন'
+                };
+                const transactionsRef = ref(db, `users/${userId}/transactions`);
+                push(transactionsRef, transactionData);
+
+                toast({
+                    title: "সফল!",
+                    description: `আপনার একাউন্টে ৳${reward} যোগ করা হয়েছে।`,
+                });
+             }).catch((err) => {
+                 toast({ variant: 'destructive', title: 'ব্যর্থ', description: 'কিছু একটা সমস্যা হয়েছে।'});
+             }).finally(() => {
+                setPendingReward(null);
+                setIsCollecting(false);
+             })
+        } else {
+             toast({
+                title: "দুঃখিত!",
+                description: `আপনি কোনো পুরস্কার পাননি। আবার চেষ্টা করুন!`,
+                variant: "destructive"
+            });
+            setPendingReward(null);
+            setIsCollecting(false);
+        }
+    }
+
 
     return (
         <div className="bg-slate-50 min-h-screen">
-            <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
+            {showConfetti && <Confetti recycle={false} onConfettiComplete={() => setShowConfetti(false)} />}
+             <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
                 <div className="container flex h-20 items-center justify-between">
                     <Link href="/dashboard">
                         <Button variant="ghost" size="icon">
@@ -218,20 +238,6 @@ export default function SpinWheelPage() {
                                 <span className="font-bold text-rose-500 text-xl">স্পিন</span>
                            </div>
                         </div>
-
-                        <AnimatePresence>
-                            {spinResult !== null && !isSpinning && (
-                                <motion.div
-                                    initial={{ scale: 0.8, opacity: 0, y: 20 }}
-                                    animate={{ scale: 1, opacity: 1, y: 0 }}
-                                    exit={{ scale: 0.8, opacity: 0, y: 20 }}
-                                    transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                                    className="p-4 bg-gradient-to-br from-green-400 to-teal-500 rounded-xl text-white font-bold text-xl mb-4 shadow-lg w-full max-w-xs"
-                                >
-                                    আপনি পেয়েছেন: ৳{spinResult}
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
                         
                         <p className="text-slate-500 mt-1">চাকা ঘুরান ও পুরস্কার জিতুন</p>
                         <Separator className="my-6" />
@@ -258,7 +264,7 @@ export default function SpinWheelPage() {
                             </li>
                             <li className="flex items-center gap-3">
                                 <CheckCircle className="w-5 h-5 text-primary" />
-                                <span>স্পিন করে প্রাপ্ত পয়েন্ট আপনার ব্যালেন্সে যোগ হবে।</span>
+                                <span>পুরস্কার সংগ্রহ করার পর তা আপনার ব্যালেন্সে যোগ হবে।</span>
                             </li>
                              <li className="flex items-center gap-3">
                                 <CheckCircle className="w-5 h-5 text-primary" />
@@ -268,9 +274,27 @@ export default function SpinWheelPage() {
                     </CardContent>
                 </Card>
             </main>
+
+            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+                <DialogContent className="w-[calc(100%-2rem)]">
+                    <DialogHeader className="items-center text-center">
+                         <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
+                             <Star className="h-10 w-10 text-yellow-500" />
+                         </div>
+                        <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
+                        <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-center">
+                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>
+                           {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'পুরস্কার সংগ্রহ করুন'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </div>
     )
 }
-
-
-    
