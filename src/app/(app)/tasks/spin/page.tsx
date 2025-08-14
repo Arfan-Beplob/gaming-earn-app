@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, runTransaction, serverTimestamp } from "firebase/database";
 
-const rewards = [10, 5, 20, 0, 15, 2, 50, 1];
+const rewards = [10, 50, 2, 20, 0, 15, 1, 5];
 const NUM_SEGMENTS = rewards.length;
 const ANGLE_PER_SEGMENT = 360 / NUM_SEGMENTS;
 
@@ -35,13 +35,12 @@ const WheelSVG = ({ rotation }: { rotation: number }) => (
                 const endAngle = (i + 1) * ANGLE_PER_SEGMENT;
                 const largeArcFlag = ANGLE_PER_SEGMENT <= 180 ? '0' : '1';
                 
-                // Outer circle points
                 const x1 = 150 + 140 * Math.cos(Math.PI * startAngle / 180);
                 const y1 = 150 + 140 * Math.sin(Math.PI * startAngle / 180);
                 const x2 = 150 + 140 * Math.cos(Math.PI * endAngle / 180);
                 const y2 = 150 + 140 * Math.sin(Math.PI * endAngle / 180);
                 
-                const colors = ["#fca5a5", "#fdba74", "#fcd34d", "#a7f3d0", "#a5f3fc", "#a78bfa", "#f9a8d4", "#fbcfe8"];
+                const colors = ["#fde68a", "#fca5a5", "#a7f3d0", "#a5f3fc", "#d8b4fe", "#f9a8d4", "#fcd34d", "#fdba74"];
                 
                 return (
                     <path
@@ -65,7 +64,7 @@ const WheelSVG = ({ rotation }: { rotation: number }) => (
                     x={textX}
                     y={textY}
                     dy="8"
-                    transform={`rotate(${angle}, ${textX}, ${textY})`}
+                    transform={`rotate(${angle + 90}, ${textX}, ${textY})`}
                     fill="#44403c"
                     fontSize="24"
                     fontWeight="bold"
@@ -130,8 +129,7 @@ export default function SpinWheelPage() {
         const reward = rewards[randomIndex];
         const angle = randomIndex * ANGLE_PER_SEGMENT;
         
-        // Offset by 90 degrees to point upwards
-        const newRotation = rotation + 360 * 6 - angle - (ANGLE_PER_SEGMENT / 2) + 90;
+        const newRotation = rotation + 360 * 6 - angle - (ANGLE_PER_SEGMENT / 2);
         setRotation(newRotation);
 
         setTimeout(() => {
@@ -177,7 +175,9 @@ export default function SpinWheelPage() {
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
                          <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
-                           <div className="absolute w-full h-full p-2 flex items-center justify-center">
+                           <div className="absolute w-full h-full p-2 flex items-center justify-center"
+                                style={{ transform: 'rotate(90deg)' }}
+                           >
                                 <WheelSVG rotation={rotation} />
                            </div>
                            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
