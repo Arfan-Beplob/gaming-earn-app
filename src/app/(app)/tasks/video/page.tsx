@@ -1,0 +1,206 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { CheckCircle, ArrowLeft, PlayCircle, Clock } from "lucide-react";
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { db } from "@/lib/firebase";
+import { ref, onValue, runTransaction, push } from "firebase/database";
+import { Progress } from '@/components/ui/progress';
+
+const VIDEO_DURATION = 30; // 30 seconds
+const REWARD_AMOUNT = 8;
+const DAILY_LIMIT = 5;
+
+export default function VideoTaskPage() {
+    const [videosLeft, setVideosLeft] = useState(DAILY_LIMIT);
+    const [isWatching, setIsWatching] = useState(false);
+    const [countdown, setCountdown] = useState(VIDEO_DURATION);
+    const [canClaim, setCanClaim] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const [userBalance, setUserBalance] = useState(0);
+    const [userId, setUserId] = useState<string | null>(null);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        const userStr = localStorage.getItem('user');
+        if (userStr) {
+            try {
+                const user = JSON.parse(userStr);
+                setUserId(user.uid);
+                if (user.uid) {
+                    const userRef = ref(db, 'users/' + user.uid);
+                    onValue(userRef, (snapshot) => {
+                        if (snapshot.exists()) {
+                            const data = snapshot.val();
+                            setUserBalance(data.balance || 0);
+                            // TODO: Add daily video limit logic from DB
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error("Failed to parse user from localStorage", e);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        let timer: NodeJS.Timeout;
+        if (isWatching && countdown > 0) {
+            timer = setTimeout(() => {
+                setCountdown(prev => prev - 1);
+            }, 1000);
+        } else if (isWatching && countdown === 0) {
+            setIsWatching(false);
+            setCanClaim(true);
+        }
+        return () => clearTimeout(timer);
+    }, [isWatching, countdown]);
+
+    const handleWatchVideo = () => {
+        if (videosLeft <= 0) {
+            toast({ variant: "destructive", title: "শেষ", description: "আজকের জন্য আপনার ভিডিও দেখা শেষ।" });
+            return;
+        }
+        setIsWatching(true);
+        setCountdown(VIDEO_DURATION);
+        setCanClaim(false);
+    };
+
+    const handleClaimReward = () => {
+        if (!userId || !canClaim || isSubmitting) return;
+
+        setIsSubmitting(true);
+        const userRef = ref(db, 'users/' + userId);
+        
+        runTransaction(userRef, (currentData) => {
+            if (currentData) {
+                currentData.balance = (currentData.balance || 0) + REWARD_AMOUNT;
+                currentData.daily_earnings = (currentData.daily_earnings || 0) + REWARD_AMOUNT;
+            }
+            return currentData;
+        }).then(() => {
+            const transactionData = {
+                type: 'উপার্জন',
+                description: 'ভিডিও দেখুন',
+                amount: REWARD_AMOUNT,
+                date: new Date().toISOString(),
+                status: 'সম্পন্ন'
+            };
+            const transactionsRef = ref(db, `users/${userId}/transactions`);
+            push(transactionsRef, transactionData);
+
+            toast({
+                title: "অভিনন্দন!",
+                description: `আপনি ৳${REWARD_AMOUNT} জিতেছেন!`,
+                className: "bg-green-100 text-green-700 border-green-300"
+            });
+            setVideosLeft(prev => prev - 1);
+            setCanClaim(false);
+        }).catch((error) => {
+            toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে।" });
+        }).finally(() => {
+            setIsSubmitting(false);
+        });
+    };
+
+    const progressValue = ((VIDEO_DURATION - countdown) / VIDEO_DURATION) * 100;
+
+    return (
+        <div className="bg-slate-50 min-h-screen">
+            <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
+                <div className="container flex h-20 items-center justify-between">
+                    <Link href="/dashboard">
+                        <Button variant="ghost" size="icon">
+                            <ArrowLeft className="h-6 w-6" />
+                        </Button>
+                    </Link>
+                    <h1 className="text-xl font-bold text-slate-800">ভিডিও দেখুন</h1>
+                    <Badge className="bg-amber-400/20 text-amber-600 border-amber-400/50 text-md font-bold h-10 px-4">
+                         ৳{userBalance.toLocaleString('bn-BD')}
+                    </Badge>
+                </div>
+            </header>
+
+            <main className="container py-6 space-y-6">
+                <Card className="overflow-hidden shadow-lg">
+                    <CardContent className="p-6 flex flex-col items-center text-center">
+                        <div className="w-full aspect-video bg-slate-900 rounded-lg flex flex-col items-center justify-center text-white relative mb-6">
+                            {!isWatching && !canClaim && (
+                                <>
+                                    <PlayCircle className="w-20 h-20 text-slate-500 mb-4" />
+                                    <h3 className="text-xl font-bold">ভিডিও দেখে আয় করুন</h3>
+                                </>
+                            )}
+                            {isWatching && (
+                                <>
+                                    <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-lg font-bold flex items-center gap-2">
+                                        <Clock className="w-5 h-5" />
+                                        <span>{countdown}s</span>
+                                    </div>
+                                    <div className="absolute bottom-0 left-0 w-full h-2">
+                                        <Progress value={progressValue} className="h-2 rounded-none" />
+                                    </div>
+                                    <p className="text-2xl font-bold">ভিডিওটি দেখুন...</p>
+                                </>
+                            )}
+                             {canClaim && (
+                                <div className="flex flex-col items-center justify-center">
+                                    <CheckCircle className="w-20 h-20 text-primary mb-4" />
+                                    <h3 className="text-2xl font-bold text-slate-800">পুরস্কার সংগ্রহ করুন</h3>
+                                </div>
+                             )}
+                        </div>
+
+                        {!isWatching && !canClaim && (
+                            <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleWatchVideo} disabled={videosLeft <= 0}>
+                                <PlayCircle className="mr-2" />
+                                ভিডিও দেখুন
+                            </Button>
+                        )}
+                        {canClaim && (
+                             <Button className="w-full max-w-sm h-14 text-xl rounded-full" onClick={handleClaimReward} disabled={isSubmitting}>
+                                {isSubmitting ? 'প্রসেসিং...' : 'পুরস্কার সংগ্রহ করুন'}
+                            </Button>
+                        )}
+                        {isWatching && (
+                             <Button className="w-full max-w-sm h-14 text-xl rounded-full" disabled>
+                                <Clock className="mr-2 animate-spin" />
+                                অপেক্ষা করুন...
+                            </Button>
+                        )}
+
+                        <p className="text-sm text-slate-500 mt-4">
+                            {videosLeft > 0 ? `আজকের জন্য ${videosLeft}টি ভিডিও বাকি আছে` : "আজকের জন্য আপনার ভিডিও দেখার সুযোগ শেষ"}
+                        </p>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardContent className="p-6">
+                        <h3 className="font-bold text-lg mb-4 text-slate-800">খেলার নিয়ম</h3>
+                        <ul className="space-y-3 text-slate-600">
+                            <li className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-primary" />
+                                <span>পুরো ভিডিওটি দেখুন এবং পুরস্কার সংগ্রহ করুন।</span>
+                            </li>
+                            <li className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-primary" />
+                                <span>পুরস্কার আপনার মূল ব্যালেন্সে যোগ হবে।</span>
+                            </li>
+                            <li className="flex items-center gap-3">
+                                <CheckCircle className="w-5 h-5 text-primary" />
+                                <span>দৈনিক সর্বোচ্চ {DAILY_LIMIT} বার ভিডিও দেখতে পারবেন।</span>
+                            </li>
+                        </ul>
+                    </CardContent>
+                </Card>
+            </main>
+        </div>
+    );
+}
