@@ -182,7 +182,7 @@ export default function ProfilePage() {
                  <CardHeader className="items-center text-center !pb-4 bg-slate-50 relative">
                      <div className="relative group">
                         <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
-                            <AvatarImage src={user.photoURL || "https://placehold.co/150x150.png"} data-ai-hint="user avatar" />
+                            <AvatarImage src={user.photoURL || "/default-avatar.png"} data-ai-hint="user avatar" />
                             <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <button
@@ -282,9 +282,4 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
-
-    
-
-    
-
-    
+}

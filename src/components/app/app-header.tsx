@@ -61,7 +61,7 @@ export function AppHeader() {
       <div className="container flex h-20 items-center justify-between">
         <div className="flex items-center gap-3">
             <Avatar className="h-12 w-12 border-2 border-primary/50">
-                <AvatarImage src={userData.photoURL || `https://placehold.co/100x100.png`} alt={userData.name} data-ai-hint="profile avatar" />
+                <AvatarImage src={userData.photoURL || "/default-avatar.png"} alt={userData.name} data-ai-hint="profile avatar" />
                 <AvatarFallback>{userInitial}</AvatarFallback>
             </Avatar>
             <div>
