@@ -1,20 +1,36 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Gamepad2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Progress } from './ui/progress';
+import { useAuthRedirect } from '@/hooks/use-auth-redirect';
 
 export default function SplashScreen() {
-  const router = useRouter();
+  const [progress, setProgress] = useState(0);
+  const isAuthReady = useAuthRedirect(false, true); // Pass true to indicate it's the splash screen call
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      router.push('/login');
-    }, 3000);
+    // Simulate loading progress while auth check happens
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 95) {
+          clearInterval(interval);
+          return 95;
+        }
+        return prev + 5;
+      });
+    }, 100);
 
-    return () => clearTimeout(timer);
-  }, [router]);
+    return () => clearInterval(interval);
+  }, []);
+  
+  useEffect(() => {
+    if (isAuthReady) {
+        setProgress(100);
+    }
+  }, [isAuthReady])
+
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-primary/20 via-white to-white">
@@ -52,6 +68,18 @@ export default function SplashScreen() {
         >
         আপনার উপার্জনের বিশ্ব
       </motion.p>
+      
+      <AnimatePresence>
+        <motion.div 
+            className="absolute bottom-16 w-full max-w-xs px-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 1 }}
+        >
+            <Progress value={progress} className="h-2" />
+        </motion.div>
+      </AnimatePresence>
+
     </div>
   );
 }
