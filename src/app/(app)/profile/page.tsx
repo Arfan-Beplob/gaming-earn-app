@@ -33,6 +33,15 @@ interface UserData {
     daily_earnings?: number;
 }
 
+const readFileAsDataURL = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+        reader.readAsDataURL(file);
+    });
+};
+
 export default function ProfilePage() {
     const [user, setUser] = useState<UserData | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
@@ -95,45 +104,31 @@ export default function ProfilePage() {
         if (!file || !userId) return;
 
         setIsUploading(true);
-
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = async () => {
-            const dataUrl = reader.result as string;
+        try {
+            const dataUrl = await readFileAsDataURL(file);
             const storage = getStorage();
             const imageRef = storageRef(storage, `avatars/${userId}`);
 
-            try {
-                await uploadString(imageRef, dataUrl, 'data_url');
-                const photoURL = await getDownloadURL(imageRef);
-                
-                const userRefDb = ref(db, 'users/' + userId);
-                await update(userRefDb, { photoURL });
-                
-                toast({
-                    title: 'সফল',
-                    description: 'আপনার প্রোফাইল ছবি আপডেট করা হয়েছে।',
-                });
-            } catch (error) {
-                console.error("Image upload failed:", error);
-                toast({
-                    variant: 'destructive',
-                    title: 'ব্যর্থ',
-                    description: 'ছবি আপলোড করা যায়নি। আবার চেষ্টা করুন।',
-                });
-            } finally {
-                setIsUploading(false);
-            }
-        };
-        reader.onerror = (error) => {
-            console.error("File reading failed:", error);
+            await uploadString(imageRef, dataUrl, 'data_url');
+            const photoURL = await getDownloadURL(imageRef);
+            
+            const userRefDb = ref(db, 'users/' + userId);
+            await update(userRefDb, { photoURL });
+            
+            toast({
+                title: 'সফল',
+                description: 'আপনার প্রোফাইল ছবি আপডেট করা হয়েছে।',
+            });
+        } catch (error) {
+            console.error("Image upload failed:", error);
             toast({
                 variant: 'destructive',
                 title: 'ব্যর্থ',
-                description: 'ফাইলটি পড়া যায়নি।',
+                description: 'ছবি আপলোড করা যায়নি। আবার চেষ্টা করুন।',
             });
+        } finally {
             setIsUploading(false);
-        };
+        }
     };
     
     const handleSave = async () => {
@@ -293,5 +288,7 @@ export default function ProfilePage() {
             </Button>
         </div>
     );
+
+    
 
     
