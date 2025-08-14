@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, onValue, update } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, Users, CircleDollarSign, ShoppingCart, Activity } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, Users, CircleDollarSign, ShoppingCart, Activity, BookOpen, Lightbulb } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
@@ -16,6 +16,8 @@ const allTasks = [
     { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
+    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", icon: BookOpen },
+    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", icon: Lightbulb },
     { id: 'refer', title: "রেফার করুন", icon: Users },
     { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
     { id: 'offers', title: "অন্যান্য", icon: ShoppingCart },

@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb } from "lucide-react";
 import Link from 'next/link';
 import { useEffect, useState } from "react";
 import { ref, onValue, runTransaction, push, get } from "firebase/database";
@@ -18,6 +18,8 @@ const allEarningCards = [
     { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit, href: "/tasks/memory-match", bgColor: "bg-pink-500/10", iconColor: "text-pink-500" },
+    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", icon: BookOpen, href: "/tasks/islamic-knowledge", bgColor: "bg-green-500/10", iconColor: "text-green-500" },
+    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", icon: Lightbulb, href: "/tasks/general-knowledge", bgColor: "bg-yellow-500/10", iconColor: "text-yellow-500" },
     { id: 'refer', title: "রেফার করুন", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
     { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
     { id: 'offers', title: "অন্যান্য", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
@@ -208,7 +210,7 @@ export default function DashboardPage() {
         <h2 className="text-xl font-bold text-slate-800 mb-4">উপার্জন করুন</h2>
         <div className="grid grid-cols-3 gap-4">
           {loadingTasks ? (
-              Array.from({ length: 6 }).map((_, index) => (
+              Array.from({ length: 9 }).map((_, index) => (
                   <Card key={index}>
                       <CardContent className="p-4 flex flex-col items-center justify-center gap-3">
                            <Skeleton className="h-16 w-16 rounded-full" />

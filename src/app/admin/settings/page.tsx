@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, onValue, update } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 interface TaskSetting {
@@ -34,13 +34,13 @@ interface OfferSettings {
     }
 }
 
-interface MathQuestion {
+interface QuizQuestion {
     question: string;
     answer: string;
 }
-interface MathSettings {
+interface QuizSettings {
     reward: string;
-    questions: MathQuestion[];
+    questions: QuizQuestion[];
 }
 
 const allTasks = [
@@ -59,7 +59,9 @@ export default function AdminSettingsPage() {
     const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
-    const [mathSettings, setMathSettings] = useState<MathSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
+    const [mathSettings, setMathSettings] = useState<QuizSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
+    const [islamicSettings, setIslamicSettings] = useState<QuizSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
+    const [generalSettings, setGeneralSettings] = useState<QuizSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
     
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
@@ -87,6 +89,18 @@ export default function AdminSettingsPage() {
                     setMathSettings({
                         reward: data.math.reward?.toString() || '',
                         questions: Array.isArray(data.math.questions) && data.math.questions.length > 0 ? data.math.questions : [{ question: '', answer: '' }]
+                    });
+                }
+                if (data['islamic-knowledge']) {
+                    setIslamicSettings({
+                        reward: data['islamic-knowledge'].reward?.toString() || '',
+                        questions: Array.isArray(data['islamic-knowledge'].questions) && data['islamic-knowledge'].questions.length > 0 ? data['islamic-knowledge'].questions : [{ question: '', answer: '' }]
+                    });
+                }
+                 if (data['general-knowledge']) {
+                    setGeneralSettings({
+                        reward: data['general-knowledge'].reward?.toString() || '',
+                        questions: Array.isArray(data['general-knowledge'].questions) && data['general-knowledge'].questions.length > 0 ? data['general-knowledge'].questions : [{ question: '', answer: '' }]
                     });
                 }
                 const newTaskSettings: { [key: string]: TaskSetting } = {};
@@ -121,7 +135,7 @@ export default function AdminSettingsPage() {
             .then(() => {
                 toast({
                     title: 'সফল',
-                    description: `${key} সেটিংস সফলভাবে সেভ হয়েছে।`,
+                    description: `সেটিংস সফলভাবে সেভ হয়েছে।`,
                 });
             })
             .catch((error) => {
@@ -205,24 +219,61 @@ export default function AdminSettingsPage() {
         handleSaveSettings('offers', updates);
     }
     
-    const handleMathQuestionChange = (index: number, field: 'question' | 'answer', value: string) => {
-        const newQuestions = [...mathSettings.questions];
-        newQuestions[index][field] = value;
-        setMathSettings(p => ({ ...p, questions: newQuestions }));
+    const handleQuizQuestionChange = (
+        quizType: 'math' | 'islamic' | 'general', 
+        index: number, 
+        field: 'question' | 'answer', 
+        value: string
+    ) => {
+        const setter = {
+            math: setMathSettings,
+            islamic: setIslamicSettings,
+            general: setGeneralSettings
+        }[quizType];
+
+        setter(p => {
+            const newQuestions = [...p.questions];
+            newQuestions[index][field] = value;
+            return { ...p, questions: newQuestions };
+        });
     };
 
-    const addMathQuestion = () => {
-        setMathSettings(p => ({ ...p, questions: [...p.questions, { question: '', answer: '' }] }));
+    const addQuizQuestion = (quizType: 'math' | 'islamic' | 'general') => {
+        const setter = {
+            math: setMathSettings,
+            islamic: setIslamicSettings,
+            general: setGeneralSettings
+        }[quizType];
+        setter(p => ({ ...p, questions: [...p.questions, { question: '', answer: '' }] }));
     };
 
-    const removeMathQuestion = (index: number) => {
-        const newQuestions = mathSettings.questions.filter((_, i) => i !== index);
-        setMathSettings(p => ({ ...p, questions: newQuestions.length > 0 ? newQuestions : [{ question: '', answer: '' }] }));
+    const removeQuizQuestion = (quizType: 'math' | 'islamic' | 'general', index: number) => {
+        const setter = {
+            math: setMathSettings,
+            islamic: setIslamicSettings,
+            general: setGeneralSettings
+        }[quizType];
+        setter(p => {
+            const newQuestions = p.questions.filter((_, i) => i !== index);
+            return { ...p, questions: newQuestions.length > 0 ? newQuestions : [{ question: '', answer: '' }] };
+        });
     };
 
-    const handleSaveMathSettings = () => {
-        const reward = parseInt(mathSettings.reward, 10);
-        const questions = mathSettings.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
+    const handleSaveQuizSettings = (quizType: 'math' | 'islamic' | 'general') => {
+        const state = {
+            math: mathSettings,
+            islamic: islamicSettings,
+            general: generalSettings
+        }[quizType];
+
+        const dbKey = {
+            math: 'math',
+            islamic: 'islamic-knowledge',
+            general: 'general-knowledge'
+        }[quizType];
+
+        const reward = parseInt(state.reward, 10);
+        const questions = state.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
 
         if (isNaN(reward) || reward < 0) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।' });
@@ -233,7 +284,7 @@ export default function AdminSettingsPage() {
             return;
         }
 
-        handleSaveSettings('math', { reward, questions });
+        handleSaveSettings(dbKey, { reward, questions });
     };
 
 
@@ -244,6 +295,79 @@ export default function AdminSettingsPage() {
             </div>
         );
     }
+
+    const QuizSettingsCard = ({
+        quizType,
+        title,
+        icon: Icon,
+        settings,
+        dbKey
+    }: {
+        quizType: 'math' | 'islamic' | 'general',
+        title: string,
+        icon: React.ElementType,
+        settings: QuizSettings,
+        dbKey: string
+    }) => (
+         <Card className="lg:row-span-2">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Icon className="w-6 h-6"/> {title}</CardTitle>
+                <CardDescription>{title} এর পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                 <div className="space-y-2">
+                    <Label htmlFor={`${dbKey}-reward`}>প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
+                    <Input
+                        id={`${dbKey}-reward`}
+                        type="number"
+                        placeholder="5"
+                        value={settings.reward}
+                        onChange={(e) => handleQuizQuestionChange(quizType, 0, 'question', e.target.value)}
+                        disabled={savingStates[dbKey]}
+                    />
+                </div>
+                <Separator />
+                 <div className="space-y-4">
+                    <Label>প্রশ্ন এবং উত্তর</Label>
+                    {settings.questions.map((q, index) => (
+                        <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
+                            <Input
+                                placeholder={`প্রশ্ন #${index + 1}`}
+                                value={q.question}
+                                onChange={(e) => handleQuizQuestionChange(quizType, index, 'question', e.target.value)}
+                                disabled={savingStates[dbKey]}
+                                className="flex-1"
+                            />
+                            <Input
+                                placeholder="সঠিক উত্তর"
+                                value={q.answer}
+                                onChange={(e) => handleQuizQuestionChange(quizType, index, 'answer', e.target.value)}
+                                disabled={savingStates[dbKey]}
+                                className="w-full md:w-32"
+                            />
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => removeQuizQuestion(quizType, index)}
+                                disabled={savingStates[dbKey] || settings.questions.length === 1}
+                                className="text-red-500 hover:text-red-600"
+                            >
+                                <X className="w-5 h-5" />
+                            </Button>
+                        </div>
+                    ))}
+                     <Button variant="outline" size="sm" onClick={() => addQuizQuestion(quizType)} disabled={savingStates[dbKey]} className="mt-2">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        প্রশ্ন যোগ করুন
+                    </Button>
+                </div>
+                <Button onClick={() => handleSaveQuizSettings(quizType)} disabled={savingStates[dbKey]} className="w-full">
+                    {savingStates[dbKey] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {title} সেভ করুন
+                </Button>
+            </CardContent>
+        </Card>
+    );
 
     return (
         <div className="space-y-8">
@@ -288,66 +412,6 @@ export default function AdminSettingsPage() {
                     </CardContent>
                 </Card>
                 
-                 {/* Math Quiz Card */}
-                <Card className="lg:row-span-2">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Puzzle className="w-6 h-6"/> ম্যাথ কুইজ সেটিংস</CardTitle>
-                        <CardDescription>ম্যাথ কুইজের পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                         <div className="space-y-2">
-                            <Label htmlFor="math-reward">প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
-                            <Input
-                                id="math-reward"
-                                type="number"
-                                placeholder="5"
-                                value={mathSettings.reward}
-                                onChange={(e) => setMathSettings(p => ({...p, reward: e.target.value}))}
-                                disabled={savingStates['math']}
-                            />
-                        </div>
-                        <Separator />
-                         <div className="space-y-4">
-                            <Label>প্রশ্ন এবং উত্তর</Label>
-                            {mathSettings.questions.map((q, index) => (
-                                <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
-                                    <Input
-                                        placeholder={`প্রশ্ন #${index + 1}`}
-                                        value={q.question}
-                                        onChange={(e) => handleMathQuestionChange(index, 'question', e.target.value)}
-                                        disabled={savingStates['math']}
-                                        className="flex-1"
-                                    />
-                                    <Input
-                                        placeholder="সঠিক উত্তর"
-                                        value={q.answer}
-                                        onChange={(e) => handleMathQuestionChange(index, 'answer', e.target.value)}
-                                        disabled={savingStates['math']}
-                                        className="w-full md:w-32"
-                                    />
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => removeMathQuestion(index)}
-                                        disabled={savingStates['math'] || mathSettings.questions.length === 1}
-                                        className="text-red-500 hover:text-red-600"
-                                    >
-                                        <X className="w-5 h-5" />
-                                    </Button>
-                                </div>
-                            ))}
-                             <Button variant="outline" size="sm" onClick={addMathQuestion} disabled={savingStates['math']} className="mt-2">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                প্রশ্ন যোগ করুন
-                            </Button>
-                        </div>
-                        <Button onClick={handleSaveMathSettings} disabled={savingStates['math']} className="w-full">
-                            {savingStates['math'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            ম্যাথ কুইজ সেটিংস সেভ করুন
-                        </Button>
-                    </CardContent>
-                </Card>
-
                  {/* Video Card */}
                 <Card>
                     <CardHeader>
@@ -450,6 +514,28 @@ export default function AdminSettingsPage() {
                         </CardContent>
                     </Card>
                 ))}
+
+                 <QuizSettingsCard 
+                    quizType="math"
+                    title="ম্যাথ কুইজ সেটিংস"
+                    icon={Puzzle}
+                    settings={mathSettings}
+                    dbKey="math"
+                 />
+                 <QuizSettingsCard 
+                    quizType="islamic"
+                    title="ইসলামিক জ্ঞান সেটিংস"
+                    icon={BookOpen}
+                    settings={islamicSettings}
+                    dbKey="islamic-knowledge"
+                 />
+                 <QuizSettingsCard 
+                    quizType="general"
+                    title="সাধারণ জ্ঞান সেটিংস"
+                    icon={Lightbulb}
+                    settings={generalSettings}
+                    dbKey="general-knowledge"
+                 />
 
                  {/* Offers Card */}
                 <Card className="lg:col-span-2">
