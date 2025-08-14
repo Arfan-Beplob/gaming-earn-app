@@ -12,6 +12,40 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import Image from 'next/image';
 
+const Wheel = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
+    const numSegments = rewards.length;
+    const anglePerSegment = 360 / numSegments;
+    const colors = ["#FFC107", "#FF9800", "#FF5722", "#F44336", "#E91E63", "#9C27B0", "#673AB7", "#3F51B5"];
+
+    return (
+        <motion.div
+            animate={{ rotate: rotation }}
+            transition={{ duration: 4, ease: "easeOut" }}
+            className="relative w-full h-full rounded-full border-8 border-yellow-300 shadow-2xl"
+            style={{ background: `conic-gradient(from 0deg, ${rewards.map((_, i) => `${colors[i % colors.length]} ${i * anglePerSegment}deg ${(i + 1) * anglePerSegment}deg`).join(', ')})` }}
+        >
+            {rewards.map((reward, i) => (
+                <div
+                    key={i}
+                    className="absolute w-1/2 h-1/2 origin-bottom-right flex items-center justify-center"
+                    style={{
+                        transform: `rotate(${i * anglePerSegment + anglePerSegment / 2}deg) translateY(-25%)`,
+                        clipPath: `polygon(50% 100%, 0 0, 100% 0)`,
+                    }}
+                >
+                    <span
+                        className="text-2xl font-bold text-white"
+                        style={{ transform: 'rotate(90deg)' }}
+                    >
+                       ৳{reward}
+                    </span>
+                </div>
+            ))}
+        </motion.div>
+    );
+};
+
+
 export default function SpinWheelPage() {
     const [isSpinning, setIsSpinning] = useState(false);
     const [spinResult, setSpinResult] = useState<number | null>(null);
@@ -40,9 +74,10 @@ export default function SpinWheelPage() {
         const randomIndex = Math.floor(Math.random() * rewards.length);
         const reward = rewards[randomIndex];
         // Each segment is 360 / 8 = 45 degrees.
-        // We add a random offset within the segment to make it look more natural.
-        const angle = randomIndex * 45 + Math.random() * 30 - 15;
-        const newRotation = rotation + 360 * 5 + angle;
+        const angle = randomIndex * (360 / rewards.length);
+        
+        // Add multiple rotations and center the pointer on the segment
+        const newRotation = rotation + 360 * 5 - angle - (360 / rewards.length / 2);
         setRotation(newRotation);
 
         setTimeout(() => {
@@ -75,34 +110,21 @@ export default function SpinWheelPage() {
                 <Card className="overflow-hidden shadow-lg">
                     <CardContent className="p-6 flex flex-col items-center text-center">
                         <div className="relative w-80 h-80 md:w-96 md:h-96 mb-8 flex items-center justify-center">
-                           <div className="absolute w-full h-full flex items-center justify-center">
-                             <motion.div
-                               animate={{ rotate: rotation }}
-                               transition={{ duration: spinDuration, ease: "easeOut" }}
-                               className="relative w-[95%] h-[95%]"
-                             >
-                                <Image 
-                                    src="https://placehold.co/400x400.png" 
-                                    alt="Spin Wheel" 
-                                    width={400} 
-                                    height={400}
-                                    data-ai-hint="spin wheel"
-                                    className="object-contain"
-                                />
-                             </motion.div>
+                           <div className="absolute w-[95%] h-[95%] flex items-center justify-center">
+                                <Wheel rotation={rotation} rewards={rewards} />
                            </div>
-                           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-2 z-10">
+                           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-4 z-10">
                                 <div className="w-0 h-0 
-                                  border-l-[15px] border-l-transparent
-                                  border-r-[15px] border-r-transparent
-                                  border-t-[25px] border-t-rose-500">
+                                  border-l-[20px] border-l-transparent
+                                  border-r-[20px] border-r-transparent
+                                  border-t-[30px] border-t-rose-500 shadow-lg">
                                 </div>
                             </div>
                            <div 
-                                className="absolute w-20 h-20 rounded-full bg-white border-4 border-rose-500 flex items-center justify-center cursor-pointer select-none"
+                                className="absolute w-24 h-24 rounded-full bg-white border-8 border-yellow-300 flex items-center justify-center cursor-pointer select-none shadow-inner"
                                 onClick={handleSpin}
                             >
-                                <span className="font-bold text-rose-500 text-lg">স্পিন</span>
+                                <span className="font-bold text-rose-500 text-2xl">স্পিন</span>
                            </div>
                         </div>
 
@@ -167,4 +189,3 @@ export default function SpinWheelPage() {
         </div>
     );
 }
-
