@@ -63,7 +63,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
-        if (!userId) return;
+        if (!userId) {
+            // If there's no user ID, we are not fetching data, so we are not loading.
+            if(loading) setLoading(false);
+            return;
+        }
 
         setLoading(true);
         const userRef = ref(db, 'users/' + userId);
@@ -85,7 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     setIsBonusCollected(false);
                 }
             }
-            // Only stop loading when both fetches are potentially done
+            // If settings have also been fetched, stop loading.
             if (settings !== null) setLoading(false);
         }, (error) => {
             console.error("Firebase user data error:", error);
@@ -96,15 +100,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
             if (snapshot.exists()) {
                 setSettings(snapshot.val());
             }
-             // Only stop loading when both fetches are potentially done
+             // If user data has also been fetched (or doesn't exist), stop loading.
             if (userData !== null || !snapshot.exists()) setLoading(false);
         }, (error) => {
             console.error("Firebase settings data error:", error);
             setLoading(false);
         });
 
-        // Initial check to prevent long loading time if one listener returns faster
-        setTimeout(() => {
+        // This timeout is a fallback to prevent infinite loading if Firebase takes too long.
+        const timer = setTimeout(() => {
             if (loading) {
                  setLoading(false);
             }
@@ -114,6 +118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return () => {
             unsubscribeUser();
             unsubscribeSettings();
+            clearTimeout(timer);
         };
     }, [userId]);
 
