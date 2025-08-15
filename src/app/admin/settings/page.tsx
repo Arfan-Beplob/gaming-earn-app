@@ -11,6 +11,7 @@ import { db } from '@/lib/firebase';
 import { ref, update, get } from 'firebase/database';
 import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface TaskSetting {
     reward: string;
@@ -105,12 +106,12 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     }, [settings, onSettingsChange, quizType]);
 
     return (
-        <Card className="lg:row-span-2">
+        <Card className="lg:row-span-2 flex flex-col">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Icon className="w-6 h-6"/> {title}</CardTitle>
                 <CardDescription>{title} এর পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 flex-1 flex flex-col">
                  <div className="space-y-2">
                     <Label htmlFor={`${quizType}-reward`}>প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
                     <Input
@@ -123,41 +124,45 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                     />
                 </div>
                 <Separator />
-                 <div className="space-y-4">
+                 <div className="space-y-4 flex-1 flex flex-col min-h-0">
                     <Label>প্রশ্ন এবং উত্তর</Label>
-                    {settings.questions.map((q, index) => (
-                        <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
-                            <Input
-                                placeholder={`প্রশ্ন #${index + 1}`}
-                                value={q.question}
-                                onChange={(e) => handleQuestionChange(index, 'question', e.target.value)}
-                                disabled={isSaving}
-                                className="flex-1"
-                            />
-                            <Input
-                                placeholder="সঠিক উত্তর"
-                                value={q.answer}
-                                onChange={(e) => handleQuestionChange(index, 'answer', e.target.value)}
-                                disabled={isSaving}
-                                className="w-full md:w-32"
-                            />
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeQuestion(index)}
-                                disabled={isSaving || settings.questions.length === 1}
-                                className="text-red-500 hover:text-red-600"
-                            >
-                                <X className="w-5 h-5" />
-                            </Button>
+                     <ScrollArea className="flex-1 pr-4 -mr-4">
+                        <div className="space-y-2">
+                        {settings.questions.map((q, index) => (
+                            <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
+                                <Input
+                                    placeholder={`প্রশ্ন #${index + 1}`}
+                                    value={q.question}
+                                    onChange={(e) => handleQuestionChange(index, 'question', e.target.value)}
+                                    disabled={isSaving}
+                                    className="flex-1"
+                                />
+                                <Input
+                                    placeholder="সঠিক উত্তর"
+                                    value={q.answer}
+                                    onChange={(e) => handleQuestionChange(index, 'answer', e.target.value)}
+                                    disabled={isSaving}
+                                    className="w-full md:w-32"
+                                />
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => removeQuestion(index)}
+                                    disabled={isSaving || settings.questions.length === 1}
+                                    className="text-red-500 hover:text-red-600"
+                                >
+                                    <X className="w-5 h-5" />
+                                </Button>
+                            </div>
+                        ))}
                         </div>
-                    ))}
-                     <Button variant="outline" size="sm" onClick={addQuestion} disabled={isSaving} className="mt-2">
+                    </ScrollArea>
+                     <Button variant="outline" size="sm" onClick={addQuestion} disabled={isSaving} className="mt-2 shrink-0">
                         <PlusCircle className="mr-2 h-4 w-4" />
                         প্রশ্ন যোগ করুন
                     </Button>
                 </div>
-                <Button onClick={onSave} disabled={isSaving} className="w-full">
+                <Button onClick={onSave} disabled={isSaving} className="w-full mt-auto">
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     {title} সেভ করুন
                 </Button>
@@ -376,7 +381,7 @@ export default function AdminSettingsPage() {
         }
 
         handleSaveSettings(quizType, { reward, questions });
-    }, [allQuizSettings, toast]);
+    }, [allQuizSettings]);
 
     const handleQuizSettingsChange = useCallback((quizType: keyof AllQuizSettings, newSettings: QuizSettings) => {
         setAllQuizSettings(prev => ({
@@ -601,3 +606,5 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
+
+    
