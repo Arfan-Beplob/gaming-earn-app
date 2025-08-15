@@ -13,61 +13,57 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
   const [isAuth, setIsAuth] = useState(false);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-        const localUserStr = localStorage.getItem('user');
-        let localUser = null;
-        if(localUserStr) {
-            try {
-                localUser = JSON.parse(localUserStr);
-            } catch (e) { /* ignore */ }
+    const localUserStr = localStorage.getItem('user');
+    let localUser = null;
+    if(localUserStr) {
+        try {
+            localUser = JSON.parse(localUserStr);
+        } catch (e) { /* ignore */ }
+    }
+    
+    // Handle admin check from local storage first for immediate redirection
+    if (localUser?.isAdmin) {
+        if (isSplashScreen) {
+            setTimeout(() => router.replace('/admin/dashboard'), 2500);
+            return;
         }
+        if (isAdminRoute) {
+            setIsAuth(true);
+        } else if (!['/login', '/register'].includes(pathname)) {
+            router.replace('/admin/dashboard');
+        }
+        // For admin, we can bypass the onAuthStateChanged listener if we want
+        // or let it run to verify other things if needed. Here we assume
+        // local storage is sufficient for a quick check.
+        return;
+    }
 
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
         if (isSplashScreen) {
             if (user && user.emailVerified) {
-                if (localUser?.isAdmin) {
-                    setTimeout(() => router.replace('/admin/dashboard'), 2500);
-                } else {
-                    setTimeout(() => router.replace('/dashboard'), 2500);
-                }
+                // Already handled admin case above
+                 setTimeout(() => router.replace('/dashboard'), 2500);
             } else {
                  setTimeout(() => router.replace('/login'), 2500);
             }
-             // Don't set isAuth here for splash, let it finish.
              return;
         }
 
-         // Handle public pages: /login, /register
         if (['/login', '/register'].includes(pathname)) {
             if (user && user.emailVerified) {
-                if (localUser?.isAdmin) {
-                    router.replace('/admin/dashboard');
-                } else {
-                    router.replace('/dashboard');
-                }
+                router.replace('/dashboard');
                 return;
             }
             setIsAuth(true); 
             return;
         }
 
-        // Handle protected routes
         if (!user || !user.emailVerified) {
             router.replace('/login');
             return;
         }
 
         try {
-            // Handle Admin
-            if (localUser?.isAdmin) {
-                if (isAdminRoute) {
-                    setIsAuth(true);
-                } else {
-                    router.replace('/admin/dashboard');
-                }
-                return;
-            }
-            
-            // Handle regular user
             const dbRef = ref(db);
             const snapshot = await get(child(dbRef, `users/${user.uid}`));
 
@@ -80,7 +76,7 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
 
                 localStorage.setItem('user', JSON.stringify({ uid: user.uid, ...dbUser }));
                 
-                if (isAdminRoute) { // A non-admin user trying to access admin routes
+                if (isAdminRoute) {
                     router.replace('/dashboard');
                     return;
                 }
@@ -97,7 +93,11 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
         }
     });
 
-    return () => unsubscribe();
+    return () => {
+        if (typeof unsubscribe === 'function') {
+            unsubscribe();
+        }
+    };
     
   }, [router, isAdminRoute, pathname, isSplashScreen]);
 

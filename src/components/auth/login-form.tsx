@@ -28,9 +28,6 @@ const formSchema = z.object({
   password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
 });
 
-const hardcodedAdminPassword = 'adminpass';
-const adminEmail = 'admin@gamingearn.com';
-
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -45,33 +42,31 @@ export function LoginForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    // Handle Admin Login
-    if (values.email === adminEmail) {
-      if (values.password === hardcodedAdminPassword) {
-        const adminUser = {
-          uid: btoa(values.email),
-          name: 'অ্যাডমিন',
-          email: adminEmail,
-          isAdmin: true
-        };
-        localStorage.setItem('user', JSON.stringify(adminUser));
-        toast({
-            title: 'লগইন সফল',
-            description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
-        });
-        router.push('/admin/dashboard');
-      } else {
-        toast({
-            variant: 'destructive',
-            title: 'লগইন ব্যর্থ',
-            description: 'অ্যাডমিনের পাসওয়ার্ড ভুল।',
-        });
-      }
-      return;
-    }
-
-    // Handle Regular User Login
     try {
+        // Step 1: Check for admin credentials in the database
+        const adminCredsRef = ref(db, 'admin/credentials');
+        const adminSnapshot = await get(adminCredsRef);
+
+        if (adminSnapshot.exists()) {
+            const adminCreds = adminSnapshot.val();
+            if (values.email === adminCreds.email && values.password === adminCreds.password) {
+                const adminUser = {
+                    uid: btoa(values.email),
+                    name: 'অ্যাডমিন',
+                    email: values.email,
+                    isAdmin: true
+                };
+                localStorage.setItem('user', JSON.stringify(adminUser));
+                toast({
+                    title: 'লগইন সফল',
+                    description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
+                });
+                router.push('/admin/dashboard');
+                return; // Stop execution if admin login is successful
+            }
+        }
+
+        // Step 2: If not admin, proceed with regular user Firebase Authentication
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
