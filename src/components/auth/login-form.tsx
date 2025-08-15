@@ -71,74 +71,68 @@ export function LoginForm() {
       }
 
       // Step 2: If not admin or admin credentials don't match, try regular user login
-      try {
-        const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-        const user = userCredential.user;
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-        if (!user.emailVerified) {
+      if (!user.emailVerified) {
+        toast({
+          variant: 'destructive',
+          title: 'ইমেল যাচাই করা হয়নি',
+          description: 'দয়া করে আপনার ইমেল চেক করে ভেরিফিকেশন লিঙ্কটিতে ক্লিক করুন।',
+        });
+        return;
+      }
+
+      const userRef = child(ref(db), `users/${user.uid}`);
+      const snapshot = await get(userRef);
+
+      if (snapshot.exists()) {
+        const userData = snapshot.val();
+        if (userData.status === 'Banned') {
           toast({
             variant: 'destructive',
-            title: 'ইমেল যাচাই করা হয়নি',
-            description: 'দয়া করে আপনার ইমেল চেক করে ভেরিফিকেশন লিঙ্কটিতে ক্লিক করুন।',
+            title: 'অ্যাকাউন্ট নিষিদ্ধ',
+            description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
           });
           return;
         }
 
-        const userRef = child(ref(db), `users/${user.uid}`);
-        const snapshot = await get(userRef);
+        const userToStore = {
+          uid: user.uid,
+          name: userData.name,
+          email: userData.email,
+          photoURL: userData.photoURL || null,
+          isAdmin: userData.isAdmin || false,
+        };
+        localStorage.setItem('user', JSON.stringify(userToStore));
 
-        if (snapshot.exists()) {
-          const userData = snapshot.val();
-          if (userData.status === 'Banned') {
-            toast({
-              variant: 'destructive',
-              title: 'অ্যাকাউন্ট নিষিদ্ধ',
-              description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
-            });
-            return;
-          }
-
-          const userToStore = {
-            uid: user.uid,
-            name: userData.name,
-            email: userData.email,
-            photoURL: userData.photoURL || null,
-            isAdmin: userData.isAdmin || false,
-          };
-          localStorage.setItem('user', JSON.stringify(userToStore));
-
-          toast({
-            title: 'লগইন সফল',
-            description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
-          });
-          router.push('/dashboard');
-        } else {
-          // This case should ideally not happen if registration is done correctly
-          toast({
-            variant: 'destructive',
-            title: 'লগইন ব্যর্থ',
-            description: 'ডাটাবেসে ব্যবহারকারীর তথ্য পাওয়া যায়নি।',
-          });
-        }
-      } catch (authError: any) {
-        // This will catch errors like 'auth/invalid-credential' for regular users
-        console.error("Authentication failed:", authError);
+        toast({
+          title: 'লগইন সফল',
+          description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
+        });
+        router.push('/dashboard');
+      } else {
         toast({
           variant: 'destructive',
           title: 'লগইন ব্যর্থ',
-          description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+          description: 'ডাটাবেসে ব্যবহারকারীর তথ্য পাওয়া যায়নি।',
         });
       }
-
-    } catch (dbError: any) {
-      console.error("Database check failed:", dbError);
+    } catch (error: any) {
+      console.error("Authentication or DB check failed:", error);
+      let description = 'আপনার ইমেল বা পাসওয়ার্ড ভুল।';
+      // Specific error for invalid credentials from Firebase Auth
+      if (error.code === 'auth/invalid-credential') {
+        description = 'আপনার ইমেল বা পাসওয়ার্ড ভুল।';
+      }
       toast({
         variant: 'destructive',
-        title: 'ত্রুটি',
-        description: 'সিস্টেমের সাথে সংযোগ করা যাচ্ছে না। আবার চেষ্টা করুন।',
+        title: 'লগইন ব্যর্থ',
+        description: description,
       });
     }
   };
+
 
   return (
     <div className="w-full max-w-md">
