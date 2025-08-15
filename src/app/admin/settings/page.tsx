@@ -45,8 +45,8 @@ interface QuizSettings {
 
 interface AllQuizSettings {
     math: QuizSettings;
-    islamic: QuizSettings;
-    general: QuizSettings;
+    'islamic-knowledge': QuizSettings;
+    'general-knowledge': QuizSettings;
 }
 
 const allTasks = [
@@ -76,7 +76,7 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     title: string,
     icon: React.ElementType,
     settings: QuizSettings,
-    onSettingsChange: (settings: QuizSettings) => void,
+    onSettingsChange: (quizType: keyof AllQuizSettings, settings: QuizSettings) => void,
     onSave: () => void,
     isSaving: boolean
 }) {
@@ -84,24 +84,25 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     const handleQuestionChange = useCallback((index: number, field: 'question' | 'answer', value: string) => {
         const newQuestions = [...settings.questions];
         newQuestions[index] = { ...newQuestions[index], [field]: value };
-        onSettingsChange({ ...settings, questions: newQuestions });
-    }, [settings, onSettingsChange]);
+        onSettingsChange(quizType, { ...settings, questions: newQuestions });
+    }, [settings.questions, onSettingsChange, quizType]);
 
     const addQuestion = useCallback(() => {
-        onSettingsChange({ ...settings, questions: [...settings.questions, { question: '', answer: '' }] });
-    }, [settings, onSettingsChange]);
+        const newQuestions = [...settings.questions, { question: '', answer: '' }];
+        onSettingsChange(quizType, { ...settings, questions: newQuestions });
+    }, [settings, onSettingsChange, quizType]);
 
     const removeQuestion = useCallback((index: number) => {
         let newQuestions = settings.questions.filter((_, i) => i !== index);
         if (newQuestions.length === 0) {
             newQuestions = [{ question: '', answer: '' }];
         }
-        onSettingsChange({ ...settings, questions: newQuestions });
-    }, [settings, onSettingsChange]);
+        onSettingsChange(quizType, { ...settings, questions: newQuestions });
+    }, [settings.questions, onSettingsChange, quizType]);
 
     const handleRewardChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        onSettingsChange({ ...settings, reward: e.target.value });
-    }, [settings, onSettingsChange]);
+        onSettingsChange(quizType, { ...settings, reward: e.target.value });
+    }, [settings, onSettingsChange, quizType]);
 
     return (
         <Card className="lg:row-span-2">
@@ -177,8 +178,8 @@ export default function AdminSettingsPage() {
     
     const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings>({
         math: emptyQuizState,
-        islamic: emptyQuizState,
-        general: emptyQuizState,
+        'islamic-knowledge': emptyQuizState,
+        'general-knowledge': emptyQuizState,
     });
     
     const [isLoading, setIsLoading] = useState(true);
@@ -213,11 +214,11 @@ export default function AdminSettingsPage() {
                         reward: data.math.reward?.toString() || '',
                         questions: data.math.questions
                     } : emptyQuizState,
-                    islamic: data['islamic-knowledge'] && data['islamic-knowledge'].questions ? {
+                    'islamic-knowledge': data['islamic-knowledge'] && data['islamic-knowledge'].questions ? {
                         reward: data['islamic-knowledge'].reward?.toString() || '',
                         questions: data['islamic-knowledge'].questions
                     } : emptyQuizState,
-                    general: data['general-knowledge'] && data['general-knowledge'].questions ? {
+                    'general-knowledge': data['general-knowledge'] && data['general-knowledge'].questions ? {
                         reward: data['general-knowledge'].reward?.toString() || '',
                         questions: data['general-knowledge'].questions
                     } : emptyQuizState,
@@ -361,7 +362,6 @@ export default function AdminSettingsPage() {
     }
     
     const handleSaveQuizSettings = useCallback((quizType: keyof AllQuizSettings) => {
-        const dbKey = { math: 'math', islamic: 'islamic-knowledge', general: 'general-knowledge' }[quizType];
         const state = allQuizSettings[quizType];
         const reward = parseInt(state.reward, 10);
         const questions = state.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
@@ -375,7 +375,7 @@ export default function AdminSettingsPage() {
             return;
         }
 
-        handleSaveSettings(dbKey, { reward, questions });
+        handleSaveSettings(quizType, { reward, questions });
     }, [allQuizSettings, toast]);
 
     const handleQuizSettingsChange = useCallback((quizType: keyof AllQuizSettings, newSettings: QuizSettings) => {
@@ -545,26 +545,26 @@ export default function AdminSettingsPage() {
                     title="ম্যাথ কুইজ সেটিংস"
                     icon={Puzzle}
                     settings={allQuizSettings.math}
-                    onSettingsChange={(newSettings) => handleQuizSettingsChange('math', newSettings)}
+                    onSettingsChange={handleQuizSettingsChange}
                     onSave={() => handleSaveQuizSettings('math')}
                     isSaving={savingStates['math']}
                  />
                  <QuizSettingsCard 
-                    quizType="islamic"
+                    quizType="islamic-knowledge"
                     title="ইসলামিক জ্ঞান সেটিংস"
                     icon={BookOpen}
-                    settings={allQuizSettings.islamic}
-                    onSettingsChange={(newSettings) => handleQuizSettingsChange('islamic', newSettings)}
-                    onSave={() => handleSaveQuizSettings('islamic')}
+                    settings={allQuizSettings['islamic-knowledge']}
+                    onSettingsChange={handleQuizSettingsChange}
+                    onSave={() => handleSaveQuizSettings('islamic-knowledge')}
                     isSaving={savingStates['islamic-knowledge']}
                  />
                  <QuizSettingsCard 
-                    quizType="general"
+                    quizType="general-knowledge"
                     title="সাধারণ জ্ঞান সেটিংস"
                     icon={Lightbulb}
-                    settings={allQuizSettings.general}
-                    onSettingsChange={(newSettings) => handleQuizSettingsChange('general', newSettings)}
-                    onSave={() => handleSaveQuizSettings('general')}
+                    settings={allQuizSettings['general-knowledge']}
+                    onSettingsChange={handleQuizSettingsChange}
+                    onSave={() => handleSaveQuizSettings('general-knowledge')}
                     isSaving={savingStates['general-knowledge']}
                  />
 
