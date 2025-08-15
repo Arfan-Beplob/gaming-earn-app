@@ -25,17 +25,14 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
     if (localUser?.isAdmin) {
         if (isSplashScreen) {
             setTimeout(() => router.replace('/admin/dashboard'), 2500);
-            return;
-        }
-        if (isAdminRoute) {
+        } else if (isAdminRoute) {
             setIsAuth(true);
         } else if (!['/login', '/register'].includes(pathname)) {
             router.replace('/admin/dashboard');
+        } else {
+             setIsAuth(true); // Allow staying on login/register if admin is somehow there
         }
-        // For admin, we can bypass the onAuthStateChanged listener if we want
-        // or let it run to verify other things if needed. Here we assume
-        // local storage is sufficient for a quick check.
-        return;
+        return; // Stop further checks for admin
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
