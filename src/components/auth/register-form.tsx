@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2, RefreshCw } from 'lucide-react';
 import { ref, set, get, child, runTransaction, push } from "firebase/database";
-import { createUserWithEmailAndPassword, sendEmailVerification, generateEmailVerificationLink } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -96,12 +96,16 @@ export function RegisterForm() {
             url: `${window.location.origin}/login?email=${user.email}`,
             handleCodeInApp: true,
         };
-        const verificationLink = await generateEmailVerificationLink(auth, user.email!, actionCodeSettings);
+        
+        // This function sends the verification email using Firebase's templates
+        await sendEmailVerification(user, actionCodeSettings);
 
+        // We still call our custom email flow, but just as a welcome email, not for verification link.
+        // The link in this custom email will just be a general link to the app, not a verification one.
         await sendEmail({
             to: values.email,
             name: values.name,
-            verificationLink: verificationLink,
+            verificationLink: `${window.location.origin}/login`,
         });
 
         const userId = user.uid;
