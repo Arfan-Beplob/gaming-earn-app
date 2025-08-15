@@ -32,8 +32,8 @@ export default function AdminEarningsPage() {
                         Object.values(user.transactions).forEach((tx: any) => {
                             if (tx.type === 'উপার্জন' && tx.amount > 0) {
                                 let sourceName = tx.description || 'অন্যান্য';
-                                // Group all referral transactions under one name
-                                if (sourceName.startsWith('নতুন রেফার')) {
+                                // Group all referral transactions under one name, checking if the substring exists.
+                                if (sourceName.includes('নতুন রেফার')) {
                                     sourceName = 'নতুন রেফার';
                                 }
 
