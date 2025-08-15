@@ -45,26 +45,23 @@ export function LoginForm() {
 
  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-        const adminCredsRef = ref(db, 'admin/credentials');
-        const adminSnapshot = await get(adminCredsRef);
+        const adminEmail = "beplob2025@gamearn.com";
+        const adminPassword = "beplob2025";
 
-        if (adminSnapshot.exists()) {
-            const adminCreds = adminSnapshot.val();
-            if (values.email === adminCreds.email && values.password === adminCreds.password) {
-                const adminUser = {
-                    uid: btoa(values.email),
-                    name: 'অ্যাডমিন',
-                    email: values.email,
-                    isAdmin: true
-                };
-                localStorage.setItem('user', JSON.stringify(adminUser));
-                toast({
-                    title: 'লগইন সফল',
-                    description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
-                });
-                router.replace('/admin/dashboard');
-                return; 
-            }
+        if (values.email === adminEmail && values.password === adminPassword) {
+            const adminUser = {
+                uid: btoa(values.email),
+                name: 'অ্যাডমিন',
+                email: values.email,
+                isAdmin: true
+            };
+            localStorage.setItem('user', JSON.stringify(adminUser));
+            toast({
+                title: 'লগইন সফল',
+                description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
+            });
+            router.replace('/admin/dashboard');
+            return; 
         }
 
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
@@ -113,10 +110,14 @@ export function LoginForm() {
 
     } catch (error: any) {
         console.error("Login failed:", error);
+        let errorMessage = 'আপনার ইমেল বা পাসওয়ার্ড ভুল।';
+        if (error.code === 'auth/invalid-credential') {
+             errorMessage = 'আপনার ইমেল বা পাসওয়ার্ড সঠিক নয়।';
+        }
         toast({
             variant: 'destructive',
             title: 'লগইন ব্যর্থ',
-            description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+            description: errorMessage,
         });
     }
   };
