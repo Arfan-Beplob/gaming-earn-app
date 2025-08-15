@@ -13,37 +13,36 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
   const [isAuth, setIsAuth] = useState(false);
 
   useEffect(() => {
-    // This function runs on every route change.
-
-    // PRIORITY 1: Check for a local admin session.
+    // PRIORITY 1: Check for a local admin session first.
+    // This is the most critical part of the logic.
     const localUserStr = localStorage.getItem('user');
-    let localUser = null;
     if (localUserStr) {
         try {
-            localUser = JSON.parse(localUserStr);
-        } catch (e) { /* ignore malformed JSON */ }
-    }
-
-    // If local storage has an admin user, trust it and stop further checks.
-    // This is the key to preventing the auth listener from overriding the admin session.
-    if (localUser?.isAdmin) {
-        setIsAuth(true); // Authorize the session.
-        if (isSplashScreen) {
-            // On splash, redirect to admin dashboard.
-            setTimeout(() => router.replace('/admin/dashboard'), 1500);
-        } else if (!isAdminRoute && !['/login', '/register'].includes(pathname)) {
-            // If admin is on a non-admin page, redirect them.
-            router.replace('/admin/dashboard');
+            const localUser = JSON.parse(localUserStr);
+            if (localUser?.isAdmin) {
+                setIsAuth(true); // Authorize the session immediately.
+                if (isSplashScreen) {
+                    // On splash, redirect to admin dashboard.
+                    setTimeout(() => router.replace('/admin/dashboard'), 1500);
+                } else if (!isAdminRoute && !['/login', '/register'].includes(pathname)) {
+                    // If admin is on a non-admin page, redirect them.
+                    router.replace('/admin/dashboard');
+                }
+                // IMPORTANT: Stop all further execution for admin.
+                // This prevents the onAuthStateChanged listener from ever running for an admin session.
+                return;
+            }
+        } catch (e) {
+            // Malformed JSON, clear it and proceed as unauthenticated.
+            localStorage.removeItem('user');
         }
-        return; // IMPORTANT: Stop execution to prevent auth listener from running.
     }
     
-    // PRIORITY 2: If not an admin session, set up the Firebase Auth listener.
+    // PRIORITY 2: If not an admin session, set up the Firebase Auth listener for regular users.
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
         const isAuthPage = ['/login', '/register'].includes(pathname);
 
         if (isSplashScreen) {
-            // On splash, redirect based on regular user auth state.
             const targetPath = (user && user.emailVerified) ? '/dashboard' : '/login';
             setTimeout(() => router.replace(targetPath), 1500);
             return;
@@ -61,11 +60,10 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
                 // User is valid.
                 setIsAuth(true);
                 if (isAuthPage) {
-                    router.replace('/dashboard'); // If on login/register, redirect to dashboard.
+                    router.replace('/dashboard');
                 } else if (isAdminRoute) {
-                    router.replace('/dashboard'); // If a regular user tries to access admin route.
+                    router.replace('/dashboard');
                 }
-                // Otherwise, let them stay on the page they are on.
                 
             } catch (e) {
                 console.error("Auth check failed, logging out:", e);
@@ -78,24 +76,15 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
         } else {
             // User is not logged in or not verified.
             setIsAuth(false);
-            if (!isAuthPage) {
-                router.replace('/login'); // If on a protected route, redirect to login.
+            if (!isAdminRoute && !isAuthPage) {
+                router.replace('/login');
             }
-             // On login/register page, we can just stay there.
         }
     });
 
-    return () => {
-        if (typeof unsubscribe === 'function') {
-            unsubscribe();
-        }
-    };
+    return () => unsubscribe();
     
   }, [router, isAdminRoute, pathname, isSplashScreen]);
 
-  // isAuth is mainly for rendering children components, the redirection logic handles the routing.
-  // We can initially set it to false and let the useEffect handle the correct state.
-  // For protected routes, it's better to show a loader until auth state is confirmed.
-  // The layout already does this, so returning isAuth is fine.
   return isAuth;
 }
