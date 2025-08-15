@@ -47,13 +47,12 @@ export function LoginForm() {
     try {
         const adminCredsRef = ref(db, 'admin/credentials');
         const adminSnapshot = await get(adminCredsRef);
-        let isAdminAttempt = false;
 
         if (adminSnapshot.exists()) {
             const adminCreds = adminSnapshot.val();
             if (values.email === adminCreds.email) {
-                isAdminAttempt = true;
                 if (values.password === adminCreds.password) {
+                    // Admin login successful
                     const adminUser = {
                         uid: btoa(values.email),
                         name: 'অ্যাডমিন',
@@ -67,15 +66,22 @@ export function LoginForm() {
                     });
                     router.push('/admin/dashboard');
                     return; 
+                } else {
+                    // Admin email matches, but password doesn't.
+                    toast({
+                        variant: 'destructive',
+                        title: 'লগইন ব্যর্থ',
+                        description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+                    });
+                    return; // Stop execution here
                 }
             }
-        }
-        
-        if (isAdminAttempt) {
-            toast({
+        } else if (values.email === 'admin@gamingearn.com') {
+             // Handle case where admin credentials are not in DB but admin email is used
+             toast({
                 variant: 'destructive',
                 title: 'লগইন ব্যর্থ',
-                description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+                description: 'অ্যাডমিন তথ্য পাওয়া যায়নি।',
             });
             return;
         }
