@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Gamepad2 } from 'lucide-react';
 import { ref, get, child } from "firebase/database";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'সঠিক ইমেল ঠিকানা লিখুন।' }),
@@ -47,9 +48,8 @@ export function LoginForm() {
     // Handle Admin Login
     if (values.email === adminEmail) {
       if (values.password === hardcodedAdminPassword) {
-        const adminId = btoa(values.email);
         const adminUser = {
-          uid: adminId,
+          uid: btoa(values.email),
           name: 'অ্যাডমিন',
           email: adminEmail,
           isAdmin: true
@@ -71,59 +71,66 @@ export function LoginForm() {
     }
 
     // Handle Regular User Login
-    const userId = btoa(values.email);
-    const dbRef = ref(db);
-    
     try {
-        const snapshot = await get(child(dbRef, `users/${userId}`));
+        const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
+
+        if (!user.emailVerified) {
+             toast({
+                variant: 'destructive',
+                title: 'ইমেল যাচাই করা হয়নি',
+                description: 'দয়া করে আপনার ইমেল চেক করে ভেরিফিকেশন লিঙ্কটিতে ক্লিক করুন।',
+            });
+            return;
+        }
+        
+        const userRef = child(ref(db), `users/${user.uid}`);
+        const snapshot = await get(userRef);
+
         if (snapshot.exists()) {
             const userData = snapshot.val();
-
-            if (userData.password && userData.password === btoa(values.password)) {
-                if (userData.status === 'Banned') {
-                    toast({
-                        variant: 'destructive',
-                        title: 'অ্যাকাউন্ট নিষিদ্ধ',
-                        description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
-                    });
-                    return;
-                }
-
-                const userToStore = { 
-                  uid: userId, 
-                  name: userData.name,
-                  email: userData.email,
-                  photoURL: userData.photoURL || null,
-                  isAdmin: userData.isAdmin || false,
-                };
-                localStorage.setItem('user', JSON.stringify(userToStore));
-
+            if (userData.status === 'Banned') {
                 toast({
-                    title: 'লগইন সফল',
-                    description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
-                });
-
-                router.push('/dashboard');
-            } else {
-                 toast({
                     variant: 'destructive',
-                    title: 'লগইন ব্যর্থ',
-                    description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+                    title: 'অ্যাকাউন্ট নিষিদ্ধ',
+                    description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
                 });
+                return;
             }
-        } else {
+
+            const userToStore = { 
+              uid: user.uid, 
+              name: userData.name,
+              email: userData.email,
+              photoURL: userData.photoURL || null,
+              isAdmin: userData.isAdmin || false,
+            };
+            localStorage.setItem('user', JSON.stringify(userToStore));
+
             toast({
+                title: 'লগইন সফল',
+                description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
+            });
+
+            router.push('/dashboard');
+
+        } else {
+             toast({
                 variant: 'destructive',
                 title: 'লগইন ব্যর্থ',
-                description: 'এই ইমেইল দিয়ে কোনো একাউন্ট রেজিস্টার করা নেই।',
+                description: 'ডাটাবেসে ব্যবহারকারীর তথ্য পাওয়া যায়নি।',
             });
         }
-    } catch (error) {
+    } catch (error: any) {
         console.error("Login failed:", error);
+        let description = 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            description = 'আপনার ইমেল বা পাসওয়ার্ড ভুল।';
+        }
          toast({
             variant: 'destructive',
             title: 'লগইন ব্যর্থ',
-            description: 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+            description: description,
         });
     }
   };

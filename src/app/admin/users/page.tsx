@@ -42,8 +42,8 @@ export default function AdminUsersPage() {
     const filteredUsers = useMemo(() => {
         if (!searchTerm) return allUsers;
         return allUsers.filter(user => 
-            user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-            user.email.toLowerCase().includes(searchTerm.toLowerCase())
+            (user.name && user.name.toLowerCase().includes(searchTerm.toLowerCase())) || 
+            (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase()))
         );
     }, [allUsers, searchTerm]);
 
@@ -53,22 +53,6 @@ export default function AdminUsersPage() {
             const snapshot = await get(userRef);
             if (snapshot.exists()) {
                 const fullUserData = { id: user.id, ...snapshot.val() };
-                
-                // Fetch users referred by this user
-                if (fullUserData.referrals > 0) {
-                    const referredUsersQuery = query(ref(db, 'users'), orderByChild('referredBy'), equalTo(fullUserData.referralCode));
-                    const referredUsersSnapshot = await get(referredUsersQuery);
-                    if (referredUsersSnapshot.exists()) {
-                        const referredUsersData = referredUsersSnapshot.val();
-                        fullUserData.referredUsers = Object.keys(referredUsersData).map(key => ({
-                             id: key,
-                             name: referredUsersData[key].name,
-                             email: referredUsersData[key].email,
-                             createdAt: referredUsersData[key].createdAt,
-                        }));
-                    }
-                }
-                
                 setSelectedUser(fullUserData);
                 setIsDetailsOpen(true);
             }

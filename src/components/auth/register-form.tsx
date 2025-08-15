@@ -7,7 +7,8 @@ import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2, RefreshCw } from 'lucide-react';
-import { ref, set, get, child, runTransaction, push, update } from "firebase/database";
+import { ref, set, get, child, runTransaction, push } from "firebase/database";
+import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
 
 const adminEmail = 'admin@gamingearn.com';
@@ -85,21 +86,13 @@ export function RegisterForm() {
         });
         return;
     }
-
-    const userId = btoa(values.email);
-    const dbRef = ref(db);
     
     try {
-        const snapshot = await get(child(dbRef, `users/${userId}`));
-        if(snapshot.exists()) {
-            toast({
-                variant: "destructive",
-                title: 'রেজিস্ট্রেশন ব্যর্থ',
-                description: 'এই ইমেল দিয়ে ইতিমধ্যে একটি একাউন্ট তৈরি করা আছে।',
-            });
-            return;
-        }
+        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
+        await sendEmailVerification(user);
 
+        const userId = user.uid;
         const referralCode = values.referralCode;
         const referrerBonus = 20; // Bonus for the person who refers
         const newUserBonus = 10;   // Bonus for the new user
@@ -107,6 +100,7 @@ export function RegisterForm() {
 
         // Check if referral code is valid
         if (referralCode) {
+            const dbRef = ref(db);
             const referrerQuery = child(dbRef, 'users');
             const allUsersSnapshot = await get(referrerQuery);
             let referrerId: string | null = null;
@@ -126,43 +120,32 @@ export function RegisterForm() {
                     title: 'রেফারেল ব্যর্থ',
                     description: 'এই রেফারেল কোডটি সঠিক নয়।',
                 });
-                return;
-            }
-            
-            const referrerRef = ref(db, `users/${referrerId}`);
-            await runTransaction(referrerRef, (currentData) => {
-                if (currentData) {
-                    currentData.balance = (currentData.balance || 0) + referrerBonus;
-                    currentData.referrals = (currentData.referrals || 0) + 1;
-                    if (!currentData.referredUsers) {
-                        currentData.referredUsers = [];
+                // Note: We are not stopping registration if referral is invalid.
+            } else {
+                const referrerRef = ref(db, `users/${referrerId}`);
+                await runTransaction(referrerRef, (currentData) => {
+                    if (currentData) {
+                        currentData.balance = (currentData.balance || 0) + referrerBonus;
+                        currentData.referrals = (currentData.referrals || 0) + 1;
                     }
-                    currentData.referredUsers.push({
-                        id: userId,
-                        name: values.name,
-                        email: values.email,
-                        createdAt: newUserCreatedAt
-                    });
-                }
-                return currentData;
-            });
-            
-            const referrerTransactionData = {
-                type: 'উপার্জন',
-                description: 'নতুন রেফার',
-                referredUserName: values.name,
-                amount: referrerBonus,
-                date: new Date().toISOString(),
-                status: 'সম্পন্ন'
-            };
-            const referrerTransactionsRef = ref(db, `users/${referrerId}/transactions`);
-            await push(referrerTransactionsRef, referrerTransactionData);
+                    return currentData;
+                });
+                
+                const referrerTransactionData = {
+                    type: 'উপার্জন',
+                    description: `নতুন রেফার: ${values.name}`,
+                    amount: referrerBonus,
+                    date: new Date().toISOString(),
+                    status: 'সম্পন্ন'
+                };
+                const referrerTransactionsRef = ref(db, `users/${referrerId}/transactions`);
+                await push(referrerTransactionsRef, referrerTransactionData);
+            }
         }
         
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
-            password: btoa(values.password), // Encode password
             balance: referralCode ? newUserBonus : 0,
             daily_earnings: 0,
             isAdmin: false,
@@ -186,16 +169,21 @@ export function RegisterForm() {
         }
 
         toast({
-            title: 'নিবন্ধন সফল',
-            description: 'আপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।',
+            title: 'নিবন্ধন প্রায় সফল',
+            description: 'আপনার ইমেইলে একটি ভেরিফিকেশন লিঙ্ক পাঠানো হয়েছে। দয়া করে আপনার ইমেল যাচাই করুন।',
+            duration: 10000,
         });
         router.push(`/login?email=${values.email}`);
-    } catch (error) {
+    } catch (error: any) {
         console.error("Registration failed:", error);
+        let description = 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+        if (error.code === 'auth/email-already-in-use') {
+            description = 'এই ইমেল দিয়ে ইতিমধ্যে একটি একাউন্ট তৈরি করা আছে।';
+        }
         toast({
             variant: "destructive",
             title: 'নিবন্ধন ব্যর্থ',
-            description: 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+            description: description,
         });
     }
   };
