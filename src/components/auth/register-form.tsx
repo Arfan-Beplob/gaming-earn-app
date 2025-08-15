@@ -160,6 +160,7 @@ export function RegisterForm() {
             referralCode: generateReferralCode(), // User's own unique referral code
             referredBy: referralCode || null,
             referrals: 0,
+            createdAt: new Date().toISOString(), // Add creation date
         });
 
         // Add transaction for new user's bonus

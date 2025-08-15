@@ -3,7 +3,7 @@
 
 import { useAuthRedirect } from '@/hooks/use-auth-redirect';
 import { motion } from 'framer-motion';
-import { Award, LogOut, Shield, Settings, LayoutDashboard, Menu, Users, Activity, Banknote, TrendingUp } from 'lucide-react';
+import { Award, LogOut, Shield, Settings, LayoutDashboard, Menu, Users, Activity, Banknote, TrendingUp, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,7 @@ import React from 'react';
 const navItems = [
     { href: '/admin/dashboard', label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
     { href: '/admin/users', label: 'ব্যবহারকারীগণ', icon: Users },
+    { href: '/admin/new-users', label: 'আজকের ব্যবহারকারী', icon: UserPlus },
     { href: '/admin/earnings', label: 'উপার্জন', icon: TrendingUp },
     { href: '/admin/tasks', label: 'কাজসমূহ', icon: Activity },
     { href: '/admin/withdrawals', label: 'উইথড্রল', icon: Banknote },

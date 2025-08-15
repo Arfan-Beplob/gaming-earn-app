@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, BookOpen, Lightbulb, TrendingUp } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -26,6 +26,7 @@ interface User {
     referralCode?: string;
     referrals?: number;
     daily_earnings?: number;
+    createdAt?: string;
 }
 
 const allTasks = [
@@ -46,10 +47,11 @@ interface Stats {
     activeTasks: number | null;
     totalTasks: number;
     pendingWithdrawals: number;
+    newUsersToday: number;
 }
 
 export default function AdminDashboardPage() {
-    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: null, totalTasks: allTasks.length, pendingWithdrawals: 0 });
+    const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: null, totalTasks: allTasks.length, pendingWithdrawals: 0, newUsersToday: 0 });
     const [topUsers, setTopUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -64,11 +66,18 @@ export default function AdminDashboardPage() {
         const unsubscribeUsers = onValue(usersRef, (snapshot) => {
             let usersList: User[] = [];
             let totalEarnings = 0;
+            let newUsersTodayCount = 0;
+            const today = new Date().toDateString();
+
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 usersList = Object.keys(data).map(key => {
                     const user = { id: key, ...data[key] };
-                    // Calculate total earnings from all transactions, not just balance
+                    
+                    if (user.createdAt && new Date(user.createdAt).toDateString() === today) {
+                        newUsersTodayCount++;
+                    }
+
                     if (user.transactions) {
                         totalEarnings += Object.values(user.transactions)
                             .filter((tx: any) => tx.type === 'উপার্জন')
@@ -82,7 +91,7 @@ export default function AdminDashboardPage() {
             const sortedUsers = [...usersList].sort((a, b) => (b.balance || 0) - (a.balance || 0));
             
             setTopUsers(sortedUsers.slice(0, 10));
-            setStats(prev => ({ ...prev, totalUsers, totalEarnings }));
+            setStats(prev => ({ ...prev, totalUsers, totalEarnings, newUsersToday: newUsersTodayCount }));
             setLoading(false);
         });
         
@@ -90,7 +99,6 @@ export default function AdminDashboardPage() {
         const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
             const taskSettings = snapshot.val() || {};
             const activeCount = allTasks.reduce((count, task) => {
-                // A task is enabled by default if it has no setting, or if its setting is not enabled: false
                 const isEnabled = taskSettings[task.id]?.enabled !== false;
                 return isEnabled ? count + 1 : count;
             }, 0);
@@ -167,8 +175,8 @@ export default function AdminDashboardPage() {
                 <p className="text-muted-foreground">অ্যাপ্লিকেশন পরিচালনার জন্য আপনার কন্ট্রোল সেন্টার।</p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                 <Link href="/admin/users" className="xl:col-span-1">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+                 <Link href="/admin/users" className="lg:col-span-1 xl:col-span-1">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-primary/10">
@@ -181,7 +189,20 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                 <Link href="/admin/earnings" className="xl:col-span-2">
+                 <Link href="/admin/new-users" className="lg:col-span-1 xl:col-span-1">
+                    <Card className="hover:bg-slate-100 transition-colors h-full">
+                        <CardContent className="p-4 flex items-center gap-4">
+                            <div className="p-3 rounded-full bg-blue-500/10">
+                                <UserPlus className="h-8 w-8 text-blue-500" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-muted-foreground">আজকের নতুন</p>
+                                <p className="text-2xl font-bold">{stats.newUsersToday.toLocaleString('en-US')}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                 </Link>
+                 <Link href="/admin/earnings" className="lg:col-span-2 xl:col-span-2">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-emerald-500/10">
@@ -194,7 +215,7 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                <Link href="/admin/withdrawals" className="xl:col-span-1">
+                <Link href="/admin/withdrawals" className="lg:col-span-1 xl:col-span-1">
                      <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-amber-500/10">
@@ -207,7 +228,7 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                 </Link>
-                 <Link href="/admin/tasks" className="xl:col-span-1">
+                 <Link href="/admin/tasks" className="lg:col-span-1 xl:col-span-1">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-sky-500/10">
@@ -222,7 +243,7 @@ export default function AdminDashboardPage() {
                         </CardContent>
                     </Card>
                  </Link>
-                 <Link href="/admin/settings" className="xl:col-span-1">
+                 <Link href="/admin/settings" className="lg:col-span-1 xl:col-span-1">
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-orange-500/10">
