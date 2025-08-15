@@ -10,10 +10,9 @@ import { getAuth } from "firebase/auth";
 const firebaseConfig = {
   "projectId": "task-achiever-l765x",
   "appId": "1:462297691842:web:ea272175306c90abbfed5b",
-  "storageBucket": "task-achiever-l765x.firebasestorage.app",
+  "storageBucket": "task-achiever-l765x.appspot.com",
   "apiKey": "AIzaSyB_Bckgj6Y9OBQcngsLpKqsig8qt1HAMgI",
   "authDomain": "task-achiever-l765x.firebaseapp.com",
-  "measurementId": "",
   "messagingSenderId": "462297691842"
 };
 
