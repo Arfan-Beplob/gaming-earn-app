@@ -124,9 +124,9 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                     />
                 </div>
                 <Separator />
-                 <div className="space-y-4 flex-1 flex flex-col min-h-0">
+                 <div className="space-y-2 flex-1 flex flex-col min-h-0">
                     <Label>প্রশ্ন এবং উত্তর</Label>
-                     <ScrollArea className="flex-1 pr-4 -mr-4">
+                     <ScrollArea className="flex-1 pr-4 -mr-4 h-72">
                         <div className="space-y-2">
                         {settings.questions.map((q, index) => (
                             <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
@@ -193,6 +193,7 @@ export default function AdminSettingsPage() {
 
     useEffect(() => {
         const fetchSettings = async () => {
+            setIsLoading(true);
             const settingsRef = ref(db, 'settings');
             const snapshot = await get(settingsRef);
             if (snapshot.exists()) {
@@ -218,15 +219,15 @@ export default function AdminSettingsPage() {
                     math: data.math && data.math.questions ? {
                         reward: data.math.reward?.toString() || '',
                         questions: data.math.questions
-                    } : emptyQuizState,
+                    } : { ...emptyQuizState },
                     'islamic-knowledge': data['islamic-knowledge'] && data['islamic-knowledge'].questions ? {
                         reward: data['islamic-knowledge'].reward?.toString() || '',
                         questions: data['islamic-knowledge'].questions
-                    } : emptyQuizState,
+                    } : { ...emptyQuizState },
                     'general-knowledge': data['general-knowledge'] && data['general-knowledge'].questions ? {
                         reward: data['general-knowledge'].reward?.toString() || '',
                         questions: data['general-knowledge'].questions
-                    } : emptyQuizState,
+                    } : { ...emptyQuizState },
                 });
 
                 // Other tasks
@@ -248,6 +249,12 @@ export default function AdminSettingsPage() {
                         }
                     });
                     setOfferSettings(newOfferSettings);
+                } else {
+                    const defaultOfferSettings: OfferSettings = {};
+                     offerTasks.forEach(offer => {
+                        defaultOfferSettings[offer.id] = { reward: '' };
+                    });
+                    setOfferSettings(defaultOfferSettings);
                 }
             }
             setIsLoading(false);
