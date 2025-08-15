@@ -32,7 +32,7 @@ export default function AdminEarningsPage() {
                         Object.values(user.transactions).forEach((tx: any) => {
                             if (tx.type === 'উপার্জন' && tx.amount > 0) {
                                 let sourceName = tx.description || 'অন্যান্য';
-                                // Group all referral transactions under one name, checking if the substring exists.
+                                // Group all referral transactions under one name by checking if the substring exists.
                                 if (sourceName.includes('নতুন রেফার')) {
                                     sourceName = 'নতুন রেফার';
                                 }
@@ -87,12 +87,12 @@ export default function AdminEarningsPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="relative w-full overflow-auto">
-                        <Table className="table-fixed">
+                        <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="px-2" style={{ width: '50%' }}>কাজের নাম</TableHead>
-                                    <TableHead className="text-center px-2" style={{ width: '25%' }}>কতবার সম্পন্ন হয়েছে</TableHead>
-                                    <TableHead className="text-right px-2" style={{ width: '25%' }}>মোট উপার্জন</TableHead>
+                                    <TableHead className="px-4" style={{ width: '50%' }}>কাজের নাম</TableHead>
+                                    <TableHead className="text-center px-4" style={{ width: '25%' }}>কতবার সম্পন্ন হয়েছে</TableHead>
+                                    <TableHead className="text-right px-4" style={{ width: '25%' }}>মোট উপার্জন</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -106,9 +106,9 @@ export default function AdminEarningsPage() {
                                 ) : earnings.length > 0 ? (
                                     earnings.map((source) => (
                                         <TableRow key={source.name}>
-                                            <TableCell className="font-medium whitespace-normal break-words px-2 py-3 text-sm">{source.name}</TableCell>
-                                            <TableCell className="text-center px-2 py-3 text-xs sm:text-sm">{source.count.toLocaleString('bn-BD')} বার</TableCell>
-                                            <TableCell className="text-right font-semibold whitespace-nowrap px-2 py-3 text-sm">
+                                            <TableCell className="font-medium whitespace-normal break-words px-4 py-3 text-sm">{source.name}</TableCell>
+                                            <TableCell className="text-center px-4 py-3 text-sm">{source.count.toLocaleString('bn-BD')} বার</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap px-4 py-3 text-sm">
                                                 ৳{source.total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </TableCell>
                                         </TableRow>
