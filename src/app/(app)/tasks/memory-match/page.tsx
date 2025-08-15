@@ -8,11 +8,12 @@ import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw, Star, Loader2 } from "
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push } from "firebase/database";
+import { ref, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import Confetti from 'react-confetti';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useAppContext } from '@/contexts/AppContext';
 
 const cardIcons = ['🐱', '🐶', '🐦', '🐠', '🐰', '🐢', '🦁', '🐘'];
 
@@ -57,47 +58,31 @@ const DEFAULT_LIMIT = 3;
 const DEFAULT_REWARD = 20;
 
 export default function MemoryMatchPage() {
+    const { settings, loading, userId } = useAppContext();
     const [cards, setCards] = useState(generateCards());
     const [flippedCards, setFlippedCards] = useState<number[]>([]);
     const [isChecking, setIsChecking] = useState(false);
     const [moves, setMoves] = useState(0);
     const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
-    const [isLoading, setIsLoading] = useState(true);
     const [gamesLeft, setGamesLeft] = useState(DEFAULT_LIMIT);
     const [isGameWon, setIsGameWon] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
-
-    const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                setUserId(user.uid);
-            } catch (e) { console.error("Failed to parse user from localStorage", e); }
+        if (settings && settings['memory-match']) {
+            const matchSettings = settings['memory-match'];
+            setDailyLimit(matchSettings.dailyLimit || DEFAULT_LIMIT);
+            setRewardAmount(matchSettings.reward || DEFAULT_REWARD);
+            setGamesLeft(matchSettings.dailyLimit || DEFAULT_LIMIT);
+        } else {
+             setGamesLeft(DEFAULT_LIMIT);
         }
-        
-        const settingsRef = ref(db, 'settings/memory-match');
-        const unsubscribe = onValue(settingsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const settings = snapshot.val();
-                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
-                setRewardAmount(settings.reward || DEFAULT_REWARD);
-                setGamesLeft(settings.dailyLimit || DEFAULT_LIMIT);
-            } else {
-                 setGamesLeft(DEFAULT_LIMIT);
-            }
-            setIsLoading(false);
-        });
-        
-        return () => unsubscribe();
-    }, []);
+    }, [settings]);
 
     useEffect(() => {
         if (flippedCards.length === 2) {
@@ -216,7 +201,7 @@ export default function MemoryMatchPage() {
         setIsGameStarted(true);
     };
 
-    if (isLoading) {
+    if (loading) {
          return (
             <div className="flex items-center justify-center min-h-screen">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />

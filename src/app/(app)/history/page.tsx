@@ -5,9 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ArrowDownLeft, ArrowUpRight, Ban } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { ref, onValue, off } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { useAppContext } from '@/contexts/AppContext';
+import { useMemo } from 'react';
 
 interface Transaction {
     id: string;
@@ -19,49 +18,15 @@ interface Transaction {
 }
 
 export default function HistoryPage() {
-    const [transactions, setTransactions] = useState<Transaction[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [userId, setUserId] = useState<string | null>(null);
+    const { userData, loading } = useAppContext();
 
-    useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                if (user.uid) {
-                    setUserId(user.uid);
-                }
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
-        }
-    }, []);
-
-    useEffect(() => {
-        if (!userId) return;
-
-        const transactionsRef = ref(db, `users/${userId}/transactions`);
-        
-        const listener = onValue(transactionsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const data = snapshot.val();
-                const transactionsList = Object.keys(data).map(key => ({
-                    id: key,
-                    ...data[key]
-                })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-                setTransactions(transactionsList);
-            } else {
-                setTransactions([]);
-            }
-            setLoading(false);
-        });
-
-        // Cleanup listener on component unmount
-        return () => {
-            off(transactionsRef, 'value', listener);
-        };
-
-    }, [userId]);
+    const transactions = useMemo(() => {
+        if (!userData || !userData.transactions) return [];
+        return Object.keys(userData.transactions).map(key => ({
+            id: key,
+            ...userData.transactions[key]
+        })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [userData]);
 
 
     return (

@@ -1,13 +1,14 @@
+
 'use client';
 
 import { useAuthRedirect } from '@/hooks/use-auth-redirect';
 import { motion } from 'framer-motion';
-import { Home, History, Wallet, User, Bell } from 'lucide-react';
+import { Home, History, Wallet, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AppHeader } from '@/components/app/app-header';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import { AppProvider } from '@/contexts/AppContext';
 
 const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; icon: React.ElementType; label: string; isActive: boolean }) => (
     <Link href={href} className="flex flex-col items-center gap-1 text-center">
@@ -36,27 +37,29 @@ export default function AppLayout({
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
-        <AppHeader />
-        <main className="flex-1 overflow-y-auto pb-24">
-            <motion.div
-                className="container py-6"
-                key={pathname}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-            >
-                {children}
-            </motion.div>
-        </main>
-         <footer className="fixed bottom-0 left-0 right-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.05)] border-t">
-            <nav className="container flex justify-around items-center h-20">
-                <BottomNavItem href="/dashboard" label="হোম" icon={Home} isActive={pathname === '/dashboard'} />
-                <BottomNavItem href="/history" label="হিস্টোরি" icon={History} isActive={pathname === '/history'} />
-                <BottomNavItem href="/wallet" label="ওয়ালেট" icon={Wallet} isActive={pathname === '/wallet'} />
-                <BottomNavItem href="/profile" label="প্রোফাইল" icon={User} isActive={pathname === '/profile'} />
-            </nav>
-        </footer>
-    </div>
+    <AppProvider>
+        <div className="flex flex-col min-h-screen bg-slate-50">
+            <AppHeader />
+            <main className="flex-1 overflow-y-auto pb-24">
+                <motion.div
+                    className="container py-6"
+                    key={pathname}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3 }}
+                >
+                    {children}
+                </motion.div>
+            </main>
+            <footer className="fixed bottom-0 left-0 right-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.05)] border-t">
+                <nav className="container flex justify-around items-center h-20">
+                    <BottomNavItem href="/dashboard" label="হোম" icon={Home} isActive={pathname === '/dashboard'} />
+                    <BottomNavItem href="/history" label="হিস্টোরি" icon={History} isActive={pathname === '/history'} />
+                    <BottomNavItem href="/wallet" label="ওয়ালেট" icon={Wallet} isActive={pathname === '/wallet'} />
+                    <BottomNavItem href="/profile" label="প্রোফাইল" icon={User} isActive={pathname === '/profile'} />
+                </nav>
+            </footer>
+        </div>
+    </AppProvider>
   );
 }

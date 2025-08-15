@@ -9,10 +9,11 @@ import { CheckCircle, Gift, ArrowLeft, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push } from "firebase/database";
+import { ref, runTransaction, push } from "firebase/database";
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useAppContext } from '@/contexts/AppContext';
 
 const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
@@ -135,11 +136,10 @@ const DEFAULT_LIMIT = 10;
 const DEFAULT_REWARD = 10;
 
 export default function ScratchCardPage() {
+    const { settings, loading, userId } = useAppContext();
     const [dailyLimit, setDailyLimit] = useState(DEFAULT_LIMIT);
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
-    const [isLoading, setIsLoading] = useState(true);
     const [scratchesLeft, setScratchesLeft] = useState(DEFAULT_LIMIT);
-    const [userId, setUserId] = useState<string | null>(null);
     const [showConfetti, setShowConfetti] = useState(false);
     const [currentReward, setCurrentReward] = useState(0);
     const [isCardScratched, setIsCardScratched] = useState(false);
@@ -149,29 +149,15 @@ export default function ScratchCardPage() {
     const { toast } = useToast();
 
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                setUserId(user.uid);
-            } catch (e) { console.error("Failed to parse user", e); }
+        if (settings && settings.scratch) {
+            const scratchSettings = settings.scratch;
+            setDailyLimit(scratchSettings.dailyLimit || DEFAULT_LIMIT);
+            setRewardAmount(scratchSettings.reward || DEFAULT_REWARD);
+            setScratchesLeft(scratchSettings.dailyLimit || DEFAULT_LIMIT);
+        } else {
+             setScratchesLeft(DEFAULT_LIMIT);
         }
-
-        const settingsRef = ref(db, 'settings/scratch');
-        const unsubscribe = onValue(settingsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const settings = snapshot.val();
-                setDailyLimit(settings.dailyLimit || DEFAULT_LIMIT);
-                setRewardAmount(settings.reward || DEFAULT_REWARD);
-                setScratchesLeft(settings.dailyLimit || DEFAULT_LIMIT);
-            } else {
-                 setScratchesLeft(DEFAULT_LIMIT);
-            }
-            setIsLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
+    }, [settings]);
     
     useEffect(() => {
         if(isGameStarted) {
@@ -249,7 +235,7 @@ export default function ScratchCardPage() {
         });
     }
 
-     if (isLoading) {
+     if (loading) {
          return (
             <div className="flex items-center justify-center min-h-screen">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -383,7 +369,3 @@ export default function ScratchCardPage() {
         </div>
     );
 }
-
-    
-
-    

@@ -10,66 +10,49 @@ import { CheckCircle, Puzzle, ArrowLeft, Star, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push } from "firebase/database";
+import { ref, runTransaction, push } from "firebase/database";
 import { motion } from 'framer-motion';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useAppContext } from '@/contexts/AppContext';
 
 interface QuizQuestion {
     question: string;
     answer: string;
 }
 
-const DEFAULT_REWARD = 5;
-
 export default function MathQuizPage() {
+    const { settings, loading, userId } = useAppContext();
     const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>([]);
     const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion | null>(null);
     const [answer, setAnswer] = useState('');
     const [dailyLimit, setDailyLimit] = useState(0);
-    const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
-    const [isLoading, setIsLoading] = useState(true);
+    const [rewardAmount, setRewardAmount] = useState(0);
     const [quizzesLeft, setQuizzesLeft] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
-    const [userId, setUserId] = useState<string | null>(null);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const { toast } = useToast();
 
-     const generateQuestion = (questions: QuizQuestion[]) => {
+    const generateQuestion = (questions: QuizQuestion[]) => {
         if (questions.length === 0) return null;
         const randomIndex = Math.floor(Math.random() * questions.length);
         return questions[randomIndex];
     };
-
+    
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                setUserId(user.uid);
-            } catch (e) { console.error("Failed to parse user", e); }
+        if (settings && settings.math) {
+            const mathSettings = settings.math;
+            const questions = mathSettings.questions || [];
+            const limit = questions.length;
+            
+            setDailyLimit(limit);
+            setRewardAmount(mathSettings.reward || 5);
+            setQuizzesLeft(limit);
+            setAllQuestions(questions);
+            setCurrentQuestion(generateQuestion(questions));
         }
-
-        const settingsRef = ref(db, 'settings/math');
-        const unsubscribe = onValue(settingsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const settings = snapshot.val();
-                const questions = settings.questions || [];
-                const limit = questions.length;
-                
-                setDailyLimit(limit);
-                setRewardAmount(settings.reward || DEFAULT_REWARD);
-                setQuizzesLeft(limit);
-                setAllQuestions(questions);
-                setCurrentQuestion(generateQuestion(questions));
-
-            }
-            setIsLoading(false);
-        });
-        
-        return () => unsubscribe();
-    }, []);
+    }, [settings]);
 
     const handleSubmit = () => {
         if (!answer || isSubmitting || !userId || pendingReward !== null || !currentQuestion) return;
@@ -139,9 +122,9 @@ export default function MathQuizPage() {
     }
 
     const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null || !currentQuestion;
-    const noQuestionsAvailable = !isLoading && allQuestions.length === 0;
+    const noQuestionsAvailable = !loading && allQuestions.length === 0;
 
-    if (isLoading) {
+    if (loading) {
          return (
             <div className="flex items-center justify-center min-h-screen">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />

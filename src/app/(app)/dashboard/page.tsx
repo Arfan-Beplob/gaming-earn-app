@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb } from "lucide-react";
 import Link from 'next/link';
-import { useEffect, useState } from "react";
-import { ref, onValue, runTransaction, push, get } from "firebase/database";
-import { db } from "@/lib/firebase";
+import { push, runTransaction } from "firebase/database";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAppContext } from "@/contexts/AppContext";
+import { ref } from "firebase/database";
+import { db } from "@/lib/firebase";
 
 const allEarningCards = [
     { id: 'spin', title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
@@ -38,77 +39,16 @@ const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof al
     </Link>
 )
 
-interface UserData {
-    balance: number;
-    daily_earnings: number;
-    last_bonus_collected_at?: string;
-}
-
 export default function DashboardPage() {
-  const [userData, setUserData] = useState<UserData>({ balance: 0, daily_earnings: 0 });
-  const [userId, setUserId] = useState<string | null>(null);
-  const [bonusCollected, setBonusCollected] = useState(false);
-  const [isCollecting, setIsCollecting] = useState(false);
-  const [earningCards, setEarningCards] = useState<(typeof allEarningCards)>([]);
-  const [loadingTasks, setLoadingTasks] = useState(true);
-  const { toast } = useToast();
+    const { userData, settings, loading, userId, isBonusCollected, setIsBonusCollected, isCollectingBonus, setIsCollectingBonus } = useAppContext();
+    const { toast } = useToast();
 
-  useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        if (user.uid) {
-          setUserId(user.uid);
-          const userRef = ref(db, 'users/' + user.uid);
-          const unsubscribeUser = onValue(userRef, (snapshot) => {
-            if (snapshot.exists()) {
-              const data = snapshot.val();
-              setUserData({
-                balance: data.balance || 0,
-                daily_earnings: data.daily_earnings || 0,
-                last_bonus_collected_at: data.last_bonus_collected_at,
-              });
-              
-              if (data.last_bonus_collected_at) {
-                const lastCollectedDate = new Date(data.last_bonus_collected_at).toDateString();
-                const todayDate = new Date().toDateString();
-                if (lastCollectedDate === todayDate) {
-                  setBonusCollected(true);
-                }
-              }
-            }
-          });
-          
-          const tasksRef = ref(db, 'settings/tasks');
-          const unsubscribeTasks = onValue(tasksRef, (snapshot) => {
-              if (snapshot.exists()) {
-                  const tasksData = snapshot.val();
-                  const enabledCards = allEarningCards.filter(card => tasksData[card.id]?.enabled !== false);
-                  setEarningCards(enabledCards);
-              } else {
-                  // If no settings, show all cards by default
-                  setEarningCards(allEarningCards);
-              }
-              setLoadingTasks(false);
-          });
-          
-          return () => {
-              unsubscribeUser();
-              unsubscribeTasks();
-          };
-        }
-      } catch (e) {
-        console.error("Failed to fetch user data from Firebase", e);
-        setLoadingTasks(false);
-      }
-    }
-  }, []);
+    const earningCards = settings?.tasks ? allEarningCards.filter(card => settings.tasks[card.id]?.enabled !== false) : allEarningCards;
 
-  const handleCollectBonus = () => {
-    if (!userId || bonusCollected || isCollecting) return;
+    const handleCollectBonus = () => {
+    if (!userId || isBonusCollected || isCollectingBonus) return;
     
-    setIsCollecting(true);
+    setIsCollectingBonus(true);
     const userRef = ref(db, 'users/' + userId);
     const bonusAmount = 10;
     const today = new Date();
@@ -131,8 +71,8 @@ export default function DashboardPage() {
       }
       return currentData;
     }).then(() => {
-        setBonusCollected(true);
-        setIsCollecting(false);
+        setIsBonusCollected(true);
+        setIsCollectingBonus(false);
 
         const transactionData = {
             type: 'উপার্জন',
@@ -156,7 +96,7 @@ export default function DashboardPage() {
         })
     }).catch((error) => {
         console.error("Bonus collection failed: ", error);
-        setIsCollecting(false);
+        setIsCollectingBonus(false);
         toast({
             variant: "destructive",
             title: "ব্যর্থ",
@@ -172,11 +112,11 @@ export default function DashboardPage() {
           <CardContent className="p-6 flex justify-between items-center">
               <div>
                   <p className="text-lg">আমার উপার্জন</p>
-                  <p className="text-4xl font-bold">৳{userData.balance.toLocaleString('bn-BD')}</p>
+                  <p className="text-4xl font-bold">৳{(userData?.balance || 0).toLocaleString('bn-BD')}</p>
               </div>
               <div>
                   <p className="text-md">আজকের উপার্জন</p>
-                  <p className="text-2xl font-bold text-right">৳{userData.daily_earnings.toLocaleString('bn-BD')}</p>
+                  <p className="text-2xl font-bold text-right">৳{(userData?.daily_earnings || 0).toLocaleString('bn-BD')}</p>
               </div>
           </CardContent>
         </Card>
@@ -187,19 +127,19 @@ export default function DashboardPage() {
             <div>
                 <h3 className="font-bold text-lg text-slate-800">ডেইলি বোনাস</h3>
                 <p className="text-sm text-slate-500">
-                    {bonusCollected ? 'আপনি আজকের বোনাস সংগ্রহ করেছেন' : 'প্রতিদিন আপনার বোনাস সংগ্রহ করুন'}
+                    {isBonusCollected ? 'আপনি আজকের বোনাস সংগ্রহ করেছেন' : 'প্রতিদিন আপনার বোনাস সংগ্রহ করুন'}
                 </p>
             </div>
-            <Button onClick={handleCollectBonus} disabled={bonusCollected || isCollecting}>
-                 {bonusCollected ? (
+            <Button onClick={handleCollectBonus} disabled={isBonusCollected || isCollectingBonus}>
+                 {isBonusCollected ? (
                     <>
                         সংগৃহীত
                         <Check className="ml-2 h-4 w-4" />
                     </>
                 ) : (
                     <>
-                        {isCollecting ? 'সংগ্রহ হচ্ছে...' : 'সংগ্রহ করুন'}
-                        {!isCollecting && <ArrowRight className="ml-2 h-4 w-4" />}
+                        {isCollectingBonus ? 'সংগ্রহ হচ্ছে...' : 'সংগ্রহ করুন'}
+                        {!isCollectingBonus && <ArrowRight className="ml-2 h-4 w-4" />}
                     </>
                 )}
             </Button>
@@ -209,7 +149,7 @@ export default function DashboardPage() {
       <div>
         <h2 className="text-xl font-bold text-slate-800 mb-4">উপার্জন করুন</h2>
         <div className="grid grid-cols-3 gap-4">
-          {loadingTasks ? (
+          {loading ? (
               Array.from({ length: 9 }).map((_, index) => (
                   <Card key={index}>
                       <CardContent className="p-4 flex flex-col items-center justify-center gap-3">

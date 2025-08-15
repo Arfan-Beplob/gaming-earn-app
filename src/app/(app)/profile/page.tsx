@@ -1,19 +1,18 @@
 
 'use client';
 
-import { motion } from 'framer-motion';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift, Pencil, X, Check } from "lucide-react";
-import { useEffect, useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { ref, onValue, update } from "firebase/database";
+import { ref, update } from "firebase/database";
 import { db } from '@/lib/firebase';
-import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
+import { useAppContext } from "@/contexts/AppContext";
 
 const menuItems = [
     { label: "ওয়ালেট", icon: Wallet, href: "/wallet" },
@@ -21,16 +20,6 @@ const menuItems = [
     { label: "রেফার করুন", icon: Users, href: "/refer" },
     { label: "প্রাইভেসি পলিসি", icon: ShieldCheck, href: "/privacy" },
 ];
-
-interface UserData {
-    name: string;
-    email: string;
-    photoURL?: string;
-    balance?: number;
-    referrals?: number;
-    referralCode?: string;
-    daily_earnings?: number;
-}
 
 const readFileAsDataURL = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -41,13 +30,8 @@ const readFileAsDataURL = (file: File): Promise<string> => {
     });
 };
 
-const generateReferralCode = () => {
-    return Math.random().toString(36).substring(2, 8).toUpperCase();
-};
-
 export default function ProfilePage() {
-    const [user, setUser] = useState<UserData | null>(null);
-    const [userId, setUserId] = useState<string | null>(null);
+    const { userData, loading, userId } = useAppContext();
     const [isUploading, setIsUploading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [editableName, setEditableName] = useState('');
@@ -57,45 +41,10 @@ export default function ProfilePage() {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const localUser = JSON.parse(userStr);
-                if (localUser.uid) {
-                    setUserId(localUser.uid);
-                    
-                    const userRef = ref(db, 'users/' + localUser.uid);
-                    const unsubscribe = onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            const userData = snapshot.val();
-                             // --- One-time script to add referral code ---
-                            if (userData.email === 'bmdhamura1234@gmail.com' && !userData.referralCode) {
-                                const newReferralCode = generateReferralCode();
-                                update(userRef, { referralCode: newReferralCode }).then(() => {
-                                    console.log("Referral code added for admin user.");
-                                    userData.referralCode = newReferralCode;
-                                    setUser(userData);
-                                });
-                            } else {
-                                setUser(userData);
-                            }
-                            setEditableName(userData.name);
-                        } else {
-                            handleLogout(true);
-                        }
-                    });
-                    return () => unsubscribe();
-                } else {
-                     handleLogout(true);
-                }
-            } catch (e) {
-                console.error("Failed to parse user or fetch data", e);
-                handleLogout(true);
-            }
-        } else {
-            router.push('/login');
+        if (userData) {
+            setEditableName(userData.name || '');
         }
-    }, []);
+    }, [userData]);
     
     const handleLogout = (silent = false) => {
         localStorage.removeItem('user');
@@ -139,7 +88,7 @@ export default function ProfilePage() {
     };
     
     const handleSave = async () => {
-        if (!userId || !user) return;
+        if (!userId || !userData) return;
         if(editableName.trim().length < 3) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' });
             return;
@@ -164,14 +113,14 @@ export default function ProfilePage() {
 
     const handleCancelEdit = () => {
         setIsEditing(false);
-        if (user) {
-            setEditableName(user.name);
+        if (userData) {
+            setEditableName(userData.name);
         }
     };
 
     const copyReferralCode = () => {
-        if (user?.referralCode && navigator.clipboard) {
-            navigator.clipboard.writeText(user.referralCode)
+        if (userData?.referralCode && navigator.clipboard) {
+            navigator.clipboard.writeText(userData.referralCode)
                 .then(() => {
                     toast({
                         title: 'সফল',
@@ -189,7 +138,7 @@ export default function ProfilePage() {
         }
     };
 
-    if (!user) {
+    if (loading || !userData) {
         return (
             <div className="flex items-center justify-center min-h-[calc(100vh-200px)] bg-slate-50">
                 <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -205,8 +154,8 @@ export default function ProfilePage() {
                  <CardHeader className="items-center text-center !pb-4 bg-slate-50 relative">
                      <div className="relative group">
                         <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
-                            <AvatarImage src={user.photoURL || "/default-avatar.png"} alt={user.name} data-ai-hint="user avatar" />
-                            <AvatarFallback className="text-4xl">{user.name?.charAt(0)}</AvatarFallback>
+                            <AvatarImage src={userData.photoURL || "/default-avatar.png"} alt={userData.name} data-ai-hint="user avatar" />
+                            <AvatarFallback className="text-4xl">{userData.name?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <button
                             onClick={handleAvatarClick}
@@ -230,7 +179,7 @@ export default function ProfilePage() {
                                 className="h-12 text-center text-xl font-bold"
                                 disabled={isSaving || isUploading}
                             />
-                             <CardDescription>{user.email}</CardDescription>
+                             <CardDescription>{userData.email}</CardDescription>
                             <div className="flex gap-2 justify-center">
                                 <Button size="icon" className="bg-red-500 hover:bg-red-600" onClick={handleCancelEdit} disabled={isSaving || isUploading}>
                                     <X className="h-5 w-5" />
@@ -243,15 +192,15 @@ export default function ProfilePage() {
                     ) : (
                         <div className="text-center pt-4">
                             <div className="flex items-center justify-center gap-2">
-                                <CardTitle className="text-2xl">{user.name}</CardTitle>
+                                <CardTitle className="text-2xl">{userData.name}</CardTitle>
                                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setIsEditing(true)}>
                                     <Pencil className="h-5 w-5 text-primary" />
                                 </Button>
                             </div>
-                            <CardDescription>{user.email}</CardDescription>
-                             {user?.referralCode && (
+                            <CardDescription>{userData.email}</CardDescription>
+                             {userData?.referralCode && (
                                 <div className="flex items-center justify-center gap-2 pt-2">
-                                    <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{user.referralCode}</span></p>
+                                    <p className="text-sm text-slate-500">রেফারেল কোড: <span className="font-mono text-slate-700">{userData.referralCode}</span></p>
                                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={copyReferralCode}>
                                         <Copy className="h-4 w-4 text-primary" />
                                     </Button>
@@ -263,15 +212,15 @@ export default function ProfilePage() {
                 <CardContent className="p-0">
                     <div className="grid grid-cols-3 text-center">
                         <div className="p-4">
-                            <p className="text-2xl font-bold text-primary">৳{(user.balance || 0).toLocaleString('bn-BD')}</p>
+                            <p className="text-2xl font-bold text-primary">৳{(userData.balance || 0).toLocaleString('bn-BD')}</p>
                             <p className="text-sm text-slate-500">ব্যালেন্স</p>
                         </div>
                         <div className="p-4 border-x">
-                            <p className="text-2xl font-bold text-teal-500">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</p>
+                            <p className="text-2xl font-bold text-teal-500">৳{(userData.daily_earnings || 0).toLocaleString('bn-BD')}</p>
                             <p className="text-sm text-slate-500">আজকের উপার্জন</p>
                         </div>
                         <div className="p-4">
-                            <p className="text-2xl font-bold text-indigo-500">{user.referrals || 0}</p>
+                            <p className="text-2xl font-bold text-indigo-500">{userData.referrals || 0}</p>
                             <p className="text-sm text-slate-500">রেফারেল</p>
                         </div>
                     </div>
@@ -305,4 +254,3 @@ export default function ProfilePage() {
         </div>
     );
 }
-

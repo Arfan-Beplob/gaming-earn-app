@@ -1,49 +1,17 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CheckCircle, Copy, Gift, Share2, Users } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
-import { ref, onValue } from 'firebase/database';
-import { db } from '@/lib/firebase';
 import { Skeleton } from '@/components/ui/skeleton';
-
-interface UserData {
-    referralCode: string;
-    referrals: number;
-}
+import { useAppContext } from "@/contexts/AppContext";
 
 export default function ReferPage() {
-    const [userData, setUserData] = useState<UserData | null>(null);
-    const [userId, setUserId] = useState<string | null>(null);
+    const { userData, loading } = useAppContext();
     const { toast } = useToast();
-
-    useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                if (user.uid) {
-                    setUserId(user.uid);
-                    const userRef = ref(db, 'users/' + user.uid);
-                    onValue(userRef, (snapshot) => {
-                        if (snapshot.exists()) {
-                            const data = snapshot.val();
-                            setUserData({
-                                referralCode: data.referralCode || '',
-                                referrals: data.referrals || 0
-                            });
-                        }
-                    });
-                }
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
-        }
-    }, []);
 
     const handleCopyCode = () => {
         if (!userData || !userData.referralCode) return;
@@ -102,19 +70,19 @@ export default function ReferPage() {
                     <div>
                         <p className="text-sm text-slate-500 mb-2">আপনার ইউনিক রেফারেল কোড</p>
                         <div className="flex items-center justify-center w-full max-w-sm mx-auto">
-                            {userData ? (
+                            {loading ? (
+                                <Skeleton className="h-14 w-full" />
+                            ) : (
                                 <>
                                     <Input
                                         readOnly
-                                        value={userData.referralCode}
+                                        value={userData?.referralCode || ''}
                                         className="h-14 text-center text-xl font-bold tracking-widest bg-slate-100 border-dashed"
                                     />
-                                    <Button size="icon" variant="ghost" className="h-14 w-14" onClick={handleCopyCode} disabled={!userData.referralCode}>
+                                    <Button size="icon" variant="ghost" className="h-14 w-14" onClick={handleCopyCode} disabled={!userData?.referralCode}>
                                         <Copy className="w-6 h-6" />
                                     </Button>
                                 </>
-                            ) : (
-                                <Skeleton className="h-14 w-full" />
                             )}
                         </div>
                     </div>
@@ -132,10 +100,10 @@ export default function ReferPage() {
                  <CardContent>
                     <div className="flex items-center justify-between p-4 rounded-lg bg-slate-100">
                         <p className="font-bold text-slate-700">রেফার</p>
-                        {userData ? (
-                            <p className="font-bold text-2xl text-primary">{userData.referrals}</p>
-                        ) : (
+                        {loading ? (
                             <Skeleton className="h-8 w-8" />
+                        ) : (
+                            <p className="font-bold text-2xl text-primary">{userData?.referrals || 0}</p>
                         )}
                     </div>
                  </CardContent>

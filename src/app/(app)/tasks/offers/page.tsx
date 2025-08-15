@@ -9,7 +9,8 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push, get } from "firebase/database";
+import { ref, runTransaction, push, get } from "firebase/database";
+import { useAppContext } from '@/contexts/AppContext';
 
 interface Offer {
     id: string;
@@ -26,47 +27,26 @@ const defaultOffers: Offer[] = [
 ];
 
 export default function OffersPage() {
+    const { settings, loading, userId, userData } = useAppContext();
     const [availableOffers, setAvailableOffers] = useState<Offer[]>([]);
     const [completedOffers, setCompletedOffers] = useState<string[]>([]);
     const [isSubmitting, setIsSubmitting] = useState('');
-    const [userId, setUserId] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
 
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                setUserId(user.uid);
-                if (user.uid) {
-                    const completedOffersRef = ref(db, `users/${user.uid}/completedOffers`);
-                    get(completedOffersRef).then((snapshot) => {
-                        if(snapshot.exists()) {
-                            setCompletedOffers(Object.keys(snapshot.val()));
-                        }
-                    });
-                }
-            } catch (e) { console.error("Failed to parse user from localStorage", e); }
+        if(userData?.completedOffers) {
+            setCompletedOffers(Object.keys(userData.completedOffers));
         }
-
-        const settingsRef = ref(db, 'settings/offers');
-        const unsubscribe = onValue(settingsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const settings = snapshot.val();
-                const updatedOffers = defaultOffers.map(offer => ({
-                    ...offer,
-                    reward: settings[offer.id]?.reward || offer.reward
-                }));
-                setAvailableOffers(updatedOffers);
-            } else {
-                setAvailableOffers(defaultOffers);
-            }
-            setIsLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
+        if (settings?.offers) {
+            const updatedOffers = defaultOffers.map(offer => ({
+                ...offer,
+                reward: settings.offers[offer.id]?.reward || offer.reward
+            }));
+            setAvailableOffers(updatedOffers);
+        } else {
+            setAvailableOffers(defaultOffers);
+        }
+    }, [settings, userData]);
 
     const handleCompleteOffer = (offer: Offer) => {
         if (!userId || isSubmitting || completedOffers.includes(offer.id)) return;
@@ -78,6 +58,10 @@ export default function OffersPage() {
             if (currentData) {
                 currentData.balance = (currentData.balance || 0) + offer.reward;
                 currentData.daily_earnings = (currentData.daily_earnings || 0) + offer.reward;
+                 if (!currentData.completedOffers) {
+                    currentData.completedOffers = {};
+                }
+                currentData.completedOffers[offer.id] = true;
             }
             return currentData;
         }).then(() => {
@@ -91,9 +75,6 @@ export default function OffersPage() {
             const transactionsRef = ref(db, `users/${userId}/transactions`);
             push(transactionsRef, transactionData);
             
-            const completedOfferRef = ref(db, `users/${userId}/completedOffers/${offer.id}`);
-            push(completedOfferRef, true); // Mark offer as completed
-
             toast({
                 title: (
                     <div className="flex items-center gap-2">
@@ -104,7 +85,6 @@ export default function OffersPage() {
                 description: `আপনি ৳${offer.reward} জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
-            setCompletedOffers(prev => [...prev, offer.id]);
         }).catch((error) => {
             toast({ variant: "destructive", title: "ব্যর্থ", description: "কিছু একটা সমস্যা হয়েছে।" });
         }).finally(() => {
@@ -112,7 +92,7 @@ export default function OffersPage() {
         });
     };
     
-    if (isLoading) {
+    if (loading) {
          return (
             <div className="flex items-center justify-center min-h-screen">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />

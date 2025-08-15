@@ -8,19 +8,20 @@ import { CheckCircle, ArrowLeft, PlayCircle, Clock, Star, Loader2 } from "lucide
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push } from "firebase/database";
+import { ref, runTransaction, push } from "firebase/database";
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { motion } from 'framer-motion';
+import { useAppContext } from '@/contexts/AppContext';
 
 const DEFAULT_VIDEO_DURATION = 30; // 30 seconds
 const DEFAULT_REWARD = 8;
 
 export default function VideoTaskPage() {
+    const { settings, loading, userId } = useAppContext();
     const [rewardAmount, setRewardAmount] = useState(DEFAULT_REWARD);
     const [videoDuration, setVideoDuration] = useState(DEFAULT_VIDEO_DURATION);
     const [videoUrls, setVideoUrls] = useState<string[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
     
     const [lastWatchedIndex, setLastWatchedIndex] = useState(-1);
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -33,47 +34,35 @@ export default function VideoTaskPage() {
     const [isCollecting, setIsCollecting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
 
-    const [userId, setUserId] = useState<string | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                setUserId(user.uid);
-                
-                const today = new Date().toDateString();
-                const storedDataStr = localStorage.getItem(`video_watch_${user.uid}`);
-                if(storedDataStr) {
-                    const storedData = JSON.parse(storedDataStr);
-                    if(storedData.date === today) {
-                        const newIndex = storedData.lastWatchedIndex + 1;
-                        setLastWatchedIndex(storedData.lastWatchedIndex);
-                        setCurrentVideoIndex(newIndex);
-                    } else {
-                        // Reset for new day
-                         localStorage.removeItem(`video_watch_${user.uid}`);
-                    }
+        if (userId) {
+            const today = new Date().toDateString();
+            const storedDataStr = localStorage.getItem(`video_watch_${userId}`);
+            if(storedDataStr) {
+                const storedData = JSON.parse(storedDataStr);
+                if(storedData.date === today) {
+                    const newIndex = storedData.lastWatchedIndex + 1;
+                    setLastWatchedIndex(storedData.lastWatchedIndex);
+                    setCurrentVideoIndex(newIndex);
+                } else {
+                    localStorage.removeItem(`video_watch_${userId}`);
                 }
-            } catch (e) { console.error("Failed to parse user from localStorage", e); }
-        }
-
-        const settingsRef = ref(db, 'settings/video');
-        const unsubscribe = onValue(settingsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const settings = snapshot.val();
-                setRewardAmount(settings.reward || DEFAULT_REWARD);
-                const duration = settings.duration || DEFAULT_VIDEO_DURATION;
-                setVideoDuration(duration);
-                setCountdown(duration);
-                setVideoUrls(settings.urls || []);
             }
-            setIsLoading(false);
-        });
+        }
+    }, [userId]);
 
-        return () => unsubscribe();
-    }, []);
+    useEffect(() => {
+        if (settings && settings.video) {
+            const videoSettings = settings.video;
+            setRewardAmount(videoSettings.reward || DEFAULT_REWARD);
+            const duration = videoSettings.duration || DEFAULT_VIDEO_DURATION;
+            setVideoDuration(duration);
+            setCountdown(duration);
+            setVideoUrls(videoSettings.urls || []);
+        }
+    }, [settings]);
 
     useEffect(() => {
         let timer: NodeJS.Timeout;
@@ -156,7 +145,7 @@ export default function VideoTaskPage() {
     const progressValue = isWatching ? ((videoDuration - countdown) / videoDuration) * 100 : 0;
     const videosLeft = videoUrls.length - (lastWatchedIndex + 1);
     
-     if (isLoading) {
+     if (loading) {
          return (
             <div className="flex items-center justify-center min-h-screen">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />

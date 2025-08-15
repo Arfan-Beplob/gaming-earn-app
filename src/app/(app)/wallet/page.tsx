@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy, MessageSquareWarning } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
@@ -26,6 +26,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import { useAppContext } from '@/contexts/AppContext';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -48,74 +49,32 @@ interface Transaction {
 }
 
 export default function WalletPage() {
-    const [currentBalance, setCurrentBalance] = useState(0);
-    const [userName, setUserName] = useState('');
+    const { userData, loading, userId } = useAppContext();
     const [selectedMethod, setSelectedMethod] = useState<WithdrawalMethod | null>(null);
     const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
     const [accountNumber, setAccountNumber] = useState('');
     const [amount, setAmount] = useState('');
-    const [userId, setUserId] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [withdrawals, setWithdrawals] = useState<Transaction[]>([]);
-    const [loading, setLoading] = useState(true);
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const { toast } = useToast();
 
-     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                if (user.uid) {
-                    setUserId(user.uid);
-                    const userRef = ref(db, 'users/' + user.uid);
-                    
-                    const userUnsubscribe = onValue(userRef, (snapshot) => {
-                        if(snapshot.exists()) {
-                            const userData = snapshot.val();
-                            setCurrentBalance(userData.balance || 0);
-                            setUserName(userData.name || '');
-                        }
-                    });
+    const withdrawals = useMemo(() => {
+        if (!userData || !userData.transactions) return [];
+        return Object.values(userData.transactions)
+            .filter((tx: any) => tx.type === 'উত্তোলন')
+            .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()) as Transaction[];
+    }, [userData]);
 
-                    const transactionsRef = ref(db, `users/${user.uid}/transactions`);
-                    const withdrawalsQuery = query(transactionsRef, orderByChild('type'), equalTo('উত্তোলন'));
-
-                    const withdrawalsUnsubscribe = onValue(withdrawalsQuery, (snapshot) => {
-                         if (snapshot.exists()) {
-                            const data = snapshot.val();
-                            const transactionsList: Transaction[] = Object.keys(data).map(key => ({
-                                id: key,
-                                ...data[key]
-                            })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-                            setWithdrawals(transactionsList);
-                        } else {
-                            setWithdrawals([]);
-                        }
-                        setLoading(false);
-                    });
-                    
-                    return () => {
-                        userUnsubscribe();
-                        withdrawalsUnsubscribe();
-                    };
-                }
-            } catch (e) {
-                console.error("Failed to fetch data from Firebase", e);
-                setLoading(false);
-            }
-        }
-    }, []);
 
     const handleWithdrawClick = (method: WithdrawalMethod) => {
-        if(currentBalance < method.min) return;
+        if((userData?.balance || 0) < method.min) return;
         setSelectedMethod(method);
         setIsWithdrawDialogOpen(true);
     };
     
     const handleConfirmWithdrawal = async () => {
-        if (!selectedMethod || !userId || isSubmitting) return;
+        if (!selectedMethod || !userId || isSubmitting || !userData) return;
 
         const withdrawalAmount = parseFloat(amount);
         if (isNaN(withdrawalAmount) || withdrawalAmount <= 0) {
@@ -126,7 +85,7 @@ export default function WalletPage() {
             toast({ variant: 'destructive', title: 'ভুল', description: `সর্বনিম্ন উইথড্র পরিমাণ ৳${selectedMethod.min}` });
             return;
         }
-        if (withdrawalAmount > currentBalance) {
+        if (withdrawalAmount > userData.balance) {
             toast({ variant: 'destructive', title: 'ব্যালেন্স নেই', description: 'আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।' });
             return;
         }
@@ -149,7 +108,7 @@ export default function WalletPage() {
         const transactionData = {
             id: transactionId,
             userId: userId,
-            userName: userName,
+            userName: userData.name,
             type: 'উত্তোলন' as 'উত্তোলন',
             description: `${selectedMethod.name} উইথড্র`,
             amount: -withdrawalAmount, // Negative amount for withdrawal
@@ -211,6 +170,7 @@ export default function WalletPage() {
     }
     
     const copyToClipboard = (text: string) => {
+        if (!text) return;
         navigator.clipboard.writeText(text);
         toast({ title: 'কপি করা হয়েছে', description: 'লেনদেন আইডি কপি করা হয়েছে।' });
     };
@@ -251,7 +211,7 @@ export default function WalletPage() {
             <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground shadow-lg">
                 <CardContent className="p-6 text-center">
                     <p className="text-lg opacity-80">বর্তমান ব্যালেন্স</p>
-                    <p className="text-5xl font-bold tracking-tight">৳{currentBalance.toLocaleString('bn-BD')}</p>
+                    <p className="text-5xl font-bold tracking-tight">৳{(userData?.balance || 0).toLocaleString('bn-BD')}</p>
                 </CardContent>
             </Card>
 
@@ -267,8 +227,8 @@ export default function WalletPage() {
                 
                 <div className="grid grid-cols-2 gap-4">
                     {withdrawalMethods.map((method) => {
-                        const isDisabled = currentBalance < method.min;
-                        const progress = Math.min((currentBalance / method.min) * 100, 100);
+                        const isDisabled = (userData?.balance || 0) < method.min;
+                        const progress = Math.min(((userData?.balance || 0) / method.min) * 100, 100);
                         return (
                             <motion.div
                                 key={method.name}

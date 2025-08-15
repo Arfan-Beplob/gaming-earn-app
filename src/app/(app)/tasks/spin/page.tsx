@@ -10,9 +10,10 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, runTransaction, push } from "firebase/database";
+import { ref, runTransaction, push } from "firebase/database";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import Confetti from 'react-confetti';
+import { useAppContext } from "@/contexts/AppContext";
 
 const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
     const NUM_SEGMENTS = rewards.length;
@@ -81,49 +82,32 @@ const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }
 
 
 export default function SpinWheelPage() {
+    const { settings, loading, userId } = useAppContext();
     const [rewards, setRewards] = useState<number[]>([]);
     const [dailyLimit, setDailyLimit] = useState(5);
-    const [isLoading, setIsLoading] = useState(true);
     const [isSpinning, setIsSpinning] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [spinsLeft, setSpinsLeft] = useState(dailyLimit);
     const [rotation, setRotation] = useState(0);
-    const [userId, setUserId] = useState<string | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
     const { toast } = useToast();
     
     useEffect(() => {
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            try {
-                const user = JSON.parse(userStr);
-                setUserId(user.uid);
-            } catch (e) {
-                console.error("Failed to parse user from localStorage", e);
-            }
+        if (settings && settings.spinWheel) {
+            const spinSettings = settings.spinWheel;
+            setRewards(spinSettings.rewards || [10, 5, 50, 1, 20, 0, 15, 2]); // Fallback rewards
+            const limit = spinSettings.dailyLimit || 5; // Fallback limit
+            setDailyLimit(limit);
+            setSpinsLeft(limit);
+        } else {
+            // Fallback settings if nothing in DB
+            setRewards([10, 5, 50, 1, 20, 0, 15, 2]);
+            setDailyLimit(5);
+            setSpinsLeft(5);
         }
-
-        const settingsRef = ref(db, 'settings/spinWheel');
-        const unsubscribe = onValue(settingsRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const settings = snapshot.val();
-                setRewards(settings.rewards || [10, 5, 50, 1, 20, 0, 15, 2]); // Fallback rewards
-                const limit = settings.dailyLimit || 5; // Fallback limit
-                setDailyLimit(limit);
-                setSpinsLeft(limit);
-            } else {
-                // Fallback settings if nothing in DB
-                setRewards([10, 5, 50, 1, 20, 0, 15, 2]);
-                setDailyLimit(5);
-                setSpinsLeft(5);
-            }
-            setIsLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, []);
+    }, [settings]);
 
     const handleSpin = () => {
         if (spinsLeft <= 0) {
@@ -212,6 +196,14 @@ export default function SpinWheelPage() {
         }
     }
 
+    if (loading) {
+         return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            </div>
+        );
+    }
+
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -266,7 +258,7 @@ export default function SpinWheelPage() {
                     <Card className="overflow-hidden shadow-lg">
                         <CardContent className="p-6 flex flex-col items-center text-center">
                              <div className="relative w-64 h-64 md:w-72 md:h-72 mb-8 flex items-center justify-center">
-                               {isLoading ? (
+                               {loading ? (
                                     <Loader2 className="w-16 h-16 animate-spin text-primary" />
                                ) : (
                                 <>
