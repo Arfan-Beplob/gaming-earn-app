@@ -43,8 +43,6 @@ interface QuizSettings {
     questions: QuizQuestion[];
 }
 
-type QuizType = 'math' | 'islamic' | 'general';
-
 const allTasks = [
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
@@ -65,20 +63,18 @@ export default function AdminSettingsPage() {
     });
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     
-    const [allQuizSettings, setAllQuizSettings] = useState<{ [key in QuizType]: QuizSettings }>({
-        math: { reward: '', questions: [{ question: '', answer: '' }] },
-        islamic: { reward: '', questions: [{ question: '', answer: '' }] },
-        general: { reward: '', questions: [{ question: '', answer: '' }] }
-    });
-
+    const [mathQuizSettings, setMathQuizSettings] = useState<QuizSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
+    const [islamicQuizSettings, setIslamicQuizSettings] = useState<QuizSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
+    const [generalQuizSettings, setGeneralQuizSettings] = useState<QuizSettings>({ reward: '', questions: [{ question: '', answer: '' }] });
+    
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
     const { toast } = useToast();
 
     useEffect(() => {
-        const settingsRef = ref(db, 'settings');
-        
-        get(settingsRef).then((snapshot) => {
+        const fetchSettings = async () => {
+            const settingsRef = ref(db, 'settings');
+            const snapshot = await get(settingsRef);
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 
@@ -98,25 +94,29 @@ export default function AdminSettingsPage() {
                     });
                 }
 
-                // Quizzes
-                const dbKeys: { [key in QuizType]: string } = {
-                    math: 'math',
-                    islamic: 'islamic-knowledge',
-                    general: 'general-knowledge'
-                };
-                
-                let newAllQuizSettings = { ...allQuizSettings };
-                for (const key in dbKeys) {
-                    const quizKey = key as QuizType;
-                    const dbKey = dbKeys[quizKey];
-                    if (data[dbKey]) {
-                        newAllQuizSettings[quizKey] = {
-                            reward: data[dbKey].reward?.toString() || '',
-                            questions: Array.isArray(data[dbKey].questions) && data[dbKey].questions.length > 0 ? data[dbKey].questions : [{ question: '', answer: '' }]
-                        };
-                    }
+                // Math Quiz
+                if (data.math) {
+                    setMathQuizSettings({
+                        reward: data.math.reward?.toString() || '',
+                        questions: Array.isArray(data.math.questions) && data.math.questions.length > 0 ? data.math.questions : [{ question: '', answer: '' }]
+                    });
                 }
-                setAllQuizSettings(newAllQuizSettings);
+
+                 // Islamic Quiz
+                if (data['islamic-knowledge']) {
+                    setIslamicQuizSettings({
+                        reward: data['islamic-knowledge'].reward?.toString() || '',
+                        questions: Array.isArray(data['islamic-knowledge'].questions) && data['islamic-knowledge'].questions.length > 0 ? data['islamic-knowledge'].questions : [{ question: '', answer: '' }]
+                    });
+                }
+
+                // General Quiz
+                if (data['general-knowledge']) {
+                    setGeneralQuizSettings({
+                        reward: data['general-knowledge'].reward?.toString() || '',
+                        questions: Array.isArray(data['general-knowledge'].questions) && data['general-knowledge'].questions.length > 0 ? data['general-knowledge'].questions : [{ question: '', answer: '' }]
+                    });
+                }
 
                 // Other tasks
                 const newTaskSettings: { [key: string]: TaskSetting } = {};
@@ -140,8 +140,8 @@ export default function AdminSettingsPage() {
                 }
             }
             setIsLoading(false);
-        });
-
+        };
+        fetchSettings();
     }, []);
 
     const handleSaveSettings = (key: string, settings: any) => {
@@ -236,60 +236,11 @@ export default function AdminSettingsPage() {
         handleSaveSettings('offers', updates);
     }
     
-    const handleQuizQuestionChange = (
-        quizType: QuizType,
-        index: number,
-        field: 'question' | 'answer',
-        value: string
+    const handleSaveQuizSettings = (
+        quizType: 'math' | 'islamic' | 'general',
+        state: QuizSettings,
+        dbKey: string
     ) => {
-        setAllQuizSettings(prevState => {
-            const newState = { ...prevState };
-            const newQuestions = [...newState[quizType].questions];
-            newQuestions[index] = { ...newQuestions[index], [field]: value };
-            newState[quizType] = { ...newState[quizType], questions: newQuestions };
-            return newState;
-        });
-    };
-
-    const addQuizQuestion = (quizType: QuizType) => {
-        setAllQuizSettings(prevState => {
-            const newState = { ...prevState };
-            const newQuestions = [...newState[quizType].questions, { question: '', answer: '' }];
-            newState[quizType] = { ...newState[quizType], questions: newQuestions };
-            return newState;
-        });
-    };
-
-    const removeQuizQuestion = (quizType: QuizType, index: number) => {
-        setAllQuizSettings(prevState => {
-            const newState = { ...prevState };
-            let newQuestions = newState[quizType].questions.filter((_, i) => i !== index);
-            if (newQuestions.length === 0) {
-                newQuestions = [{ question: '', answer: '' }];
-            }
-            newState[quizType] = { ...newState[quizType], questions: newQuestions };
-            return newState;
-        });
-    };
-    
-     const handleQuizRewardChange = (quizType: QuizType, value: string) => {
-        setAllQuizSettings(prevState => ({
-            ...prevState,
-            [quizType]: {
-                ...prevState[quizType],
-                reward: value
-            }
-        }));
-    };
-
-    const handleSaveQuizSettings = (quizType: QuizType) => {
-        const state = allQuizSettings[quizType];
-        const dbKey = {
-            math: 'math',
-            islamic: 'islamic-knowledge',
-            general: 'general-knowledge'
-        }[quizType];
-
         const reward = parseInt(state.reward, 10);
         const questions = state.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
 
@@ -318,13 +269,34 @@ export default function AdminSettingsPage() {
         quizType,
         title,
         icon: Icon,
+        settings,
+        setSettings
     }: {
-        quizType: QuizType,
+        quizType: 'math' | 'islamic' | 'general',
         title: string,
         icon: React.ElementType,
+        settings: QuizSettings,
+        setSettings: React.Dispatch<React.SetStateAction<QuizSettings>>
     }) => {
-        const settings = allQuizSettings[quizType];
         const dbKey = { math: 'math', islamic: 'islamic-knowledge', general: 'general-knowledge' }[quizType];
+        
+        const handleQuestionChange = (index: number, field: 'question' | 'answer', value: string) => {
+            const newQuestions = [...settings.questions];
+            newQuestions[index] = { ...newQuestions[index], [field]: value };
+            setSettings(prev => ({ ...prev, questions: newQuestions }));
+        };
+
+        const addQuestion = () => {
+            setSettings(prev => ({ ...prev, questions: [...prev.questions, { question: '', answer: '' }] }));
+        };
+
+        const removeQuestion = (index: number) => {
+            let newQuestions = settings.questions.filter((_, i) => i !== index);
+            if (newQuestions.length === 0) {
+                newQuestions = [{ question: '', answer: '' }];
+            }
+            setSettings(prev => ({ ...prev, questions: newQuestions }));
+        };
 
         return (
             <Card className="lg:row-span-2">
@@ -340,7 +312,7 @@ export default function AdminSettingsPage() {
                             type="number"
                             placeholder="5"
                             value={settings.reward}
-                            onChange={(e) => handleQuizRewardChange(quizType, e.target.value)}
+                            onChange={(e) => setSettings(p => ({...p, reward: e.target.value}))}
                             disabled={savingStates[dbKey]}
                         />
                     </div>
@@ -352,21 +324,21 @@ export default function AdminSettingsPage() {
                                 <Input
                                     placeholder={`প্রশ্ন #${index + 1}`}
                                     value={q.question}
-                                    onChange={(e) => handleQuizQuestionChange(quizType, index, 'question', e.target.value)}
+                                    onChange={(e) => handleQuestionChange(index, 'question', e.target.value)}
                                     disabled={savingStates[dbKey]}
                                     className="flex-1"
                                 />
                                 <Input
                                     placeholder="সঠিক উত্তর"
                                     value={q.answer}
-                                    onChange={(e) => handleQuizQuestionChange(quizType, index, 'answer', e.target.value)}
+                                    onChange={(e) => handleQuestionChange(index, 'answer', e.target.value)}
                                     disabled={savingStates[dbKey]}
                                     className="w-full md:w-32"
                                 />
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    onClick={() => removeQuizQuestion(quizType, index)}
+                                    onClick={() => removeQuestion(index)}
                                     disabled={savingStates[dbKey] || settings.questions.length === 1}
                                     className="text-red-500 hover:text-red-600"
                                 >
@@ -374,12 +346,12 @@ export default function AdminSettingsPage() {
                                 </Button>
                             </div>
                         ))}
-                         <Button variant="outline" size="sm" onClick={() => addQuizQuestion(quizType)} disabled={savingStates[dbKey]} className="mt-2">
+                         <Button variant="outline" size="sm" onClick={addQuestion} disabled={savingStates[dbKey]} className="mt-2">
                             <PlusCircle className="mr-2 h-4 w-4" />
                             প্রশ্ন যোগ করুন
                         </Button>
                     </div>
-                    <Button onClick={() => handleSaveQuizSettings(quizType)} disabled={savingStates[dbKey]} className="w-full">
+                    <Button onClick={() => handleSaveQuizSettings(quizType, settings, dbKey)} disabled={savingStates[dbKey]} className="w-full">
                         {savingStates[dbKey] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                         {title} সেভ করুন
                     </Button>
@@ -538,16 +510,22 @@ export default function AdminSettingsPage() {
                     quizType="math"
                     title="ম্যাথ কুইজ সেটিংস"
                     icon={Puzzle}
+                    settings={mathQuizSettings}
+                    setSettings={setMathQuizSettings}
                  />
                  <QuizSettingsCard 
                     quizType="islamic"
                     title="ইসলামিক জ্ঞান সেটিংস"
                     icon={BookOpen}
+                    settings={islamicQuizSettings}
+                    setSettings={setIslamicQuizSettings}
                  />
                  <QuizSettingsCard 
                     quizType="general"
                     title="সাধারণ জ্ঞান সেটিংস"
                     icon={Lightbulb}
+                    settings={generalQuizSettings}
+                    setSettings={setGeneralQuizSettings}
                  />
 
                  {/* Offers Card */}
@@ -583,3 +561,4 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
+
