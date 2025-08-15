@@ -6,7 +6,13 @@ import { z } from 'zod';
 import { Resend } from 'resend';
 
 // Ensure RESEND_API_KEY is set in your environment variables
-const resend = new Resend(process.env.RESEND_API_KEY);
+let resend: Resend | null = null;
+try {
+    resend = new Resend(process.env.RESEND_API_KEY);
+} catch (error) {
+    console.error("Failed to initialize Resend. Please check your RESEND_API_KEY environment variable.", error);
+}
+
 
 const EmailInputSchema = z.object({
   to: z.string().email(),
@@ -30,6 +36,12 @@ const sendEmailFlow = ai.defineFlow(
     }),
   },
   async (input) => {
+    if (!resend) {
+        const errorMessage = 'Resend is not configured. Please provide a valid RESEND_API_KEY.';
+        console.error(errorMessage);
+        return { success: false, message: errorMessage };
+    }
+      
     try {
       const emailHtml = `
         <!DOCTYPE html>
