@@ -44,16 +44,16 @@ export function LoginForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    try {
-      // Step 1: Check for admin credentials from RTDB first.
-      const adminCredsRef = ref(db, 'admin/credentials');
-      const adminSnapshot = await get(adminCredsRef);
+    // Step 1: Check for admin credentials from RTDB first.
+    const adminCredsRef = ref(db, 'admin/credentials');
+    const adminSnapshot = await get(adminCredsRef);
 
-      if (adminSnapshot.exists()) {
-        const adminCreds = adminSnapshot.val();
+    if (adminSnapshot.exists()) {
+      const adminCreds = adminSnapshot.val();
 
-        // If email and password match admin credentials, log in as admin.
-        if (values.email === adminCreds.email && values.password === adminCreds.password) {
+      // If email matches admin email, ONLY check against admin password.
+      if (values.email === adminCreds.email) {
+        if (values.password === adminCreds.password) {
           const adminUser = {
             uid: btoa(values.email), // Simple UID for admin session
             name: 'অ্যাডমিন',
@@ -65,12 +65,22 @@ export function LoginForm() {
             title: 'লগইন সফল',
             description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
           });
-          router.push('/admin/dashboard');
+          router.replace('/admin/dashboard');
           return; // CRITICAL: Stop execution after successful admin login.
+        } else {
+            // If email matches but password doesn't, show error and stop.
+            toast({
+                variant: 'destructive',
+                title: 'লগইন ব্যর্থ',
+                description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+            });
+            return;
         }
       }
+    }
 
-      // Step 2: If not admin or admin credentials don't match, try regular user login
+    // Step 2: If email did not match admin email, proceed with regular user login.
+    try {
       const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
@@ -110,7 +120,7 @@ export function LoginForm() {
           title: 'লগইন সফল',
           description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
         });
-        router.push('/dashboard');
+        router.replace('/dashboard');
       } else {
         toast({
           variant: 'destructive',
