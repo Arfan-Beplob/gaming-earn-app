@@ -106,12 +106,12 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     }, [settings, onSettingsChange, quizType]);
 
     return (
-        <Card className="lg:row-span-2 flex flex-col">
+        <Card className="lg:row-span-2">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Icon className="w-6 h-6"/> {title}</CardTitle>
                 <CardDescription>{title} এর পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 flex-1 flex flex-col">
+            <CardContent className="space-y-6">
                  <div className="space-y-2">
                     <Label htmlFor={`${quizType}-reward`}>প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
                     <Input
@@ -124,9 +124,9 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                     />
                 </div>
                 <Separator />
-                 <div className="space-y-2 flex-1 flex flex-col min-h-0">
+                <div className="space-y-2">
                     <Label>প্রশ্ন এবং উত্তর</Label>
-                     <ScrollArea className="flex-1 pr-4 -mr-4 h-72">
+                     <ScrollArea className="h-72 pr-4 -mr-4">
                         <div className="space-y-2">
                         {settings.questions.map((q, index) => (
                             <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
@@ -157,12 +157,12 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                         ))}
                         </div>
                     </ScrollArea>
-                     <Button variant="outline" size="sm" onClick={addQuestion} disabled={isSaving} className="mt-2 shrink-0">
+                     <Button variant="outline" size="sm" onClick={addQuestion} disabled={isSaving} className="mt-2">
                         <PlusCircle className="mr-2 h-4 w-4" />
                         প্রশ্ন যোগ করুন
                     </Button>
                 </div>
-                <Button onClick={onSave} disabled={isSaving} className="w-full mt-auto">
+                <Button onClick={onSave} disabled={isSaving} className="w-full">
                     {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                     {title} সেভ করুন
                 </Button>
