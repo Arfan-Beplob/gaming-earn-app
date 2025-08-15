@@ -45,7 +45,7 @@ export function LoginForm() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-      // Step 1: Check for admin credentials first.
+      // Step 1: Check for admin credentials from RTDB first.
       const adminCredsRef = ref(db, 'admin/credentials');
       const adminSnapshot = await get(adminCredsRef);
 
@@ -55,7 +55,7 @@ export function LoginForm() {
         // If email and password match admin credentials, log in as admin.
         if (values.email === adminCreds.email && values.password === adminCreds.password) {
           const adminUser = {
-            uid: btoa(values.email),
+            uid: btoa(values.email), // Simple UID for admin session
             name: 'অ্যাডমিন',
             email: values.email,
             isAdmin: true
@@ -66,11 +66,11 @@ export function LoginForm() {
             description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
           });
           router.push('/admin/dashboard');
-          return; // Stop execution after successful admin login.
+          return; // CRITICAL: Stop execution after successful admin login.
         }
       }
 
-      // Step 2: If not admin or credentials don't match, try regular user login
+      // Step 2: If not admin or admin credentials don't match, try regular user login
       try {
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
