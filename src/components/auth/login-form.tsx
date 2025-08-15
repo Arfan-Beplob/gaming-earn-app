@@ -63,11 +63,10 @@ export function LoginForm() {
                     description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
                 });
                 router.replace('/admin/dashboard');
-                return; // Critical: Stop execution after successful admin login.
+                return; 
             }
         }
 
-        // If not admin, proceed with regular user Firebase Auth.
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
