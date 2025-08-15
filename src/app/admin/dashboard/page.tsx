@@ -8,26 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { ref, onValue, get } from "firebase/database";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { update } from "firebase/database";
+import type { User as UserType } from '@/lib/types';
+import { UserDetailsDialog } from '@/components/admin/user-details-dialog';
 
-interface User {
-    id: string;
-    name: string;
-    email: string;
-    balance: number;
-    status: 'Active' | 'Banned';
-    referralCode?: string;
-    referrals?: number;
-    daily_earnings?: number;
-    createdAt?: string;
-}
 
 const allTasks = [
     { id: 'spin', title: "স্পিন হুইল" },
@@ -52,19 +38,16 @@ interface Stats {
 
 export default function AdminDashboardPage() {
     const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalEarnings: 0, activeTasks: null, totalTasks: allTasks.length, pendingWithdrawals: 0, newUsersToday: 0 });
-    const [topUsers, setTopUsers] = useState<User[]>([]);
+    const [topUsers, setTopUsers] = useState<UserType[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedUser, setSelectedUser] = useState<User | null>(null);
-    const [editableUser, setEditableUser] = useState<Partial<User> | null>(null);
+    const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-    const [isEditing, setIsEditing] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
         const usersRef = ref(db, 'users');
         const unsubscribeUsers = onValue(usersRef, (snapshot) => {
-            let usersList: User[] = [];
+            let usersList: UserType[] = [];
             let totalEarnings = 0;
             let newUsersTodayCount = 0;
             const today = new Date().toDateString();
@@ -123,48 +106,40 @@ export default function AdminDashboardPage() {
         };
     }, []);
 
-    const handleUserClick = async (user: User) => {
+    const handleUserClick = async (user: UserType) => {
         try {
             const userRef = ref(db, `users/${user.id}`);
             const snapshot = await get(userRef);
             if (snapshot.exists()) {
                 const fullUserData = { id: user.id, ...snapshot.val() };
                 setSelectedUser(fullUserData);
-                setEditableUser(fullUserData);
                 setIsDetailsOpen(true);
-                setIsEditing(false);
             }
         } catch (error) {
             console.error("Failed to fetch user details:", error);
             toast({ variant: "destructive", title: "ব্যর্থ", description: "ব্যবহারকারীর তথ্য আনা যায়নি।" });
         }
     };
-
-    const handleInputChange = (field: keyof User, value: string | number) => {
-        if (editableUser) {
-            setEditableUser({ ...editableUser, [field]: value });
-        }
-    };
-
-    const handleSave = async () => {
+    
+    const handleSave = async (editableUser: Partial<UserType>) => {
         if (!editableUser || !editableUser.id) return;
-        setIsSaving(true);
         try {
             const userRef = ref(db, `users/${editableUser.id}`);
-            const updates: Partial<User> = {
+            const updates: Partial<UserType> = {
                 name: editableUser.name,
                 balance: Number(editableUser.balance) || 0,
                 status: editableUser.status,
             };
             await update(userRef, updates);
             toast({ title: "সফল", description: "ব্যবহারকারীর তথ্য আপডেট করা হয়েছে।" });
-            setIsEditing(false);
-            setSelectedUser({ ...selectedUser!, ...updates });
+            
+            // Optimistically update local state
+            setTopUsers(prevUsers => prevUsers.map(u => u.id === editableUser.id ? { ...u, ...updates } : u));
+            setSelectedUser(prev => prev ? { ...prev, ...updates } as UserType : null);
+
         } catch (error) {
             console.error("Failed to save user details:", error);
             toast({ variant: "destructive", title: "ব্যর্থ", description: "তথ্য সেভ করা যায়নি।" });
-        } finally {
-            setIsSaving(false);
         }
     };
 
@@ -305,97 +280,13 @@ export default function AdminDashboardPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-                <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                        <DialogTitle>ব্যবহারকারীর বিবরণ</DialogTitle>
-                         <DialogDescription>
-                           {isEditing ? `${selectedUser?.name}-এর তথ্য সম্পাদনা করুন।` : `${selectedUser?.name}-এর বিস্তারিত তথ্য।`}
-                        </DialogDescription>
-                    </DialogHeader>
-                    {selectedUser && editableUser && (
-                         <div className="space-y-4 py-4">
-                            {isEditing ? (
-                                <>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="name">নাম</Label>
-                                        <Input id="name" value={editableUser.name || ''} onChange={(e) => handleInputChange('name', e.target.value)} disabled={isSaving} />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="balance">ব্যালেন্স</Label>
-                                        <Input id="balance" type="number" value={editableUser.balance || 0} onChange={(e) => handleInputChange('balance', Number(e.target.value))} disabled={isSaving}/>
-                                    </div>
-                                     <div className="space-y-2">
-                                        <Label htmlFor="status">স্ট্যাটাস</Label>
-                                        <Select value={editableUser.status} onValueChange={(value: 'Active' | 'Banned') => handleInputChange('status', value)} disabled={isSaving}>
-                                            <SelectTrigger id="status">
-                                                <SelectValue placeholder="স্ট্যাটাস নির্বাচন করুন" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Active">সক্রিয়</SelectItem>
-                                                <SelectItem value="Banned">নিষিদ্ধ</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <p className="text-xs text-muted-foreground">ইমেল, রেফারেল কোড ইত্যাদি পরিবর্তন করা যাবে না।</p>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">নাম</span>
-                                        <span className="font-semibold">{selectedUser.name}</span>
-                                    </div>
-                                     <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">ইমেল</span>
-                                        <span className="font-semibold">{selectedUser.email}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
-                                        <span className="font-semibold">৳{(selectedUser.balance || 0).toLocaleString('bn-BD')}</span>
-                                    </div>
-                                     <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
-                                        <span className="font-semibold">৳{(selectedUser.daily_earnings || 0).toLocaleString('bn-BD')}</span>
-                                    </div>
-                                     <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
-                                        <span className="font-mono">{selectedUser.referralCode || 'N/A'}</span>
-                                    </div>
-                                     <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
-                                        <span className="font-semibold">{selectedUser.referrals || 0}</span>
-                                    </div>
-                                     <div className="flex justify-between items-center">
-                                        <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
-                                         <Badge variant={selectedUser.status === 'Active' ? 'default' : 'destructive'} className={`${selectedUser.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                            {selectedUser.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
-                                        </Badge>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    )}
-                    <DialogFooter className="sm:justify-between">
-                        {isEditing ? (
-                             <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল</Button>
-                        ) : (
-                            <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>বন্ধ করুন</Button>
-                        )}
-                        
-                        {isEditing ? (
-                             <Button onClick={handleSave} disabled={isSaving}>
-                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                সেভ করুন
-                            </Button>
-                        ) : (
-                             <Button onClick={() => setIsEditing(true)}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                সম্পাদনা করুন
-                            </Button>
-                        )}
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <UserDetailsDialog
+                user={selectedUser}
+                isOpen={isDetailsOpen}
+                onOpenChange={setIsDetailsOpen}
+                onSave={handleSave}
+            />
+
         </div>
     );
 }

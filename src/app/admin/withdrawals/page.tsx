@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
-import { ref, onValue, update, runTransaction, get } from 'firebase/database';
-import { Loader2, Check, X, Clock, User, Phone, Calendar, Hash, Copy, MessageSquareWarning, Banknote } from 'lucide-react';
+import { ref, onValue, update, runTransaction } from 'firebase/database';
+import { Loader2, Check, X, Clock, User, Phone, Calendar, Banknote } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -20,18 +20,9 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import type { WithdrawalRequest } from '@/lib/types';
+import { WithdrawalDetailsDialog } from '@/components/admin/withdrawal-details-dialog';
 
-interface WithdrawalRequest {
-    id: string;
-    userId: string;
-    userName: string;
-    amount: number;
-    method: string;
-    accountNumber: string;
-    date: string;
-    status: 'অপেক্ষমান' | 'সম্পন্ন' | 'ব্যর্থ';
-    failureReason?: string;
-}
 
 export default function AdminWithdrawalsPage() {
     const [requests, setRequests] = useState<WithdrawalRequest[]>([]);
@@ -111,14 +102,14 @@ export default function AdminWithdrawalsPage() {
             setSelectedRequest(null);
         }
     };
-
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        toast({ title: 'কপি করা হয়েছে' });
+    
+    const openDetailsDialog = (request: WithdrawalRequest) => {
+        setSelectedRequest(request);
+        setIsDetailsOpen(true);
     };
 
     const RequestItem = ({ request }: { request: WithdrawalRequest }) => (
-        <Card className="p-4 cursor-pointer hover:bg-slate-50" onClick={() => { setSelectedRequest(request); setIsDetailsOpen(true); }}>
+        <Card className="p-4 cursor-pointer hover:bg-slate-50" onClick={() => openDetailsDialog(request)}>
             <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div className="flex-1 space-y-2">
                      <div className="flex items-center gap-2">
@@ -234,72 +225,11 @@ export default function AdminWithdrawalsPage() {
                 </CardContent>
             </Card>
 
-             <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>অনুরোধের বিবরণ</DialogTitle>
-                        <DialogDescription>
-                            {selectedRequest?.userName}-এর উইথড্র অনুরোধের বিস্তারিত তথ্য।
-                        </DialogDescription>
-                    </DialogHeader>
-                    {selectedRequest && (
-                        <div className="space-y-3 pt-4">
-                            <div className="flex justify-between items-center bg-slate-50 p-3 rounded-lg">
-                                <span className="text-sm text-slate-500 flex items-center gap-2"><Hash className="w-4 h-4"/> লেনদেন আইডি</span>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-mono text-sm text-slate-700">{selectedRequest.id}</span>
-                                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => copyToClipboard(selectedRequest.id)}>
-                                        <Copy className="h-4 w-4"/>
-                                    </Button>
-                                </div>
-                            </div>
-                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 flex items-center gap-2"><User className="w-4 h-4"/> ব্যবহারকারীর নাম</span>
-                                <span className="font-semibold text-slate-800">{selectedRequest.userName}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 flex items-center gap-2"><Phone className="w-4 h-4"/> পেমেন্ট বিবরণ</span>
-                                <span className="font-semibold text-slate-800">{selectedRequest.accountNumber} ({selectedRequest.method})</span>
-                            </div>
-                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 flex items-center gap-2"><Banknote className="w-4 h-4"/> পরিমাণ</span>
-                                <span className="font-bold text-lg text-red-600">৳{Math.abs(selectedRequest.amount).toLocaleString('bn-BD')}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 flex items-center gap-2"><Calendar className="w-4 h-4"/> তারিখ ও সময়</span>
-                                <span className="font-semibold text-slate-800 text-sm">
-                                    {new Date(selectedRequest.date).toLocaleString('bn-BD', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}
-                                </span>
-                            </div>
-                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500 flex items-center gap-2"><Clock className="w-4 h-4"/> স্ট্যাটাস</span>
-                                <Badge variant={selectedRequest.status === 'সম্পন্ন' ? 'default' : 'secondary'}
-                                    className={`${
-                                        selectedRequest.status === 'সম্পন্ন' ? 'bg-green-100 text-green-700' 
-                                        : selectedRequest.status === 'অপেক্ষমান' ? 'bg-amber-100 text-amber-700' 
-                                        : 'bg-red-100 text-red-700'
-                                    }`}
-                                >
-                                    {selectedRequest.status}
-                                </Badge>
-                            </div>
-                            {selectedRequest.status === 'ব্যর্থ' && selectedRequest.failureReason && (
-                                <div className="pt-2">
-                                    <h4 className="text-sm text-slate-500 flex items-center gap-2">
-                                        <MessageSquareWarning className="w-4 h-4"/> ব্যর্থতার কারণ
-                                    </h4>
-                                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-                                        {selectedRequest.failureReason}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    <DialogFooter className="pt-6">
-                        <Button variant="outline" onClick={() => setIsDetailsOpen(false)}>বন্ধ করুন</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <WithdrawalDetailsDialog 
+                request={selectedRequest}
+                isOpen={isDetailsOpen}
+                onOpenChange={setIsDetailsOpen}
+            />
 
             <Dialog open={isFailureDialogOpen} onOpenChange={setIsFailureDialogOpen}>
                  <DialogContent>
@@ -334,5 +264,3 @@ export default function AdminWithdrawalsPage() {
         </div>
     );
 }
-
-    

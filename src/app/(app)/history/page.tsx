@@ -6,28 +6,28 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { Badge } from '@/components/ui/badge';
 import { ArrowDownLeft, ArrowUpRight, Ban } from 'lucide-react';
 import { useAppContext } from '@/contexts/AppContext';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import type { Transaction } from '@/lib/types';
+import { WithdrawalDetailsDialog } from '@/components/admin/withdrawal-details-dialog';
 
-interface Transaction {
-    id: string;
-    type: 'উপার্জন' | 'উত্তোলন';
-    description: string;
-    amount: number;
-    date: string;
-    status: 'সম্পন্ন' | 'অপেক্ষমান' | 'ব্যর্থ';
-}
 
 export default function HistoryPage() {
     const { userData, loading } = useAppContext();
+    const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
     const transactions = useMemo(() => {
         if (!userData || !userData.transactions) return [];
         return Object.keys(userData.transactions).map(key => ({
             id: key,
             ...userData.transactions[key]
-        })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        })).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) as Transaction[];
     }, [userData]);
-
+    
+    const openDetailsDialog = (tx: Transaction) => {
+        setSelectedTransaction(tx);
+        setIsDetailsOpen(true);
+    };
 
     return (
         <div className="space-y-6">
@@ -54,7 +54,7 @@ export default function HistoryPage() {
                                 </TableRow>
                             ) : transactions.length > 0 ? (
                                 transactions.map((tx) => (
-                                    <TableRow key={tx.id}>
+                                    <TableRow key={tx.id} onClick={() => tx.type === 'উত্তোলন' && openDetailsDialog(tx)} className={tx.type === 'উত্তোলন' ? 'cursor-pointer' : ''}>
                                         <TableCell>
                                             <div className="flex items-center gap-3">
                                                 {tx.type === 'উপার্জন' ? 
@@ -67,8 +67,8 @@ export default function HistoryPage() {
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell className={`text-right font-bold text-lg ${tx.amount > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                            {tx.amount > 0 ? '+' : ''}৳{Math.abs(tx.amount)}
+                                        <TableCell className={`text-right font-bold text-lg ${tx.type === 'উপার্জন' ? 'text-green-600' : 'text-red-600'}`}>
+                                            {tx.type === 'উপার্জন' ? '+' : '-'}৳{Math.abs(tx.amount)}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Badge variant={tx.status === 'সম্পন্ন' ? 'default' : 'secondary'}
@@ -97,6 +97,12 @@ export default function HistoryPage() {
                     </Table>
                 </CardContent>
             </Card>
+
+            <WithdrawalDetailsDialog 
+                request={selectedTransaction}
+                isOpen={isDetailsOpen}
+                onOpenChange={setIsDetailsOpen}
+            />
         </div>
     );
 }

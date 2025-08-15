@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy, MessageSquareWarning } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Dialog,
@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { ref, onValue, runTransaction, push, query, orderByChild, equalTo, update } from 'firebase/database';
+import { ref, update, runTransaction, push } from 'firebase/database';
 import { db } from '@/lib/firebase';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -27,6 +27,8 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { useAppContext } from '@/contexts/AppContext';
+import type { Transaction } from '@/lib/types';
+import { WithdrawalDetailsDialog } from '@/components/admin/withdrawal-details-dialog';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -36,17 +38,6 @@ const withdrawalMethods = [
 ]
 
 type WithdrawalMethod = typeof withdrawalMethods[0];
-
-interface Transaction {
-    id: string;
-    type: 'উপার্জন' | 'উত্তোলন';
-    description: string;
-    amount: number;
-    date: string;
-    status: 'সম্পন্ন' | 'অপেক্ষমান' | 'ব্যর্থ';
-    accountNumber?: string;
-    failureReason?: string;
-}
 
 export default function WalletPage() {
     const { userData, loading, userId } = useAppContext();
@@ -63,6 +54,7 @@ export default function WalletPage() {
         if (!userData || !userData.transactions) return [];
         return Object.values(userData.transactions)
             .filter((tx: any) => tx.type === 'উত্তোলন')
+            .map((tx: any, index: number) => ({ ...tx, id: Object.keys(userData.transactions || {})[index] }))
             .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()) as Transaction[];
     }, [userData]);
 
@@ -168,12 +160,6 @@ export default function WalletPage() {
         setSelectedTransaction(tx);
         setIsDetailsDialogOpen(true);
     }
-    
-    const copyToClipboard = (text: string) => {
-        if (!text) return;
-        navigator.clipboard.writeText(text);
-        toast({ title: 'কপি করা হয়েছে', description: 'লেনদেন আইডি কপি করা হয়েছে।' });
-    };
 
     const pendingWithdrawals = withdrawals.filter(tx => tx.status === 'অপেক্ষমান');
     const pastWithdrawals = withdrawals.filter(tx => tx.status !== 'অপেক্ষমান');
@@ -342,70 +328,11 @@ export default function WalletPage() {
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>লেনদেনের বিবরণ</DialogTitle>
-                        <DialogDescription>আপনার উইথড্র অনুরোধের বিস্তারিত তথ্য।</DialogDescription>
-                    </DialogHeader>
-                    {selectedTransaction && (
-                        <div className="space-y-4 pt-4">
-                            <div className="flex justify-between items-center bg-slate-50 p-3 rounded-lg">
-                                <span className="text-sm text-slate-500">লেনদেন আইডি</span>
-                                <div className="flex items-center gap-2">
-                                    <span className="font-mono text-sm text-slate-700">{selectedTransaction.id}</span>
-                                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => copyToClipboard(selectedTransaction.id)}>
-                                        <Copy className="h-4 w-4"/>
-                                    </Button>
-                                </div>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500">বিবরণ</span>
-                                <span className="font-semibold text-slate-800">{selectedTransaction.description}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500">অ্যাকাউন্ট নম্বর</span>
-                                <span className="font-semibold text-slate-800">{selectedTransaction.accountNumber}</span>
-                            </div>
-                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500">পরিমাণ</span>
-                                <span className="font-bold text-lg text-red-600">৳{Math.abs(selectedTransaction.amount).toLocaleString('bn-BD')}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500">তারিখ ও সময়</span>
-                                <span className="font-semibold text-slate-800 text-sm">
-                                    {new Date(selectedTransaction.date).toLocaleString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                                </span>
-                            </div>
-                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-slate-500">স্ট্যাটাস</span>
-                                <Badge variant={selectedTransaction.status === 'সম্পন্ন' ? 'default' : 'secondary'}
-                                    className={`${
-                                        selectedTransaction.status === 'সম্পন্ন' ? 'bg-green-100 text-green-700' 
-                                        : selectedTransaction.status === 'অপেক্ষমান' ? 'bg-amber-100 text-amber-700' 
-                                        : 'bg-red-100 text-red-700'
-                                    }`}
-                                >
-                                    {selectedTransaction.status}
-                                </Badge>
-                            </div>
-                            {selectedTransaction.status === 'ব্যর্থ' && selectedTransaction.failureReason && (
-                                <div className="pt-2">
-                                    <h4 className="text-sm text-slate-500 flex items-center gap-2 mb-1">
-                                        <MessageSquareWarning className="w-4 h-4"/> ব্যর্থতার কারণ
-                                    </h4>
-                                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-800 text-sm">
-                                        {selectedTransaction.failureReason}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                    <DialogFooter className="pt-6">
-                        <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>বন্ধ করুন</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <WithdrawalDetailsDialog
+                request={selectedTransaction}
+                isOpen={isDetailsDialogOpen}
+                onOpenChange={setIsDetailsDialogOpen}
+            />
 
         </div>
     );
