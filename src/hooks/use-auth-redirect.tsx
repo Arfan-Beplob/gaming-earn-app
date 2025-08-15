@@ -13,32 +13,23 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
   const [isAuth, setIsAuth] = useState(false);
 
   useEffect(() => {
-    // PRIORITY 1: Check for a local admin session first.
-    // This is the most critical part of the logic.
+    // Check for a local admin session first. This is a simple check and doesn't grant auth yet.
+    // The real auth happens on the page itself or via the listener.
     const localUserStr = localStorage.getItem('user');
     if (localUserStr) {
         try {
             const localUser = JSON.parse(localUserStr);
-            if (localUser?.isAdmin) {
-                setIsAuth(true); // Authorize the session immediately.
-                if (isSplashScreen) {
-                    // On splash, redirect to admin dashboard.
-                    setTimeout(() => router.replace('/admin/dashboard'), 1500);
-                } else if (!isAdminRoute) {
-                    // If admin is on a non-admin page, redirect them.
-                    router.replace('/admin/dashboard');
-                }
-                // IMPORTANT: Stop all further execution for admin.
-                // This prevents the onAuthStateChanged listener from ever running for an admin session.
+            if (localUser?.isAdmin && isAdminRoute) {
+                setIsAuth(true); // Tentatively authorize for admin routes.
+                // If we are on an admin route with an admin session, don't let the auth listener redirect away.
                 return;
             }
         } catch (e) {
-            // Malformed JSON, clear it and proceed as unauthenticated.
             localStorage.removeItem('user');
         }
     }
     
-    // PRIORITY 2: If not an admin session, set up the Firebase Auth listener for regular users.
+    // Set up the Firebase Auth listener for regular users.
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
         const isAuthPage = ['/login', '/register'].includes(pathname);
 
@@ -62,6 +53,7 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
                 if (isAuthPage) {
                     router.replace('/dashboard');
                 } else if (isAdminRoute) {
+                     // A regular user trying to access an admin route.
                     router.replace('/dashboard');
                 }
                 

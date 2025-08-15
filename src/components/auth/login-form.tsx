@@ -43,7 +43,7 @@ export function LoginForm() {
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+ const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
         // Step 1: ALWAYS check for admin credentials first.
         const adminCredsRef = ref(db, 'admin/credentials');
