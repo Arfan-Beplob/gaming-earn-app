@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -68,6 +69,7 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
                 throw new Error("No UID found in localStorage");
             }
             
+            // Admin doesn't have a DB entry, so we trust localStorage for them.
             if (localUser.isAdmin) {
                 if (isAdminRoute) {
                     setIsAuth(true);
@@ -82,6 +84,12 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
 
             if (snapshot.exists()) {
                 const dbUser = snapshot.val();
+                
+                if (dbUser.status === 'Banned') {
+                    throw new Error("User is banned. Logging out.");
+                }
+
+                // Update local storage with fresh data from DB
                 localStorage.setItem('user', JSON.stringify({ uid: localUser.uid, ...dbUser }));
                 
                 const userIsAdmin = dbUser.isAdmin === true;

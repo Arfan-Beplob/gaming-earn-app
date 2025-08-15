@@ -86,7 +86,7 @@ export function RegisterForm() {
         return;
     }
 
-    const userId = values.email.replace(/[.@]/g, '_');
+    const userId = btoa(values.email);
     const dbRef = ref(db);
     
     try {
@@ -130,7 +130,6 @@ export function RegisterForm() {
             }
             
             const referrerRef = ref(db, `users/${referrerId}`);
-             // Give bonus to the referrer
             await runTransaction(referrerRef, (currentData) => {
                 if (currentData) {
                     currentData.balance = (currentData.balance || 0) + referrerBonus;
@@ -163,18 +162,17 @@ export function RegisterForm() {
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
-            password: values.password, // Storing password for demo login. NOT SECURE.
+            password: btoa(values.password), // Encode password
             balance: referralCode ? newUserBonus : 0,
             daily_earnings: 0,
             isAdmin: false,
-            referralCode: generateReferralCode(), // User's own unique referral code
+            referralCode: generateReferralCode(),
             referredBy: referralCode || null,
             referrals: 0,
-            createdAt: newUserCreatedAt, // Add creation date
+            createdAt: newUserCreatedAt,
             status: 'Active'
         });
 
-        // Add transaction for new user's bonus
         if(referralCode) {
             const newUserTransactionData = {
                 type: 'উপার্জন',

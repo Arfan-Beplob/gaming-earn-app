@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -46,8 +47,7 @@ export function LoginForm() {
     // Handle Admin Login
     if (values.email === adminEmail) {
       if (values.password === hardcodedAdminPassword) {
-        const adminId = values.email.replace(/[.@]/g, '_');
-        // We create a mock user object for the admin to use the app
+        const adminId = btoa(values.email);
         const adminUser = {
           uid: adminId,
           name: 'অ্যাডমিন',
@@ -71,7 +71,7 @@ export function LoginForm() {
     }
 
     // Handle Regular User Login
-    const userId = values.email.replace(/[.@]/g, '_');
+    const userId = btoa(values.email);
     const dbRef = ref(db);
     
     try {
@@ -79,19 +79,22 @@ export function LoginForm() {
         if (snapshot.exists()) {
             const userData = snapshot.val();
 
-            // In a real app, you would verify a hashed password.
-            // For this demo, we check against the (insecurely) stored password.
-            if (userData.password && userData.password === values.password) {
-                // Remove password before storing in localStorage
-                delete userData.password;
-                
+            if (userData.password && userData.password === btoa(values.password)) {
+                if (userData.status === 'Banned') {
+                    toast({
+                        variant: 'destructive',
+                        title: 'অ্যাকাউন্ট নিষিদ্ধ',
+                        description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
+                    });
+                    return;
+                }
+
                 const userToStore = { 
                   uid: userId, 
                   name: userData.name,
                   email: userData.email,
                   photoURL: userData.photoURL || null,
                   isAdmin: userData.isAdmin || false,
-                  referralCode: userData.referralCode // Always get it from DB
                 };
                 localStorage.setItem('user', JSON.stringify(userToStore));
 
