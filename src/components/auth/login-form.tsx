@@ -44,102 +44,85 @@ export function LoginForm() {
   });
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    // Step 1: Check for admin credentials from RTDB first.
-    const adminCredsRef = ref(db, 'admin/credentials');
-    const adminSnapshot = await get(adminCredsRef);
+    try {
+        // Step 1: Always check for admin credentials first.
+        const adminCredsRef = ref(db, 'admin/credentials');
+        const adminSnapshot = await get(adminCredsRef);
 
-    if (adminSnapshot.exists()) {
-      const adminCreds = adminSnapshot.val();
+        if (adminSnapshot.exists()) {
+            const adminCreds = adminSnapshot.val();
+            
+            // If email and password match admin credentials
+            if (values.email === adminCreds.email && values.password === adminCreds.password) {
+                const adminUser = {
+                    uid: btoa(values.email), // Simple unique ID for admin
+                    name: 'অ্যাডমিন',
+                    email: values.email,
+                    isAdmin: true
+                };
+                localStorage.setItem('user', JSON.stringify(adminUser));
+                toast({
+                    title: 'লগইন সফল',
+                    description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
+                });
+                router.replace('/admin/dashboard');
+                return; // CRITICAL: Stop execution after successful admin login.
+            }
+        }
 
-      // If email matches admin email, ONLY check against admin password.
-      if (values.email === adminCreds.email) {
-        if (values.password === adminCreds.password) {
-          const adminUser = {
-            uid: btoa(values.email), // Simple UID for admin session
-            name: 'অ্যাডমিন',
-            email: values.email,
-            isAdmin: true
-          };
-          localStorage.setItem('user', JSON.stringify(adminUser));
-          toast({
-            title: 'লগইন সফল',
-            description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
-          });
-          router.replace('/admin/dashboard');
-          return; // CRITICAL: Stop execution after successful admin login.
-        } else {
-            // If email matches but password doesn't, show error and stop.
+        // Step 2: If not an admin, proceed with regular user Firebase Auth.
+        const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+        const user = userCredential.user;
+
+        if (!user.emailVerified) {
             toast({
                 variant: 'destructive',
-                title: 'লগইন ব্যর্থ',
-                description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+                title: 'ইমেল যাচাই করা হয়নি',
+                description: 'দয়া করে আপনার ইমেল চেক করে ভেরিফিকেশন লিঙ্কটিতে ক্লিক করুন।',
             });
             return;
         }
-      }
-    }
 
-    // Step 2: If email did not match admin email, proceed with regular user login.
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
-      const user = userCredential.user;
+        const userRef = child(ref(db), `users/${user.uid}`);
+        const snapshot = await get(userRef);
 
-      if (!user.emailVerified) {
-        toast({
-          variant: 'destructive',
-          title: 'ইমেল যাচাই করা হয়নি',
-          description: 'দয়া করে আপনার ইমেল চেক করে ভেরিফিকেশন লিঙ্কটিতে ক্লিক করুন।',
-        });
-        return;
-      }
+        if (snapshot.exists()) {
+            const userData = snapshot.val();
+            if (userData.status === 'Banned') {
+                toast({
+                    variant: 'destructive',
+                    title: 'অ্যাকাউন্ট নিষিদ্ধ',
+                    description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
+                });
+                return;
+            }
 
-      const userRef = child(ref(db), `users/${user.uid}`);
-      const snapshot = await get(userRef);
+            const userToStore = {
+                uid: user.uid,
+                name: userData.name,
+                email: userData.email,
+                photoURL: userData.photoURL || null,
+                isAdmin: userData.isAdmin || false,
+            };
+            localStorage.setItem('user', JSON.stringify(userToStore));
 
-      if (snapshot.exists()) {
-        const userData = snapshot.val();
-        if (userData.status === 'Banned') {
-          toast({
-            variant: 'destructive',
-            title: 'অ্যাকাউন্ট নিষিদ্ধ',
-            description: 'আপনার অ্যাকাউন্টটি নিষিদ্ধ করা হয়েছে। অনুগ্রহ করে সাপোর্টে যোগাযোগ করুন।',
-          });
-          return;
+            toast({
+                title: 'লগইন সফল',
+                description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
+            });
+            router.replace('/dashboard');
+        } else {
+            // This case is unlikely if auth succeeds, but good for safety.
+            throw new Error('User data not found in database.');
         }
 
-        const userToStore = {
-          uid: user.uid,
-          name: userData.name,
-          email: userData.email,
-          photoURL: userData.photoURL || null,
-          isAdmin: userData.isAdmin || false,
-        };
-        localStorage.setItem('user', JSON.stringify(userToStore));
-
-        toast({
-          title: 'লগইন সফল',
-          description: 'গেমিং আর্ন-এ আপনাকে স্বাগতম।',
-        });
-        router.replace('/dashboard');
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'লগইন ব্যর্থ',
-          description: 'ডাটাবেসে ব্যবহারকারীর তথ্য পাওয়া যায়নি।',
-        });
-      }
     } catch (error: any) {
-      console.error("Authentication or DB check failed:", error);
-      let description = 'আপনার ইমেল বা পাসওয়ার্ড ভুল।';
-      // Specific error for invalid credentials from Firebase Auth
-      if (error.code === 'auth/invalid-credential') {
-        description = 'আপনার ইমেল বা পাসওয়ার্ড ভুল।';
-      }
-      toast({
-        variant: 'destructive',
-        title: 'লগইন ব্যর্থ',
-        description: description,
-      });
+        console.error("Login failed:", error);
+        toast({
+            variant: 'destructive',
+            title: 'লগইন ব্যর্থ',
+            description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+        });
     }
   };
 

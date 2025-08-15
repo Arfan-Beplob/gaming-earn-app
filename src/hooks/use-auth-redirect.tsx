@@ -24,7 +24,7 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
                 if (isSplashScreen) {
                     // On splash, redirect to admin dashboard.
                     setTimeout(() => router.replace('/admin/dashboard'), 1500);
-                } else if (!isAdminRoute && !['/login', '/register'].includes(pathname)) {
+                } else if (!isAdminRoute) {
                     // If admin is on a non-admin page, redirect them.
                     router.replace('/admin/dashboard');
                 }
