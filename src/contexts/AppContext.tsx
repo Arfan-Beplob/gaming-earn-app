@@ -64,14 +64,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!userId) {
-            // If there's no user ID, we are not fetching data, so we are not loading.
             if(loading) setLoading(false);
             return;
         }
 
         setLoading(true);
+
         const userRef = ref(db, 'users/' + userId);
         const settingsRef = ref(db, 'settings');
+
+        let userFetched = false;
+        let settingsFetched = false;
+
+        const checkLoadingDone = () => {
+            if (userFetched && settingsFetched) {
+                setLoading(false);
+            }
+        };
 
         const unsubscribeUser = onValue(userRef, (snapshot) => {
             if (snapshot.exists()) {
@@ -89,31 +98,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     setIsBonusCollected(false);
                 }
             }
-            // If settings have also been fetched, stop loading.
-            if (settings !== null) setLoading(false);
+            userFetched = true;
+            checkLoadingDone();
         }, (error) => {
             console.error("Firebase user data error:", error);
-            setLoading(false);
+            userFetched = true;
+            checkLoadingDone();
         });
 
         const unsubscribeSettings = onValue(settingsRef, (snapshot) => {
             if (snapshot.exists()) {
                 setSettings(snapshot.val());
             }
-             // If user data has also been fetched (or doesn't exist), stop loading.
-            if (userData !== null || !snapshot.exists()) setLoading(false);
+            settingsFetched = true;
+            checkLoadingDone();
         }, (error) => {
             console.error("Firebase settings data error:", error);
-            setLoading(false);
+            settingsFetched = true;
+            checkLoadingDone();
         });
-
-        // This timeout is a fallback to prevent infinite loading if Firebase takes too long.
+        
         const timer = setTimeout(() => {
             if (loading) {
                  setLoading(false);
             }
-        }, 3000);
-
+        }, 5000); // 5 second timeout as a fallback
 
         return () => {
             unsubscribeUser();
