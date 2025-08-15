@@ -45,16 +45,14 @@ export function LoginForm() {
 
  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-        // Step 1: ALWAYS check for admin credentials first.
         const adminCredsRef = ref(db, 'admin/credentials');
         const adminSnapshot = await get(adminCredsRef);
 
         if (adminSnapshot.exists()) {
             const adminCreds = adminSnapshot.val();
-            // If email and password match admin credentials, log in as admin and STOP.
             if (values.email === adminCreds.email && values.password === adminCreds.password) {
                 const adminUser = {
-                    uid: btoa(values.email), // Simple unique ID for admin
+                    uid: btoa(values.email),
                     name: 'অ্যাডমিন',
                     email: values.email,
                     isAdmin: true
@@ -65,11 +63,11 @@ export function LoginForm() {
                     description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
                 });
                 router.replace('/admin/dashboard');
-                return; // CRITICAL: Stop execution after successful admin login.
+                return; // Critical: Stop execution after successful admin login.
             }
         }
 
-        // Step 2: If not an admin, proceed with regular user Firebase Auth.
+        // If not admin, proceed with regular user Firebase Auth.
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
@@ -111,7 +109,6 @@ export function LoginForm() {
             });
             router.replace('/dashboard');
         } else {
-            // This case is unlikely if auth succeeds, but good for safety.
             throw new Error('User data not found in database.');
         }
 
