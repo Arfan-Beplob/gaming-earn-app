@@ -6,9 +6,10 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Gamepad2 } from 'lucide-react';
+import { Gamepad2, Eye, EyeOff } from 'lucide-react';
 import { ref, get, child } from "firebase/database";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +33,7 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -43,30 +45,41 @@ export function LoginForm() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-        // Step 1: Check for admin credentials in the database
         const adminCredsRef = ref(db, 'admin/credentials');
         const adminSnapshot = await get(adminCredsRef);
+        let isAdminAttempt = false;
 
         if (adminSnapshot.exists()) {
             const adminCreds = adminSnapshot.val();
-            if (values.email === adminCreds.email && values.password === adminCreds.password) {
-                const adminUser = {
-                    uid: btoa(values.email),
-                    name: 'অ্যাডমিন',
-                    email: values.email,
-                    isAdmin: true
-                };
-                localStorage.setItem('user', JSON.stringify(adminUser));
-                toast({
-                    title: 'লগইন সফল',
-                    description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
-                });
-                router.push('/admin/dashboard');
-                return; // Stop execution if admin login is successful
+            if (values.email === adminCreds.email) {
+                isAdminAttempt = true;
+                if (values.password === adminCreds.password) {
+                    const adminUser = {
+                        uid: btoa(values.email),
+                        name: 'অ্যাডমিন',
+                        email: values.email,
+                        isAdmin: true
+                    };
+                    localStorage.setItem('user', JSON.stringify(adminUser));
+                    toast({
+                        title: 'লগইন সফল',
+                        description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
+                    });
+                    router.push('/admin/dashboard');
+                    return; 
+                }
             }
         }
+        
+        if (isAdminAttempt) {
+            toast({
+                variant: 'destructive',
+                title: 'লগইন ব্যর্থ',
+                description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
+            });
+            return;
+        }
 
-        // Step 2: If not admin, proceed with regular user Firebase Authentication
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
@@ -161,9 +174,18 @@ export function LoginForm() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormControl>
-                        <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
-                      </FormControl>
+                      <div className="relative">
+                        <FormControl>
+                          <Input type={showPassword ? 'text' : 'password'} placeholder="পাসওয়ার্ড" {...field} className="pr-10"/>
+                        </FormControl>
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-700"
+                        >
+                          {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}
