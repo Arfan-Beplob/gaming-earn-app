@@ -45,42 +45,32 @@ export function LoginForm() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-      // Step 1: Check if the login attempt is for an admin
+      // Step 1: Check for admin credentials first.
       const adminCredsRef = ref(db, 'admin/credentials');
       const adminSnapshot = await get(adminCredsRef);
 
       if (adminSnapshot.exists()) {
         const adminCreds = adminSnapshot.val();
 
-        // If the email matches the admin email, only check against admin credentials
-        if (values.email === adminCreds.email) {
-          if (values.password === adminCreds.password) {
-            // Admin login successful
-            const adminUser = {
-              uid: btoa(values.email),
-              name: 'অ্যাডমিন',
-              email: values.email,
-              isAdmin: true
-            };
-            localStorage.setItem('user', JSON.stringify(adminUser));
-            toast({
-              title: 'লগইন সফল',
-              description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
-            });
-            router.push('/admin/dashboard');
-          } else {
-            // Admin password incorrect
-            toast({
-              variant: 'destructive',
-              title: 'লগইন ব্যর্থ',
-              description: 'আপনার ইমেল বা পাসওয়ার্ড ভুল।',
-            });
-          }
-          return; // Stop execution after checking admin credentials
+        // If email and password match admin credentials, log in as admin.
+        if (values.email === adminCreds.email && values.password === adminCreds.password) {
+          const adminUser = {
+            uid: btoa(values.email),
+            name: 'অ্যাডমিন',
+            email: values.email,
+            isAdmin: true
+          };
+          localStorage.setItem('user', JSON.stringify(adminUser));
+          toast({
+            title: 'লগইন সফল',
+            description: 'অ্যাডমিন ড্যাশবোর্ডে আপনাকে স্বাগতম।',
+          });
+          router.push('/admin/dashboard');
+          return; // Stop execution after successful admin login.
         }
       }
 
-      // Step 2: If it's not an admin email, proceed with regular user login
+      // Step 2: If not admin or credentials don't match, try regular user login
       try {
         const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
@@ -123,6 +113,7 @@ export function LoginForm() {
           });
           router.push('/dashboard');
         } else {
+          // This case should ideally not happen if registration is done correctly
           toast({
             variant: 'destructive',
             title: 'লগইন ব্যর্থ',
@@ -130,6 +121,7 @@ export function LoginForm() {
           });
         }
       } catch (authError: any) {
+        // This will catch errors like 'auth/invalid-credential' for regular users
         console.error("Authentication failed:", authError);
         toast({
           variant: 'destructive',
