@@ -45,14 +45,13 @@ export function LoginForm() {
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     try {
-        // Step 1: Always check for admin credentials first.
+        // Step 1: ALWAYS check for admin credentials first.
         const adminCredsRef = ref(db, 'admin/credentials');
         const adminSnapshot = await get(adminCredsRef);
 
         if (adminSnapshot.exists()) {
             const adminCreds = adminSnapshot.val();
-            
-            // If email and password match admin credentials
+            // If email and password match admin credentials, log in as admin and STOP.
             if (values.email === adminCreds.email && values.password === adminCreds.password) {
                 const adminUser = {
                     uid: btoa(values.email), // Simple unique ID for admin
