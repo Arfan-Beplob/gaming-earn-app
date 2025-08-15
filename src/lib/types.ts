@@ -13,11 +13,18 @@ export interface Task {
 }
 
 export interface User {
+  id: string;
   name: string;
   email: string;
   isAdmin: boolean;
-  earnings: number;
-  interests: string[];
+  balance: number;
+  daily_earnings: number;
+  status: 'Active' | 'Banned';
+  createdAt?: string;
+  referralCode?: string;
+  referrals?: number;
+  transactions: { [key: string]: Transaction };
+  referredUsers?: { id: string, name: string, email: string, createdAt: string }[];
 }
 
 export interface Transaction {
@@ -29,6 +36,7 @@ export interface Transaction {
     status: 'সম্পন্ন' | 'অপেক্ষমান' | 'ব্যর্থ';
     accountNumber?: string;
     failureReason?: string;
+    method?: string;
 }
 
 export interface WithdrawalRequest {

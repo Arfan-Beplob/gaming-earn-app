@@ -16,7 +16,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Edit, X } from 'lucide-react';
 import type { User } from '@/lib/types';
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface UserDetailsDialogProps {
   user: User | null;
@@ -30,11 +33,23 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
   const [editableUser, setEditableUser] = useState<Partial<User> | null>(user);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Sync state when user prop changes
-  useState(() => {
+  useEffect(() => {
     setEditableUser(user);
     setIsEditing(false);
-  });
+  }, [user]);
+
+  const transactions = useMemo(() => {
+    if (!user || !user.transactions) return [];
+    return Object.keys(user.transactions)
+        .map(key => ({
+            id: key,
+            ...user.transactions[key]
+        }))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [user]);
+
+  const taskHistory = useMemo(() => transactions.filter(tx => tx.type === 'উপার্জন'), [transactions]);
+  const paymentHistory = useMemo(() => transactions.filter(tx => tx.type === 'উত্তোলন'), [transactions]);
   
   const handleInputChange = (field: keyof User, value: string | number) => {
     if (editableUser) {
@@ -59,96 +74,203 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         setIsEditing(false);
       }
     }}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>ব্যবহারকারীর বিবরণ</DialogTitle>
+          <DialogTitle>ব্যবহারকারীর বিবরণ: {user.name}</DialogTitle>
           <DialogDescription>
-            {isEditing ? `${user.name}-এর তথ্য সম্পাদনা করুন।` : `${user.name}-এর বিস্তারিত তথ্য।`}
+            ব্যবহারকারীর বিস্তারিত তথ্য, লেনদেন এবং রেফারেল ইতিহাস দেখুন।
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          {isEditing ? (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="name">নাম</Label>
-                <Input id="name" value={editableUser?.name || ''} onChange={(e) => handleInputChange('name', e.target.value)} disabled={isSaving} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="balance">ব্যালেন্স</Label>
-                <Input id="balance" type="number" value={editableUser?.balance || 0} onChange={(e) => handleInputChange('balance', Number(e.target.value))} disabled={isSaving}/>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="status">স্ট্যাটাস</Label>
-                <Select value={editableUser?.status} onValueChange={(value: 'Active' | 'Banned') => handleInputChange('status', value)} disabled={isSaving}>
-                  <SelectTrigger id="status">
-                    <SelectValue placeholder="স্ট্যাটাস নির্বাচন করুন" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Active">সক্রিয়</SelectItem>
-                    <SelectItem value="Banned">নিষিদ্ধ</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-xs text-muted-foreground">ইমেল, রেফারেল কোড ইত্যাদি পরিবর্তন করা যাবে না।</p>
-            </>
-          ) : (
-            <>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">নাম</span>
-                <span className="font-semibold">{user.name}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">ইমেল</span>
-                <span className="font-semibold">{user.email}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
-                <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
-                <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
-                <span className="font-mono">{user.referralCode || 'N/A'}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
-                <span className="font-semibold">{user.referrals || 0}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
-                <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                  {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
-                </Badge>
-              </div>
-            </>
-          )}
-        </div>
-        <DialogFooter className="sm:justify-between">
-          {isEditing ? (
-            <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল</Button>
-          ) : (
-            <Button variant="outline" onClick={() => onOpenChange(false)}>বন্ধ করুন</Button>
-          )}
+        
+        <Tabs defaultValue="details" className="pt-4">
+            <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="details">বিস্তারিত ইনফো</TabsTrigger>
+                <TabsTrigger value="task-history">টাস্ক হিস্টোরি</TabsTrigger>
+                <TabsTrigger value="payment-history">পেমেন্ট হিস্টোরি</TabsTrigger>
+                <TabsTrigger value="referrals">রেফারেল লিস্ট</TabsTrigger>
+            </TabsList>
+            <TabsContent value="details">
+                 <div className="space-y-4 py-4">
+                  {isEditing ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="name">নাম</Label>
+                            <Input id="name" value={editableUser?.name || ''} onChange={(e) => handleInputChange('name', e.target.value)} disabled={isSaving} />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="balance">ব্যালেন্স</Label>
+                            <Input id="balance" type="number" value={editableUser?.balance || 0} onChange={(e) => handleInputChange('balance', Number(e.target.value))} disabled={isSaving}/>
+                          </div>
+                           <div className="space-y-2">
+                            <Label htmlFor="status">স্ট্যাটাস</Label>
+                            <Select value={editableUser?.status} onValueChange={(value: 'Active' | 'Banned') => handleInputChange('status', value)} disabled={isSaving}>
+                              <SelectTrigger id="status">
+                                <SelectValue placeholder="স্ট্যাটাস নির্বাচন করুন" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Active">সক্রিয়</SelectItem>
+                                <SelectItem value="Banned">নিষিদ্ধ</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">ইমেল, রেফারেল কোড ইত্যাদি পরিবর্তন করা যাবে না।</p>
+                    </>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">নাম</span>
+                        <span className="font-semibold">{user.name}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">ইমেল</span>
+                        <span className="font-semibold">{user.email}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
+                        <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
+                        <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
+                        <span className="font-mono">{user.referralCode || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
+                        <span className="font-semibold">{user.referrals || 0}</span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
+                        <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
+                        </Badge>
+                      </div>
+                       <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">যোগদান</span>
+                        <span className="font-semibold text-sm">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'}) : 'N/A'}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <DialogFooter className="sm:justify-between mt-6">
+                  {isEditing ? (
+                    <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল</Button>
+                  ) : (
+                    <div></div>
+                  )}
 
-          {isEditing ? (
-            <Button onClick={handleSaveChanges} disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              সেভ করুন
-            </Button>
-          ) : (
-            <Button onClick={() => {
-              setEditableUser(user);
-              setIsEditing(true);
-            }}>
-              <Edit className="mr-2 h-4 w-4" />
-              সম্পাদনা করুন
-            </Button>
-          )}
-        </DialogFooter>
+                  {isEditing ? (
+                    <Button onClick={handleSaveChanges} disabled={isSaving}>
+                      {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      সেভ করুন
+                    </Button>
+                  ) : (
+                    <Button onClick={() => {
+                      setEditableUser(user);
+                      setIsEditing(true);
+                    }}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      সম্পাদনা করুন
+                    </Button>
+                  )}
+                </DialogFooter>
+            </TabsContent>
+             <TabsContent value="task-history">
+                <ScrollArea className="h-96">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>বিবরণ</TableHead>
+                                <TableHead>তারিখ</TableHead>
+                                <TableHead className="text-right">পরিমাণ</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {taskHistory.length > 0 ? taskHistory.map(tx => (
+                                <TableRow key={tx.id}>
+                                    <TableCell className="font-medium">{tx.description}</TableCell>
+                                    <TableCell>{new Date(tx.date).toLocaleDateString('bn-BD')}</TableCell>
+                                    <TableCell className="text-right font-semibold text-green-600">৳{tx.amount.toLocaleString('bn-BD')}</TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center h-24">কোনো উপার্জনের ইতিহাস নেই।</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </ScrollArea>
+            </TabsContent>
+            <TabsContent value="payment-history">
+                <ScrollArea className="h-96">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>বিবরণ</TableHead>
+                                <TableHead>স্ট্যাটাস</TableHead>
+                                <TableHead className="text-right">পরিমাণ</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {paymentHistory.length > 0 ? paymentHistory.map(tx => (
+                                <TableRow key={tx.id}>
+                                    <TableCell className="font-medium">
+                                        <div>{tx.description}</div>
+                                        <div className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString('bn-BD')}</div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant={tx.status === 'সম্পন্ন' ? 'default' : 'secondary'}
+                                            className={`${
+                                                tx.status === 'সম্পন্ন' ? 'bg-green-100 text-green-700' 
+                                                : tx.status === 'অপেক্ষমান' ? 'bg-amber-100 text-amber-700' 
+                                                : 'bg-red-100 text-red-700'
+                                            }`}
+                                        >{tx.status}</Badge>
+                                    </TableCell>
+                                    <TableCell className="text-right font-semibold text-red-600">৳{Math.abs(tx.amount).toLocaleString('bn-BD')}</TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center h-24">কোনো পেমেন্টের ইতিহাস নেই।</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </ScrollArea>
+            </TabsContent>
+            <TabsContent value="referrals">
+                 <ScrollArea className="h-96">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>নাম</TableHead>
+                                <TableHead>ইমেল</TableHead>
+                                <TableHead>যোগদানের তারিখ</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {user.referredUsers && user.referredUsers.length > 0 ? user.referredUsers.map((refUser: any) => (
+                                <TableRow key={refUser.id}>
+                                    <TableCell className="font-medium">{refUser.name}</TableCell>
+                                    <TableCell>{refUser.email}</TableCell>
+                                    <TableCell>{new Date(refUser.createdAt).toLocaleDateString('bn-BD')}</TableCell>
+                                </TableRow>
+                            )) : (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="text-center h-24">এই ব্যবহারকারী এখনো কাউকে রেফার করেননি।</TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </ScrollArea>
+            </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
 }
+

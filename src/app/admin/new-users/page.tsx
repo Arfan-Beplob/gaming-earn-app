@@ -7,7 +7,7 @@ import { Loader2, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState, useMemo } from "react";
 import { db } from "@/lib/firebase";
-import { ref, onValue, get, update } from "firebase/database";
+import { ref, onValue, get, update, query, orderByChild, equalTo } from "firebase/database";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { User as UserType } from '@/lib/types';
@@ -53,6 +53,20 @@ export default function AdminNewUsersPage() {
             const snapshot = await get(userRef);
             if (snapshot.exists()) {
                 const fullUserData = { id: user.id, ...snapshot.val() };
+                // Fetch users referred by this user
+                if (fullUserData.referrals > 0) {
+                    const referredUsersQuery = query(ref(db, 'users'), orderByChild('referredBy'), equalTo(fullUserData.referralCode));
+                    const referredUsersSnapshot = await get(referredUsersQuery);
+                    if (referredUsersSnapshot.exists()) {
+                        const referredUsersData = referredUsersSnapshot.val();
+                        fullUserData.referredUsers = Object.keys(referredUsersData).map(key => ({
+                             id: key,
+                             name: referredUsersData[key].name,
+                             email: referredUsersData[key].email,
+                             createdAt: referredUsersData[key].createdAt,
+                        }));
+                    }
+                }
                 setSelectedUser(fullUserData);
                 setIsDetailsOpen(true);
             }

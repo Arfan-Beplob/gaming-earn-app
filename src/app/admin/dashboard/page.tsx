@@ -7,7 +7,7 @@ import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, User
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { ref, onValue, get } from "firebase/database";
+import { ref, onValue, get, query, orderByChild, equalTo } from "firebase/database";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { update } from "firebase/database";
@@ -112,6 +112,20 @@ export default function AdminDashboardPage() {
             const snapshot = await get(userRef);
             if (snapshot.exists()) {
                 const fullUserData = { id: user.id, ...snapshot.val() };
+                 // Fetch users referred by this user
+                if (fullUserData.referrals > 0) {
+                    const referredUsersQuery = query(ref(db, 'users'), orderByChild('referredBy'), equalTo(fullUserData.referralCode));
+                    const referredUsersSnapshot = await get(referredUsersQuery);
+                    if (referredUsersSnapshot.exists()) {
+                        const referredUsersData = referredUsersSnapshot.val();
+                        fullUserData.referredUsers = Object.keys(referredUsersData).map(key => ({
+                             id: key,
+                             name: referredUsersData[key].name,
+                             email: referredUsersData[key].email,
+                             createdAt: referredUsersData[key].createdAt,
+                        }));
+                    }
+                }
                 setSelectedUser(fullUserData);
                 setIsDetailsOpen(true);
             }

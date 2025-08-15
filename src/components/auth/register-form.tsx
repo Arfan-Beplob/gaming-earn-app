@@ -7,7 +7,7 @@ import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2, RefreshCw } from 'lucide-react';
-import { ref, set, get, child, runTransaction, push } from "firebase/database";
+import { ref, set, get, child, runTransaction, push, update } from "firebase/database";
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -103,6 +103,7 @@ export function RegisterForm() {
         const referralCode = values.referralCode;
         const referrerBonus = 20; // Bonus for the person who refers
         const newUserBonus = 10;   // Bonus for the new user
+        const newUserCreatedAt = new Date().toISOString();
 
         // Check if referral code is valid
         if (referralCode) {
@@ -134,6 +135,15 @@ export function RegisterForm() {
                 if (currentData) {
                     currentData.balance = (currentData.balance || 0) + referrerBonus;
                     currentData.referrals = (currentData.referrals || 0) + 1;
+                    if (!currentData.referredUsers) {
+                        currentData.referredUsers = [];
+                    }
+                    currentData.referredUsers.push({
+                        id: userId,
+                        name: values.name,
+                        email: values.email,
+                        createdAt: newUserCreatedAt
+                    });
                 }
                 return currentData;
             });
@@ -160,7 +170,8 @@ export function RegisterForm() {
             referralCode: generateReferralCode(), // User's own unique referral code
             referredBy: referralCode || null,
             referrals: 0,
-            createdAt: new Date().toISOString(), // Add creation date
+            createdAt: newUserCreatedAt, // Add creation date
+            status: 'Active'
         });
 
         // Add transaction for new user's bonus
