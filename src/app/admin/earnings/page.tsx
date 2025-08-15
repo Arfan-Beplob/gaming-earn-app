@@ -31,7 +31,12 @@ export default function AdminEarningsPage() {
                     if (user.transactions) {
                         Object.values(user.transactions).forEach((tx: any) => {
                             if (tx.type === 'উপার্জন' && tx.amount > 0) {
-                                const sourceName = tx.description || 'অন্যান্য';
+                                let sourceName = tx.description || 'অন্যান্য';
+                                // Group all referral transactions under one name
+                                if (sourceName.startsWith('নতুন রেফার')) {
+                                    sourceName = 'নতুন রেফার';
+                                }
+
                                 if (!earningsMap[sourceName]) {
                                     earningsMap[sourceName] = { total: 0, count: 0 };
                                 }
