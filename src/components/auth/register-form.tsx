@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2, RefreshCw } from 'lucide-react';
 import { ref, set, get, child, runTransaction, push } from "firebase/database";
-import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, generateEmailVerificationLink } from "firebase/auth";
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
+import { sendEmail } from '@/ai/flows/send-email-flow';
 
 const adminEmail = 'admin@gamingearn.com';
 
@@ -90,15 +91,25 @@ export function RegisterForm() {
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
-        await sendEmailVerification(user);
+        
+        const actionCodeSettings = {
+            url: `${window.location.origin}/login?email=${user.email}`,
+            handleCodeInApp: true,
+        };
+        const verificationLink = await generateEmailVerificationLink(auth, user.email!, actionCodeSettings);
+
+        await sendEmail({
+            to: values.email,
+            name: values.name,
+            verificationLink: verificationLink,
+        });
 
         const userId = user.uid;
         const referralCode = values.referralCode;
-        const referrerBonus = 20; // Bonus for the person who refers
-        const newUserBonus = 10;   // Bonus for the new user
+        const referrerBonus = 20; 
+        const newUserBonus = 10;   
         const newUserCreatedAt = new Date().toISOString();
 
-        // Check if referral code is valid
         if (referralCode) {
             const dbRef = ref(db);
             const referrerQuery = child(dbRef, 'users');
@@ -120,7 +131,6 @@ export function RegisterForm() {
                     title: 'রেফারেল ব্যর্থ',
                     description: 'এই রেফারেল কোডটি সঠিক নয়।',
                 });
-                // Note: We are not stopping registration if referral is invalid.
             } else {
                 const referrerRef = ref(db, `users/${referrerId}`);
                 await runTransaction(referrerRef, (currentData) => {
