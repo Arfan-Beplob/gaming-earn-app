@@ -25,7 +25,6 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
-import { sendEmail } from '@/ai/flows/send-email-flow';
 
 const adminEmail = 'admin@gamingearn.com';
 
@@ -97,16 +96,7 @@ export function RegisterForm() {
             handleCodeInApp: true,
         };
         
-        // This function sends the verification email using Firebase's templates
         await sendEmailVerification(user, actionCodeSettings);
-
-        // We still call our custom email flow, but just as a welcome email, not for verification link.
-        // The link in this custom email will just be a general link to the app, not a verification one.
-        await sendEmail({
-            to: values.email,
-            name: values.name,
-            verificationLink: `${window.location.origin}/login`,
-        });
 
         const userId = user.uid;
         const referralCode = values.referralCode;
