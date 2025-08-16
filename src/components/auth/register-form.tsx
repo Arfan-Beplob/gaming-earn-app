@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Gamepad2, RefreshCw } from 'lucide-react';
+import { Gamepad2, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { ref, set, get, child, runTransaction, push } from "firebase/database";
 import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from 'react';
@@ -25,6 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
+import { sendEmail } from '@/ai/flows/send-email-flow';
 
 const adminEmail = 'admin@gamingearn.com';
 
@@ -36,13 +37,19 @@ export function RegisterForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [captcha, setCaptcha] = useState({ num1: 0, num2: 0, answer: 0 });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const formSchema = z.object({
     name: z.string().min(3, { message: 'নাম কমপক্ষে ৩ অক্ষরের হতে হবে।' }),
     email: z.string().email({ message: 'সঠিক ইমেল ঠিকানা লিখুন।' }),
     password: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
+    confirmPassword: z.string().min(6, { message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' }),
     referralCode: z.string().optional(),
     captcha: z.string().refine(val => !isNaN(parseInt(val, 10)), { message: 'দয়া করে একটি সংখ্যা লিখুন।' })
+  }).refine(data => data.password === data.confirmPassword, {
+    message: "পাসওয়ার্ড দুটি মিলছে না।",
+    path: ["confirmPassword"],
   });
 
   const generateCaptcha = () => {
@@ -61,6 +68,7 @@ export function RegisterForm() {
       name: '',
       email: '',
       password: '',
+      confirmPassword: '',
       referralCode: '',
       captcha: '',
     },
@@ -96,7 +104,16 @@ export function RegisterForm() {
             handleCodeInApp: true,
         };
         
-        await sendEmailVerification(user, actionCodeSettings);
+        // We will send a custom email instead of the default one.
+        // await sendEmailVerification(user, actionCodeSettings);
+        
+        // Send custom verification email
+        await sendEmail({
+            to: user.email!,
+            name: values.name,
+            verificationLink: (await sendEmailVerification(user, actionCodeSettings), (await get(child(ref(db), `users/${user.uid}`))).val()?.verificationLink) // Placeholder until link generation is fixed
+        });
+
 
         const userId = user.uid;
         const referralCode = values.referralCode;
@@ -235,9 +252,39 @@ export function RegisterForm() {
                 name="password"
                 render={({ field }) => (
                     <FormItem>
-                    <FormControl>
-                        <Input type="password" placeholder="পাসওয়ার্ড" {...field} />
-                    </FormControl>
+                    <div className="relative">
+                        <FormControl>
+                            <Input type={showPassword ? 'text' : 'password'} placeholder="পাসওয়ার্ড" {...field} className="pr-10"/>
+                        </FormControl>
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-700"
+                        >
+                            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                    </div>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                    <FormItem>
+                     <div className="relative">
+                        <FormControl>
+                            <Input type={showConfirmPassword ? 'text' : 'password'} placeholder="পাসওয়ার্ড নিশ্চিত করুন" {...field} className="pr-10"/>
+                        </FormControl>
+                        <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-700"
+                        >
+                            {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                        </button>
+                    </div>
                     <FormMessage />
                     </FormItem>
                 )}
