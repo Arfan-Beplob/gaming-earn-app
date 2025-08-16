@@ -25,7 +25,6 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
-import { sendEmail } from '@/ai/flows/send-email-flow';
 
 const adminEmail = 'admin@gamingearn.com';
 
@@ -105,14 +104,6 @@ export function RegisterForm() {
         };
         
         await sendEmailVerification(user, actionCodeSettings);
-
-        // Send custom verification email using the genkit flow
-        await sendEmail({
-            to: user.email!,
-            name: values.name,
-            verificationLink: actionCodeSettings.url // Passing the generated URL
-        });
-
 
         const userId = user.uid;
         const referralCode = values.referralCode;
@@ -348,3 +339,5 @@ export function RegisterForm() {
     </div>
   );
 }
+
+    
