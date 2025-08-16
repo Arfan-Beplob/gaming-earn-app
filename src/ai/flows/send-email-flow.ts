@@ -8,7 +8,9 @@ import { Resend } from 'resend';
 // Ensure RESEND_API_KEY is set in your environment variables
 let resend: Resend | null = null;
 try {
-    resend = new Resend(process.env.RESEND_API_KEY);
+    if (process.env.RESEND_API_KEY) {
+      resend = new Resend(process.env.RESEND_API_KEY);
+    }
 } catch (error) {
     console.error("Failed to initialize Resend. Please check your RESEND_API_KEY environment variable.", error);
 }
@@ -162,3 +164,5 @@ const sendEmailFlow = ai.defineFlow(
     }
   }
 );
+
+    

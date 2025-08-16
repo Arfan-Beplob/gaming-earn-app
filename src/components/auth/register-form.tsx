@@ -103,7 +103,8 @@ export function RegisterForm() {
             url: `${window.location.origin}/login?email=${user.email}`,
             handleCodeInApp: true,
         };
-        const verificationLink = await generateEmailVerificationLink(user, actionCodeSettings);
+        
+        const verificationLink = await generateEmailVerificationLink(auth, user.email!, actionCodeSettings);
 
         const emailResult = await sendEmail({
             to: user.email!,
@@ -351,3 +352,5 @@ export function RegisterForm() {
     </div>
   );
 }
+
+    
