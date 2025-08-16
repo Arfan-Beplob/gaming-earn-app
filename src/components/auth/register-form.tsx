@@ -100,18 +100,17 @@ export function RegisterForm() {
         const user = userCredential.user;
         
         const actionCodeSettings = {
-            url: `${window.location.origin}/login?email=${user.email}`,
+            url: `${window.location.origin}/login?email=${encodeURIComponent(user.email!)}`,
             handleCodeInApp: true,
         };
         
-        // We will send a custom email instead of the default one.
-        // await sendEmailVerification(user, actionCodeSettings);
-        
-        // Send custom verification email
+        await sendEmailVerification(user, actionCodeSettings);
+
+        // Send custom verification email using the genkit flow
         await sendEmail({
             to: user.email!,
             name: values.name,
-            verificationLink: (await sendEmailVerification(user, actionCodeSettings), (await get(child(ref(db), `users/${user.uid}`))).val()?.verificationLink) // Placeholder until link generation is fixed
+            verificationLink: actionCodeSettings.url // Passing the generated URL
         });
 
 
@@ -200,6 +199,8 @@ export function RegisterForm() {
         let description = 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।';
         if (error.code === 'auth/email-already-in-use') {
             description = 'এই ইমেল দিয়ে ইতিমধ্যে একটি একাউন্ট তৈরি করা আছে।';
+        } else if (error.code === 'auth/unauthorized-continue-uri') {
+            description = 'নিবন্ধন ডোমেইন অনুমোদিত নয়। অনুগ্রহ করে অ্যাডমিনের সাথে যোগাযোগ করুন।';
         }
         toast({
             variant: "destructive",
