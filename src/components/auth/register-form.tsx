@@ -98,12 +98,7 @@ export function RegisterForm() {
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
         
-        const actionCodeSettings = {
-            url: `${window.location.origin}/login?email=${encodeURIComponent(user.email!)}`,
-            handleCodeInApp: true,
-        };
-        
-        await sendEmailVerification(user, actionCodeSettings);
+        await sendEmailVerification(user);
 
         const userId = user.uid;
         const referralCode = values.referralCode;
@@ -339,5 +334,3 @@ export function RegisterForm() {
     </div>
   );
 }
-
-    
