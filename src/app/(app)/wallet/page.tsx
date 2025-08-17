@@ -52,10 +52,13 @@ export default function WalletPage() {
 
     const withdrawals = useMemo(() => {
         if (!userData || !userData.transactions) return [];
-        return Object.values(userData.transactions)
-            .filter((tx: any) => tx.type === 'উত্তোলন')
-            .map((tx: any, index: number) => ({ ...tx, id: Object.keys(userData.transactions || {})[index] }))
-            .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()) as Transaction[];
+        const transactionKeys = Object.keys(userData.transactions);
+        return transactionKeys.map(key => {
+            const tx = userData.transactions![key];
+            return { ...tx, id: key };
+        })
+        .filter((tx: any) => tx.type === 'উত্তোলন')
+        .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()) as Transaction[];
     }, [userData]);
 
 
