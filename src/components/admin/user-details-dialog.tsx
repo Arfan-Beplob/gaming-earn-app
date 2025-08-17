@@ -199,7 +199,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                 </div>
                 <DialogFooter className="sm:justify-between mt-6">
                   {isEditing ? (
-                    <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল</Button>
+                    <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল করুন</Button>
                   ) : (
                     <div></div>
                   )}
