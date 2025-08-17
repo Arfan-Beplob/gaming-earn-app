@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, DollarSign } from "lucide-react";
+import { Loader2, DollarSign, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { ref, onValue } from "firebase/database";
@@ -12,6 +12,7 @@ interface EarningSource {
     name: string;
     total: number;
     count: number;
+    playerCount: number;
 }
 
 export default function AdminEarningsPage() {
@@ -24,10 +25,11 @@ export default function AdminEarningsPage() {
         const unsubscribe = onValue(usersRef, (snapshot) => {
             if (snapshot.exists()) {
                 const usersData = snapshot.val();
-                const earningsMap: { [key: string]: { total: number; count: number } } = {};
+                const earningsMap: { [key: string]: { total: number; count: number; players: Set<string> } } = {};
                 let grandTotal = 0;
 
-                Object.values(usersData).forEach((user: any) => {
+                Object.keys(usersData).forEach((userId) => {
+                    const user = usersData[userId];
                     if (user.transactions) {
                         Object.values(user.transactions).forEach((tx: any) => {
                             if (tx.type === 'উপার্জন' && tx.amount > 0) {
@@ -38,10 +40,11 @@ export default function AdminEarningsPage() {
                                 }
 
                                 if (!earningsMap[sourceName]) {
-                                    earningsMap[sourceName] = { total: 0, count: 0 };
+                                    earningsMap[sourceName] = { total: 0, count: 0, players: new Set() };
                                 }
                                 earningsMap[sourceName].total += tx.amount;
                                 earningsMap[sourceName].count += 1;
+                                earningsMap[sourceName].players.add(userId);
                                 grandTotal += tx.amount;
                             }
                         });
@@ -53,6 +56,7 @@ export default function AdminEarningsPage() {
                         name,
                         total: earningsMap[name].total,
                         count: earningsMap[name].count,
+                        playerCount: earningsMap[name].players.size,
                     }))
                     .sort((a, b) => b.total - a.total);
                 
@@ -90,15 +94,16 @@ export default function AdminEarningsPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="px-4" style={{ width: '50%' }}>কাজের নাম</TableHead>
-                                    <TableHead className="text-center px-4" style={{ width: '25%' }}>কতবার সম্পন্ন হয়েছে</TableHead>
-                                    <TableHead className="text-right px-4" style={{ width: '25%' }}>মোট উপার্জন</TableHead>
+                                    <TableHead className="px-4" style={{ width: '40%' }}>কাজের নাম</TableHead>
+                                    <TableHead className="text-center px-4" style={{ width: '20%' }}>মোট খেলোয়াড়</TableHead>
+                                    <TableHead className="text-center px-4" style={{ width: '20%' }}>কতবার সম্পন্ন হয়েছে</TableHead>
+                                    <TableHead className="text-right px-4" style={{ width: '20%' }}>মোট উপার্জন</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {loading ? (
                                     <TableRow>
-                                        <TableCell colSpan={3} className="h-48 text-center">
+                                        <TableCell colSpan={4} className="h-48 text-center">
                                              <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
                                              <p className="mt-2 text-muted-foreground">উপার্জনের তথ্য লোড হচ্ছে...</p>
                                         </TableCell>
@@ -107,6 +112,7 @@ export default function AdminEarningsPage() {
                                     earnings.map((source) => (
                                         <TableRow key={source.name}>
                                             <TableCell className="font-medium whitespace-normal break-words px-4 py-3 text-sm">{source.name}</TableCell>
+                                            <TableCell className="text-center px-4 py-3 text-sm font-semibold">{source.playerCount.toLocaleString('bn-BD')}</TableCell>
                                             <TableCell className="text-center px-4 py-3 text-sm">{source.count.toLocaleString('bn-BD')} বার</TableCell>
                                             <TableCell className="text-right font-semibold whitespace-nowrap px-4 py-3 text-sm">
                                                 ৳{source.total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -115,7 +121,7 @@ export default function AdminEarningsPage() {
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={3} className="h-48 text-center">
+                                        <TableCell colSpan={4} className="h-48 text-center">
                                             <DollarSign className="mx-auto h-12 w-12 text-muted-foreground/50"/>
                                             <p className="mt-2 text-muted-foreground">এখনো কোনো উপার্জন হয়নি।</p>
                                         </TableCell>
