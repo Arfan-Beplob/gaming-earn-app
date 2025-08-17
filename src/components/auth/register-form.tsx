@@ -25,7 +25,6 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
-import { sendEmail } from '@/ai/flows/send-email-flow';
 
 const adminEmail = 'admin@gamingearn.com';
 
@@ -99,22 +98,7 @@ export function RegisterForm() {
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
 
-        const actionCodeSettings = {
-            url: `${window.location.origin}/login?email=${user.email}`,
-            handleCodeInApp: true,
-        };
-        
-        // This function generates the link and sends it via the default Firebase handler
-        // which might go to spam. We call it but also send our custom email.
-        await sendEmailVerification(user, actionCodeSettings);
-        
-        // Now we send our custom, nicely-formatted email via Resend
-        await sendEmail({
-            to: user.email!,
-            name: values.name,
-            verificationLink: actionCodeSettings.url // We send the redirect URL
-        });
-
+        await sendEmailVerification(user);
 
         const userId = user.uid;
         const referralCode = values.referralCode;
