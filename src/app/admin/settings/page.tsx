@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -33,6 +33,16 @@ interface OfferSettings {
     [key: string]: {
         reward: string;
     }
+}
+
+interface WordLearningQuestion {
+    imageUrl: string;
+    answer: string;
+}
+
+interface WordLearningSettings {
+    reward: string;
+    questions: WordLearningQuestion[];
 }
 
 interface QuizQuestion {
@@ -63,6 +73,8 @@ const offerTasks = [
 ]
 
 const emptyQuizState: QuizSettings = { reward: '', questions: [{ question: '', answer: '' }] };
+const emptyWordLearningState: WordLearningSettings = { reward: '', questions: [{ imageUrl: '', answer: '' }] };
+
 
 // Memoized QuizSettingsCard to prevent re-renders on parent state change
 const QuizSettingsCard = React.memo(function QuizSettingsCard({
@@ -172,6 +184,107 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     )
 });
 
+const WordLearningSettingsCard = React.memo(function WordLearningSettingsCard({
+    settings,
+    onSettingsChange,
+    onSave,
+    isSaving
+}: {
+    settings: WordLearningSettings,
+    onSettingsChange: (settings: WordLearningSettings) => void,
+    onSave: () => void,
+    isSaving: boolean
+}) {
+    
+    const handleQuestionChange = useCallback((index: number, field: 'imageUrl' | 'answer', value: string) => {
+        const newQuestions = [...settings.questions];
+        newQuestions[index] = { ...newQuestions[index], [field]: value };
+        onSettingsChange({ ...settings, questions: newQuestions });
+    }, [settings, onSettingsChange]);
+
+    const addQuestion = useCallback(() => {
+        const newQuestions = [...settings.questions, { imageUrl: '', answer: '' }];
+        onSettingsChange({ ...settings, questions: newQuestions });
+    }, [settings, onSettingsChange]);
+
+    const removeQuestion = useCallback((index: number) => {
+        let newQuestions = settings.questions.filter((_, i) => i !== index);
+        if (newQuestions.length === 0) {
+            newQuestions = [{ imageUrl: '', answer: '' }];
+        }
+        onSettingsChange({ ...settings, questions: newQuestions });
+    }, [settings, onSettingsChange]);
+
+    const handleRewardChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        onSettingsChange({ ...settings, reward: e.target.value });
+    }, [settings, onSettingsChange]);
+
+    return (
+        <Card className="lg:row-span-2">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Type className="w-6 h-6"/> শব্দ শিখি সেটিংস</CardTitle>
+                <CardDescription>শব্দ শিখি গেমের পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                 <div className="space-y-2">
+                    <Label htmlFor="word-learning-reward">প্রতি সঠিক শব্দের জন্য পুরস্কার</Label>
+                    <Input
+                        id="word-learning-reward"
+                        type="number"
+                        placeholder="5"
+                        value={settings.reward}
+                        onChange={handleRewardChange}
+                        disabled={isSaving}
+                    />
+                </div>
+                <Separator />
+                <div className="space-y-2">
+                    <Label>প্রশ্ন (ছবির URL এবং উত্তর)</Label>
+                     <ScrollArea className="h-72 pr-4 -mr-4">
+                        <div className="space-y-2">
+                        {settings.questions.map((q, index) => (
+                            <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
+                                <Input
+                                    placeholder={`ছবির URL #${index + 1}`}
+                                    value={q.imageUrl}
+                                    onChange={(e) => handleQuestionChange(index, 'imageUrl', e.target.value)}
+                                    disabled={isSaving}
+                                    className="flex-1"
+                                />
+                                <Input
+                                    placeholder="সঠিক উত্তর"
+                                    value={q.answer}
+                                    onChange={(e) => handleQuestionChange(index, 'answer', e.target.value)}
+                                    disabled={isSaving}
+                                    className="w-full md:w-32"
+                                />
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => removeQuestion(index)}
+                                    disabled={isSaving || settings.questions.length === 1}
+                                    className="text-red-500 hover:text-red-600"
+                                >
+                                    <X className="w-5 h-5" />
+                                </Button>
+                            </div>
+                        ))}
+                        </div>
+                    </ScrollArea>
+                     <Button variant="outline" size="sm" onClick={addQuestion} disabled={isSaving} className="mt-2">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        প্রশ্ন যোগ করুন
+                    </Button>
+                </div>
+                <Button onClick={onSave} disabled={isSaving} className="w-full">
+                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    শব্দ শিখি সেটিংস সেভ করুন
+                </Button>
+            </CardContent>
+        </Card>
+    )
+});
+
 
 export default function AdminSettingsPage() {
     const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
@@ -182,6 +295,7 @@ export default function AdminSettingsPage() {
         'captcha': { reward: '', dailyLimit: '' }
     });
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
+    const [wordLearningSettings, setWordLearningSettings] = useState<WordLearningSettings>(emptyWordLearningState);
     
     const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings>({
         math: emptyQuizState,
@@ -231,6 +345,15 @@ export default function AdminSettingsPage() {
                         questions: data['general-knowledge'].questions
                     } : { ...emptyQuizState },
                 });
+                
+                if (data['word-learning'] && data['word-learning'].questions) {
+                    setWordLearningSettings({
+                        reward: data['word-learning'].reward?.toString() || '',
+                        questions: data['word-learning'].questions
+                    });
+                } else {
+                    setWordLearningSettings(emptyWordLearningState);
+                }
 
                 // Other tasks
                 const newTaskSettings: { [key: string]: TaskSetting } = {};
@@ -398,6 +521,27 @@ export default function AdminSettingsPage() {
             [quizType]: newSettings
         }));
     }, []);
+
+    const handleWordLearningSettingsChange = useCallback((newSettings: WordLearningSettings) => {
+        setWordLearningSettings(newSettings);
+    }, []);
+
+    const handleSaveWordLearningSettings = useCallback(() => {
+        const state = wordLearningSettings;
+        const reward = parseInt(state.reward, 10);
+        const questions = state.questions.filter(q => q.imageUrl.trim() !== '' && q.answer.trim() !== '');
+        
+        if (isNaN(reward) || reward < 0) {
+             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।' });
+            return;
+        }
+         if (questions.length === 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কমপক্ষে একটি প্রশ্ন (ছবি ও উত্তর) দিন।' });
+            return;
+        }
+        
+        handleSaveSettings('word-learning', { reward, questions });
+    }, [wordLearningSettings]);
 
 
     if (isLoading) {
@@ -580,6 +724,13 @@ export default function AdminSettingsPage() {
                     onSettingsChange={handleQuizSettingsChange}
                     onSave={() => handleSaveQuizSettings('general-knowledge')}
                     isSaving={savingStates['general-knowledge']}
+                 />
+                
+                 <WordLearningSettingsCard
+                    settings={wordLearningSettings}
+                    onSettingsChange={handleWordLearningSettingsChange}
+                    onSave={handleSaveWordLearningSettings}
+                    isSaving={savingStates['word-learning']}
                  />
 
                  {/* Offers Card */}
