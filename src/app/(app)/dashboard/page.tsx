@@ -15,9 +15,10 @@ import { ref } from "firebase/database";
 import { db } from "@/lib/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { allEarningCards } from "@/lib/tasks";
+import { useMemo } from "react";
 
 
-const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor, reward, rating }: Omit<(typeof allEarningCards[0]), 'id'> & { reward?: string, rating?: number }) => (
+const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor, reward, rating }: Omit<(typeof allEarningCards[0]), 'id'> & { description: string, reward?: string, rating?: number }) => (
     <Link href={href} className="block">
         <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
             <CardContent className="p-4 flex items-center gap-4">
@@ -32,7 +33,7 @@ const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor,
                         {rating && (
                             <div className="flex items-center gap-1 text-sm text-amber-600">
                                 <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
-                                <span>{rating}</span>
+                                <span>{rating.toFixed(1)}</span>
                             </div>
                         )}
                     </div>
@@ -48,7 +49,19 @@ export default function DashboardPage() {
     const { userData, settings, loading, userId, isBonusCollected, setIsBonusCollected, isCollectingBonus, setIsCollectingBonus } = useAppContext();
     const { toast } = useToast();
 
-    const earningCards = settings?.tasks ? allEarningCards.filter(card => settings.tasks[card.id]?.enabled !== false) : allEarningCards;
+    const earningCards = useMemo(() => {
+        if (!settings || !settings.tasks) return allEarningCards;
+
+        return allEarningCards
+            .filter(card => settings.tasks[card.id]?.enabled !== false)
+            .map(card => ({
+                ...card,
+                rating: settings.tasks[card.id]?.rating || 4.5,
+                description: settings.tasks[card.id]?.description || card.description,
+                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ৳${settings[card.id]?.reward || '5-25'}`
+            }))
+            .sort((a, b) => b.rating - a.rating);
+    }, [settings]);
 
     const handleCollectBonus = () => {
     if (!userId || isBonusCollected || isCollectingBonus) return;
@@ -116,7 +129,7 @@ export default function DashboardPage() {
              <CardContent className="p-6 flex justify-between items-center">
                  <div>
                      <p className="text-lg opacity-90">স্বাগতম, {userData?.name || 'ব্যবহারকারী'}!</p>
-                     <p className="font-bold text-xl">আজকে কত টাকা উপার্জন করবেন?</p>
+                     <p className="font-bold text-xl md:text-2xl">আজকে কত টাকা উপার্জন করবেন?</p>
                  </div>
                  <Avatar className="h-16 w-16 border-4 border-white/50">
                     <AvatarImage src={userData?.photoURL || "/default-avatar.png"} alt={userData?.name} data-ai-hint="profile avatar" />
@@ -176,7 +189,12 @@ export default function DashboardPage() {
               ))
           ) : (
             earningCards.slice(0, 4).map((card) => (
-                <EarningCard key={card.id} {...card} reward={`প্রতি গেমে ৳${settings?.[card.id]?.reward || '5-25'}`} rating={4.7}/>
+                <EarningCard 
+                    key={card.id} 
+                    {...card} 
+                    reward={card.rewardText}
+                    rating={card.rating}
+                />
             ))
           )}
         </div>

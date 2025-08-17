@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get, push } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,6 +17,9 @@ import { Textarea } from '@/components/ui/textarea';
 interface TaskSetting {
     reward: string;
     dailyLimit: string;
+    description: string;
+    rewardText: string;
+    rating: string;
 }
 
 interface VideoSettings {
@@ -62,10 +65,21 @@ interface AllQuizSettings {
 }
 
 const allTasks = [
+    { id: 'spin', title: "স্পিন হুইল", icon: RotateCw },
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
     { id: 'captcha', title: "ক্যাপচা পূরণ", icon: Keyboard },
+    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
+    { id: 'refer', title: "রেফার করুন", icon: Users },
+    { id: 'offers', title: "অন্যান্য", icon: ShoppingCart },
 ];
+
+const quizTasks = [
+    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle },
+    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", icon: BookOpen },
+    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", icon: Lightbulb },
+    { id: 'word-learning', title: "শব্দ শিখি", icon: Type },
+]
 
 const offerTasks = [
      { id: 'offer1', title: 'অ্যাপ ডাউনলোড' },
@@ -87,30 +101,32 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     onSave,
     isSaving
 }: {
-    quizType: keyof AllQuizSettings,
+    quizType: keyof AllQuizSettings | 'word-learning',
     title: string,
     icon: React.ElementType,
-    settings: QuizSettings,
-    onSettingsChange: (quizType: keyof AllQuizSettings, settings: QuizSettings) => void,
+    settings: QuizSettings | WordLearningSettings,
+    onSettingsChange: (quizType: keyof AllQuizSettings | 'word-learning', settings: any) => void,
     onSave: () => void,
     isSaving: boolean
 }) {
     
-    const handleQuestionChange = useCallback((index: number, field: 'question' | 'answer', value: string) => {
+    const handleQuestionChange = useCallback((index: number, field: string, value: string) => {
         const newQuestions = [...settings.questions];
         newQuestions[index] = { ...newQuestions[index], [field]: value };
         onSettingsChange(quizType, { ...settings, questions: newQuestions });
     }, [settings.questions, onSettingsChange, quizType]);
 
     const addQuestion = useCallback(() => {
-        const newQuestions = [...settings.questions, { question: '', answer: '' }];
+        const newQuestion = 'imageUrl' in settings.questions[0] ? { imageUrl: '', answer: '' } : { question: '', answer: '' };
+        const newQuestions = [...settings.questions, newQuestion];
         onSettingsChange(quizType, { ...settings, questions: newQuestions });
     }, [settings, onSettingsChange, quizType]);
 
     const removeQuestion = useCallback((index: number) => {
         let newQuestions = settings.questions.filter((_, i) => i !== index);
         if (newQuestions.length === 0) {
-            newQuestions = [{ question: '', answer: '' }];
+             const newQuestion = 'imageUrl' in settings.questions[0] ? { imageUrl: '', answer: '' } : { question: '', answer: '' };
+            newQuestions = [newQuestion];
         }
         onSettingsChange(quizType, { ...settings, questions: newQuestions });
     }, [settings.questions, onSettingsChange, quizType]);
@@ -144,13 +160,23 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                         <div className="space-y-2">
                         {settings.questions.map((q, index) => (
                             <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
-                                <Input
-                                    placeholder={`প্রশ্ন #${index + 1}`}
-                                    value={q.question}
-                                    onChange={(e) => handleQuestionChange(index, 'question', e.target.value)}
-                                    disabled={isSaving}
-                                    className="flex-1"
-                                />
+                                { 'imageUrl' in q ? (
+                                    <Input
+                                        placeholder={`ছবির URL #${index + 1}`}
+                                        value={q.imageUrl}
+                                        onChange={(e) => handleQuestionChange(index, 'imageUrl', e.target.value)}
+                                        disabled={isSaving}
+                                        className="flex-1"
+                                    />
+                                ) : (
+                                    <Input
+                                        placeholder={`প্রশ্ন #${index + 1}`}
+                                        value={q.question}
+                                        onChange={(e) => handleQuestionChange(index, 'question', e.target.value)}
+                                        disabled={isSaving}
+                                        className="flex-1"
+                                    />
+                                )}
                                 <Input
                                     placeholder="সঠিক উত্তর"
                                     value={q.answer}
@@ -185,123 +211,17 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     )
 });
 
-const WordLearningSettingsCard = React.memo(function WordLearningSettingsCard({
-    settings,
-    onSettingsChange,
-    onSave,
-    isSaving
-}: {
-    settings: WordLearningSettings,
-    onSettingsChange: (settings: WordLearningSettings) => void,
-    onSave: () => void,
-    isSaving: boolean
-}) {
-    
-    const handleQuestionChange = useCallback((index: number, field: 'imageUrl' | 'answer', value: string) => {
-        const newQuestions = [...settings.questions];
-        newQuestions[index] = { ...newQuestions[index], [field]: value };
-        onSettingsChange({ ...settings, questions: newQuestions });
-    }, [settings, onSettingsChange]);
-
-    const addQuestion = useCallback(() => {
-        const newQuestions = [...settings.questions, { imageUrl: '', answer: '' }];
-        onSettingsChange({ ...settings, questions: newQuestions });
-    }, [settings, onSettingsChange]);
-
-    const removeQuestion = useCallback((index: number) => {
-        let newQuestions = settings.questions.filter((_, i) => i !== index);
-        if (newQuestions.length === 0) {
-            newQuestions = [{ imageUrl: '', answer: '' }];
-        }
-        onSettingsChange({ ...settings, questions: newQuestions });
-    }, [settings, onSettingsChange]);
-
-    const handleRewardChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        onSettingsChange({ ...settings, reward: e.target.value });
-    }, [settings, onSettingsChange]);
-
-    return (
-        <Card className="lg:row-span-2">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Type className="w-6 h-6"/> শব্দ শিখি সেটিংস</CardTitle>
-                <CardDescription>শব্দ শিখি গেমের পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                 <div className="space-y-2">
-                    <Label htmlFor="word-learning-reward">প্রতি সঠিক শব্দের জন্য পুরস্কার</Label>
-                    <Input
-                        id="word-learning-reward"
-                        type="number"
-                        placeholder="5"
-                        value={settings.reward}
-                        onChange={handleRewardChange}
-                        disabled={isSaving}
-                    />
-                </div>
-                <Separator />
-                <div className="space-y-2">
-                    <Label>প্রশ্ন (ছবির URL এবং উত্তর)</Label>
-                     <ScrollArea className="h-72 pr-4 -mr-4">
-                        <div className="space-y-2">
-                        {settings.questions.map((q, index) => (
-                            <div key={index} className="flex flex-col md:flex-row items-center gap-2 p-2 border rounded-lg">
-                                <Input
-                                    placeholder={`ছবির URL #${index + 1}`}
-                                    value={q.imageUrl}
-                                    onChange={(e) => handleQuestionChange(index, 'imageUrl', e.target.value)}
-                                    disabled={isSaving}
-                                    className="flex-1"
-                                />
-                                <Input
-                                    placeholder="সঠিক উত্তর"
-                                    value={q.answer}
-                                    onChange={(e) => handleQuestionChange(index, 'answer', e.target.value)}
-                                    disabled={isSaving}
-                                    className="w-full md:w-32"
-                                />
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => removeQuestion(index)}
-                                    disabled={isSaving || settings.questions.length === 1}
-                                    className="text-red-500 hover:text-red-600"
-                                >
-                                    <X className="w-5 h-5" />
-                                </Button>
-                            </div>
-                        ))}
-                        </div>
-                    </ScrollArea>
-                     <Button variant="outline" size="sm" onClick={addQuestion} disabled={isSaving} className="mt-2">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        প্রশ্ন যোগ করুন
-                    </Button>
-                </div>
-                <Button onClick={onSave} disabled={isSaving} className="w-full">
-                    {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    শব্দ শিখি সেটিংস সেভ করুন
-                </Button>
-            </CardContent>
-        </Card>
-    )
-});
-
 
 export default function AdminSettingsPage() {
     const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
-    const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
-    const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({
-        'scratch': { reward: '', dailyLimit: '' },
-        'memory-match': { reward: '', dailyLimit: '' },
-        'captcha': { reward: '', dailyLimit: '' }
-    });
+    const [taskSettings, setTaskSettings] = useState<{ [key: string]: Partial<TaskSetting> }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
-    const [wordLearningSettings, setWordLearningSettings] = useState<WordLearningSettings>(emptyWordLearningState);
     
-    const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings>({
+    const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings & {'word-learning': WordLearningSettings}>({
         math: emptyQuizState,
         'islamic-knowledge': emptyQuizState,
         'general-knowledge': emptyQuizState,
+        'word-learning': emptyWordLearningState,
     });
     
     const [notification, setNotification] = useState({ title: '', message: '' });
@@ -318,19 +238,24 @@ export default function AdminSettingsPage() {
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 
-                // Spin Wheel
+                // All other tasks
+                const newTaskSettings: { [key: string]: Partial<TaskSetting> } = {};
+                [...allTasks, ...quizTasks].forEach(task => {
+                    newTaskSettings[task.id] = {
+                        reward: data[task.id]?.reward?.toString() || '',
+                        dailyLimit: data[task.id]?.dailyLimit?.toString() || '',
+                        description: data.tasks?.[task.id]?.description || '',
+                        rewardText: data.tasks?.[task.id]?.rewardText || '',
+                        rating: data.tasks?.[task.id]?.rating?.toString() || '4.5',
+                    }
+                });
+                setTaskSettings(newTaskSettings);
+
+                // Spin Wheel specific
                 if (data.spinWheel) {
                     setSpinSettings({
                         rewards: data.spinWheel.rewards?.join(', ') || '',
                         dailyLimit: data.spinWheel.dailyLimit?.toString() || ''
-                    });
-                }
-                // Video
-                if (data.video) {
-                    setVideoSettings({
-                        reward: data.video.reward?.toString() || '',
-                        duration: data.video.duration?.toString() || '',
-                        urls: Array.isArray(data.video.urls) && data.video.urls.length > 0 ? data.video.urls : ['']
                     });
                 }
                 
@@ -347,26 +272,11 @@ export default function AdminSettingsPage() {
                         reward: data['general-knowledge'].reward?.toString() || '',
                         questions: data['general-knowledge'].questions
                     } : { ...emptyQuizState },
-                });
-                
-                if (data['word-learning'] && data['word-learning'].questions) {
-                    setWordLearningSettings({
+                     'word-learning': data['word-learning'] && data['word-learning'].questions ? {
                         reward: data['word-learning'].reward?.toString() || '',
                         questions: data['word-learning'].questions
-                    });
-                } else {
-                    setWordLearningSettings(emptyWordLearningState);
-                }
-
-                // Other tasks
-                const newTaskSettings: { [key: string]: TaskSetting } = {};
-                allTasks.forEach(task => {
-                    newTaskSettings[task.id] = {
-                        reward: data[task.id]?.reward?.toString() || '',
-                        dailyLimit: data[task.id]?.dailyLimit?.toString() || '',
-                    }
+                    } : { ...emptyWordLearningState },
                 });
-                setTaskSettings(newTaskSettings);
 
                 // Offers
                 if (data.offers) {
@@ -395,9 +305,17 @@ export default function AdminSettingsPage() {
         fetchSettings();
     }, []);
 
-    const handleSaveSettings = (key: string, settings: any) => {
+    const handleSaveSettings = (key: string, settings: any, isTask = false) => {
         setSavingStates(prev => ({ ...prev, [key]: true }));
-        const settingsRef = ref(db, `settings/${key}`);
+        
+        let settingsPath: string;
+        if (isTask) {
+            settingsPath = `settings/tasks/${key}`;
+        } else {
+            settingsPath = `settings/${key}`;
+        }
+        
+        const settingsRef = ref(db, settingsPath);
         
         update(settingsRef, settings)
             .then(() => {
@@ -425,42 +343,27 @@ export default function AdminSettingsPage() {
             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক মান লিখুন।' });
             return;
         }
-        handleSaveSettings('spinWheel', { rewards: rewardsArray, dailyLimit: limit });
-    }
-    
-    const handleVideoUrlChange = (index: number, value: string) => {
-        const newUrls = [...videoSettings.urls];
-        newUrls[index] = value;
-        setVideoSettings(p => ({ ...p, urls: newUrls }));
-    };
-
-    const addVideoUrl = () => {
-        setVideoSettings(p => ({ ...p, urls: [...p.urls, ''] }));
-    };
-
-    const removeVideoUrl = (index: number) => {
-        const newUrls = videoSettings.urls.filter((_, i) => i !== index);
-        setVideoSettings(p => ({ ...p, urls: newUrls.length > 0 ? newUrls : [''] }));
-    };
-    
-    const handleSaveVideoSettings = () => {
-        const reward = parseInt(videoSettings.reward, 10);
-        const duration = parseInt(videoSettings.duration, 10);
-        const urls = videoSettings.urls.map(url => url.trim()).filter(url => url.length > 0);
-
-        if (isNaN(reward) || reward < 0 || isNaN(duration) || duration <= 0) {
-             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কার এবং সময়কাল লিখুন।' });
-            return;
-        }
-        if (urls.length === 0) {
-            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কমপক্ষে একটি ভিডিও ইউআরএল দিন।' });
-            return;
-        }
         
-        handleSaveSettings('video', { reward, duration, urls });
-    };
+        const updates: any = {};
+        updates[`settings/spinWheel/rewards`] = rewardsArray;
+        updates[`settings/spinWheel/dailyLimit`] = limit;
+        
+        const { description, rewardText, rating } = taskSettings['spin'] || {};
+        updates[`settings/tasks/spin/description`] = description || '';
+        updates[`settings/tasks/spin/rewardText`] = rewardText || '';
+        updates[`settings/tasks/spin/rating`] = parseFloat(rating || '4.5');
+        
+        setSavingStates(prev => ({...prev, spin: true}));
+        update(ref(db), updates).then(() => {
+            toast({ title: 'সফল', description: 'স্পিন হুইল সেটিংস সেভ হয়েছে।' });
+        }).catch(err => {
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({...prev, spin: false}));
+        });
+    }
 
-    const handleTaskInputChange = (taskId: string, field: 'reward' | 'dailyLimit', value: string) => {
+    const handleTaskInputChange = (taskId: string, field: keyof TaskSetting, value: string) => {
         setTaskSettings(prev => ({
             ...prev,
             [taskId]: {
@@ -481,16 +384,33 @@ export default function AdminSettingsPage() {
 
     const handleSaveTaskSetting = (taskId: string) => {
         const settings = taskSettings[taskId];
-        const reward = parseInt(settings.reward, 10);
-        const dailyLimit = parseInt(settings.dailyLimit, 10);
+        const reward = parseInt(settings?.reward || '0', 10);
+        const dailyLimit = parseInt(settings?.dailyLimit || '0', 10);
+        const rating = parseFloat(settings?.rating || '4.5');
         
         if (isNaN(reward) || reward < 0 || isNaN(dailyLimit) || dailyLimit <= 0) {
-            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক মান লিখুন।' });
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কার এবং দৈনিক সীমা লিখুন।' });
             return;
         }
         
-        const updates: any = { reward, dailyLimit };
-        handleSaveSettings(taskId, updates);
+        const updates: any = {};
+        updates[`settings/${taskId}/reward`] = reward;
+        updates[`settings/${taskId}/dailyLimit`] = dailyLimit;
+        
+        handleSaveSettings(`tasks/${taskId}`, {
+            description: settings?.description,
+            rewardText: settings?.rewardText,
+            rating: rating
+        });
+        
+        setSavingStates(prev => ({...prev, [taskId]: true}));
+        update(ref(db), updates).then(() => {
+             toast({ title: 'সফল', description: `"${taskId}" সেটিংস সেভ হয়েছে।` });
+        }).catch(err => {
+             toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({...prev, [taskId]: false}));
+        });
     }
     
     const handleSaveOfferSettings = () => {
@@ -501,15 +421,21 @@ export default function AdminSettingsPage() {
                  toast({ variant: 'destructive', title: 'ভুল', description: `"${offerTasks.find(o=>o.id === offerId)?.title}" এর জন্য সঠিক পুরস্কার লিখুন।` });
                 return;
             }
-            updates[`${offerId}/reward`] = reward;
+            updates[`offers/${offerId}/reward`] = reward;
         }
-        handleSaveSettings('offers', updates);
+
+        const { description, rewardText, rating } = taskSettings['offers'] || {};
+        updates[`tasks/offers/description`] = description || '';
+        updates[`tasks/offers/rewardText`] = rewardText || '';
+        updates[`tasks/offers/rating`] = parseFloat(rating || '4.5');
+        
+        handleSaveSettings('', updates);
     }
     
-    const handleSaveQuizSettings = useCallback((quizType: keyof AllQuizSettings) => {
+    const handleSaveQuizSettings = useCallback((quizType: keyof typeof allQuizSettings) => {
         const state = allQuizSettings[quizType];
         const reward = parseInt(state.reward, 10);
-        const questions = state.questions.filter(q => q.question.trim() !== '' && q.answer.trim() !== '');
+        const questions = state.questions.filter(q => (q.question || q.imageUrl).trim() !== '' && q.answer.trim() !== '');
 
         if (isNaN(reward) || reward < 0) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।' });
@@ -520,36 +446,32 @@ export default function AdminSettingsPage() {
             return;
         }
 
-        handleSaveSettings(quizType, { reward, questions });
-    }, [allQuizSettings]);
+        const updates: any = {};
+        updates[`settings/${quizType}/reward`] = reward;
+        updates[`settings/${quizType}/questions`] = questions;
 
-    const handleQuizSettingsChange = useCallback((quizType: keyof AllQuizSettings, newSettings: QuizSettings) => {
+        const { description, rewardText, rating } = taskSettings[quizType] || {};
+        updates[`settings/tasks/${quizType}/description`] = description || '';
+        updates[`settings/tasks/${quizType}/rewardText`] = rewardText || '';
+        updates[`settings/tasks/${quizType}/rating`] = parseFloat(rating || '4.5');
+
+        setSavingStates(p => ({...p, [quizType]: true}));
+        update(ref(db), updates).then(() => {
+            toast({ title: "সফল", description: "কুইজ সেটিংস সেভ হয়েছে।" });
+        }).catch(err => {
+            toast({ variant: "destructive", title: "ব্যর্থ", description: err.message });
+        }).finally(() => {
+            setSavingStates(p => ({...p, [quizType]: false}));
+        })
+
+    }, [allQuizSettings, taskSettings]);
+
+    const handleQuizSettingsChange = useCallback((quizType: keyof typeof allQuizSettings, newSettings: QuizSettings) => {
         setAllQuizSettings(prev => ({
             ...prev,
             [quizType]: newSettings
         }));
     }, []);
-
-    const handleWordLearningSettingsChange = useCallback((newSettings: WordLearningSettings) => {
-        setWordLearningSettings(newSettings);
-    }, []);
-
-    const handleSaveWordLearningSettings = useCallback(() => {
-        const state = wordLearningSettings;
-        const reward = parseInt(state.reward, 10);
-        const questions = state.questions.filter(q => q.imageUrl.trim() !== '' && q.answer.trim() !== '');
-        
-        if (isNaN(reward) || reward < 0) {
-             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।' });
-            return;
-        }
-         if (questions.length === 0) {
-            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কমপক্ষে একটি প্রশ্ন (ছবি ও উত্তর) দিন।' });
-            return;
-        }
-        
-        handleSaveSettings('word-learning', { reward, questions });
-    }, [wordLearningSettings]);
 
     const handleSendNotification = () => {
         if (!notification.title || !notification.message) {
@@ -663,133 +585,139 @@ export default function AdminSettingsPage() {
                     </CardContent>
                 </Card>
 
-
                 {/* Spin Wheel Card */}
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><RotateCw className="w-6 h-6"/> স্পিন হুইল সেটিংস</CardTitle>
-                        <CardDescription>স্পিন হুইলের পুরস্কার এবং দৈনিক স্পিনের সংখ্যা নির্ধারণ করুন।</CardDescription>
+                        <CardDescription>স্পিন হুইলের পুরস্কার এবং অন্যান্য তথ্য নির্ধারণ করুন।</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        <div className="space-y-2">
-                            <Label htmlFor="rewards">পুরস্কারের তালিকা (কমা দিয়ে আলাদা করুন)</Label>
+                        <div className="grid grid-cols-2 gap-4">
+                             <div className="space-y-2">
+                                <Label htmlFor="spin-rewards">পুরস্কারের তালিকা (কমা দিয়ে)</Label>
+                                <Input
+                                    id="spin-rewards"
+                                    placeholder="10, 20, 5, 50, 0"
+                                    value={spinSettings.rewards}
+                                    onChange={(e) => setSpinSettings(prev => ({...prev, rewards: e.target.value}))}
+                                    disabled={savingStates['spin']}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="spinDailyLimit">দৈনিক স্পিনের সংখ্যা</Label>
+                                <Input
+                                    id="spinDailyLimit"
+                                    type="number"
+                                    placeholder="5"
+                                    value={spinSettings.dailyLimit}
+                                    onChange={(e) => setSpinSettings(prev => ({...prev, dailyLimit: e.target.value}))}
+                                    disabled={savingStates['spin']}
+                                />
+                            </div>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="spin-rewardText">পুরস্কারের টেক্সট</Label>
                             <Input
-                                id="rewards"
-                                placeholder="10, 20, 5, 50, 0"
-                                value={spinSettings.rewards}
-                                onChange={(e) => setSpinSettings(prev => ({...prev, rewards: e.target.value}))}
-                                disabled={savingStates['spinWheel']}
+                                id="spin-rewardText"
+                                placeholder="প্রতি স্পিনে ৳১-৫০"
+                                value={taskSettings['spin']?.rewardText || ''}
+                                onChange={(e) => handleTaskInputChange('spin', 'rewardText', e.target.value)}
+                                disabled={savingStates['spin']}
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="spinDailyLimit">দৈনিক স্পিনের সংখ্যা</Label>
+                            <Label htmlFor="spin-description">ছোট বর্ণনা</Label>
                             <Input
-                                id="spinDailyLimit"
+                                id="spin-description"
+                                placeholder="আপনার ভাগ্য পরীক্ষা করুন"
+                                value={taskSettings['spin']?.description || ''}
+                                onChange={(e) => handleTaskInputChange('spin', 'description', e.target.value)}
+                                disabled={savingStates['spin']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="spin-rating">রেটিং (১-৫)</Label>
+                            <Input
+                                id="spin-rating"
                                 type="number"
-                                placeholder="5"
-                                value={spinSettings.dailyLimit}
-                                onChange={(e) => setSpinSettings(prev => ({...prev, dailyLimit: e.target.value}))}
-                                disabled={savingStates['spinWheel']}
+                                step="0.1"
+                                min="1"
+                                max="5"
+                                placeholder="4.7"
+                                value={taskSettings['spin']?.rating || ''}
+                                onChange={(e) => handleTaskInputChange('spin', 'rating', e.target.value)}
+                                disabled={savingStates['spin']}
                             />
                         </div>
-                        <Button onClick={handleSaveSpinSettings} disabled={savingStates['spinWheel']}>
-                            {savingStates['spinWheel'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        <Button onClick={handleSaveSpinSettings} disabled={savingStates['spin']}>
+                            {savingStates['spin'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             স্পিন সেটিংস সেভ করুন
                         </Button>
                     </CardContent>
                 </Card>
                 
-                 {/* Video Card */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><CircleDollarSign className="w-6 h-6"/> ভিডিও দেখুন সেটিংস</CardTitle>
-                        <CardDescription>ভিডিও দেখার পুরস্কার, সময়কাল এবং ইউআরএল নির্ধারণ করুন।</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                         <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="video-reward">পুরস্কারের পরিমাণ</Label>
-                                <Input
-                                    id="video-reward"
-                                    type="number"
-                                    placeholder="8"
-                                    value={videoSettings.reward}
-                                    onChange={(e) => setVideoSettings(p => ({...p, reward: e.target.value}))}
-                                    disabled={savingStates['video']}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="video-duration">ভিডিওর সময়কাল (সেকেন্ড)</Label>
-                                <Input
-                                    id="video-duration"
-                                    type="number"
-                                    placeholder="30"
-                                    value={videoSettings.duration}
-                                    onChange={(e) => setVideoSettings(p => ({...p, duration: e.target.value}))}
-                                    disabled={savingStates['video']}
-                                />
-                            </div>
-                        </div>
-                         <div className="space-y-2">
-                            <Label>ভিডিও ইউআরএল তালিকা</Label>
-                            {videoSettings.urls.map((url, index) => (
-                                <div key={index} className="flex items-center gap-2">
-                                    <Input
-                                        placeholder="https://www.youtube.com/embed/videoid"
-                                        value={url}
-                                        onChange={(e) => handleVideoUrlChange(index, e.target.value)}
-                                        disabled={savingStates['video']}
-                                    />
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => removeVideoUrl(index)}
-                                        disabled={savingStates['video'] || videoSettings.urls.length === 1}
-                                        className="text-red-500 hover:text-red-600"
-                                    >
-                                        <X className="w-5 h-5" />
-                                    </Button>
-                                </div>
-                            ))}
-                             <Button variant="outline" size="sm" onClick={addVideoUrl} disabled={savingStates['video']} className="mt-2">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                আরও ইউআরএল যোগ করুন
-                            </Button>
-                        </div>
-                        <Button onClick={handleSaveVideoSettings} disabled={savingStates['video']}>
-                            {savingStates['video'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            ভিডিও সেটিংস সেভ করুন
-                        </Button>
-                    </CardContent>
-                </Card>
-
                 {/* Other Task Cards */}
-                {allTasks.map(task => (
+                {[...allTasks, ...quizTasks].filter(t => t.id !== 'spin').map(task => (
                     <Card key={task.id}>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><task.icon className="w-6 h-6"/> {task.title} সেটিংস</CardTitle>
-                            <CardDescription>{task.title} এর পুরস্কার এবং দৈনিক খেলার সীমা নির্ধারণ করুন।</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor={`${task.id}-reward`}>পুরস্কার</Label>
+                                    <Input
+                                        id={`${task.id}-reward`}
+                                        type="number"
+                                        placeholder="10"
+                                        value={taskSettings[task.id]?.reward || ''}
+                                        onChange={(e) => handleTaskInputChange(task.id, 'reward', e.target.value)}
+                                        disabled={savingStates[task.id]}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor={`${task.id}-dailyLimit`}>দৈনিক খেলার সংখ্যা</Label>
+                                    <Input
+                                        id={`${task.id}-dailyLimit`}
+                                        type="number"
+                                        placeholder="10"
+                                        value={taskSettings[task.id]?.dailyLimit || ''}
+                                        onChange={(e) => handleTaskInputChange(task.id, 'dailyLimit', e.target.value)}
+                                        disabled={savingStates[task.id]}
+                                    />
+                                </div>
+                            </div>
                             <div className="space-y-2">
-                                <Label htmlFor={`${task.id}-reward`}>সর্বোচ্চ পুরস্কারের পরিমাণ</Label>
+                                <Label htmlFor={`${task.id}-rewardText`}>পুরস্কারের টেক্সট</Label>
                                 <Input
-                                    id={`${task.id}-reward`}
-                                    type="number"
-                                    placeholder="10"
-                                    value={taskSettings[task.id]?.reward || ''}
-                                    onChange={(e) => handleTaskInputChange(task.id, 'reward', e.target.value)}
+                                    id={`${task.id}-rewardText`}
+                                    placeholder="প্রতি গেমে ৳৫-২৫"
+                                    value={taskSettings[task.id]?.rewardText || ''}
+                                    onChange={(e) => handleTaskInputChange(task.id, 'rewardText', e.target.value)}
                                     disabled={savingStates[task.id]}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor={`${task.id}-dailyLimit`}>দৈনিক খেলার সংখ্যা</Label>
+                                <Label htmlFor={`${task.id}-description`}>ছোট বর্ণনা</Label>
                                 <Input
-                                    id={`${task.id}-dailyLimit`}
+                                    id={`${task.id}-description`}
+                                    placeholder="আপনার জ্ঞান পরীক্ষা করুন"
+                                    value={taskSettings[task.id]?.description || ''}
+                                    onChange={(e) => handleTaskInputChange(task.id, 'description', e.target.value)}
+                                    disabled={savingStates[task.id]}
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor={`${task.id}-rating`}>রেটিং (১-৫)</Label>
+                                <Input
+                                    id={`${task.id}-rating`}
                                     type="number"
-                                    placeholder="10"
-                                    value={taskSettings[task.id]?.dailyLimit || ''}
-                                    onChange={(e) => handleTaskInputChange(task.id, 'dailyLimit', e.target.value)}
+                                    step="0.1"
+                                    min="1"
+                                    max="5"
+                                    placeholder="4.5"
+                                    value={taskSettings[task.id]?.rating || ''}
+                                    onChange={(e) => handleTaskInputChange(task.id, 'rating', e.target.value)}
                                     disabled={savingStates[task.id]}
                                 />
                             </div>
@@ -802,41 +730,23 @@ export default function AdminSettingsPage() {
                     </Card>
                 ))}
 
-                <QuizSettingsCard 
-                    quizType="math"
-                    title="ম্যাথ কুইজ সেটিংস"
-                    icon={Puzzle}
-                    settings={allQuizSettings.math}
-                    onSettingsChange={handleQuizSettingsChange}
-                    onSave={() => handleSaveQuizSettings('math')}
-                    isSaving={savingStates['math']}
-                 />
-                 <QuizSettingsCard 
-                    quizType="islamic-knowledge"
-                    title="ইসলামিক জ্ঞান সেটিংস"
-                    icon={BookOpen}
-                    settings={allQuizSettings['islamic-knowledge']}
-                    onSettingsChange={handleQuizSettingsChange}
-                    onSave={() => handleSaveQuizSettings('islamic-knowledge')}
-                    isSaving={savingStates['islamic-knowledge']}
-                 />
-                 <QuizSettingsCard 
-                    quizType="general-knowledge"
-                    title="সাধারণ জ্ঞান সেটিংস"
-                    icon={Lightbulb}
-                    settings={allQuizSettings['general-knowledge']}
-                    onSettingsChange={handleQuizSettingsChange}
-                    onSave={() => handleSaveQuizSettings('general-knowledge')}
-                    isSaving={savingStates['general-knowledge']}
-                 />
-                
-                 <WordLearningSettingsCard
-                    settings={wordLearningSettings}
-                    onSettingsChange={handleWordLearningSettingsChange}
-                    onSave={handleSaveWordLearningSettings}
-                    isSaving={savingStates['word-learning']}
-                 />
-
+                {Object.keys(allQuizSettings).map((quizKey) => {
+                    const taskInfo = quizTasks.find(t => t.id === quizKey);
+                    if (!taskInfo) return null;
+                    return (
+                        <QuizSettingsCard 
+                            key={quizKey}
+                            quizType={quizKey as keyof typeof allQuizSettings}
+                            title={`${taskInfo.title} সেটিংস`}
+                            icon={taskInfo.icon}
+                            settings={allQuizSettings[quizKey as keyof typeof allQuizSettings]}
+                            onSettingsChange={handleQuizSettingsChange}
+                            onSave={() => handleSaveQuizSettings(quizKey as keyof typeof allQuizSettings)}
+                            isSaving={savingStates[quizKey]}
+                        />
+                    )
+                })}
+                 
                  {/* Offers Card */}
                 <Card className="lg:col-span-2">
                     <CardHeader>

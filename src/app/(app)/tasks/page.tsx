@@ -7,8 +7,9 @@ import Link from 'next/link';
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppContext } from "@/contexts/AppContext";
 import { allEarningCards } from "@/lib/tasks";
+import { useMemo } from "react";
 
-const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor, reward, rating }: Omit<(typeof allEarningCards[0]), 'id'> & { reward?: string, rating?: number }) => (
+const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor, reward, rating }: Omit<(typeof allEarningCards[0]), 'id'> & { description: string, reward?: string, rating?: number }) => (
     <Link href={href} className="block">
         <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
             <CardContent className="p-4 flex items-center gap-4">
@@ -23,7 +24,7 @@ const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor,
                         {rating && (
                             <div className="flex items-center gap-1 text-sm text-amber-600">
                                 <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
-                                <span>{rating}</span>
+                                <span>{rating.toFixed(1)}</span>
                             </div>
                         )}
                     </div>
@@ -36,7 +37,20 @@ const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor,
 
 export default function TasksPage() {
     const { settings, loading } = useAppContext();
-    const earningCards = settings?.tasks ? allEarningCards.filter(card => settings.tasks[card.id]?.enabled !== false) : allEarningCards;
+    
+    const earningCards = useMemo(() => {
+        if (!settings || !settings.tasks) return allEarningCards;
+
+        return allEarningCards
+            .filter(card => settings.tasks[card.id]?.enabled !== false)
+            .map(card => ({
+                ...card,
+                rating: settings.tasks[card.id]?.rating || 4.5,
+                description: settings.tasks[card.id]?.description || card.description,
+                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ৳${settings[card.id]?.reward || '5-25'}`
+            }))
+            .sort((a, b) => b.rating - a.rating);
+    }, [settings]);
 
     return (
         <div className="space-y-6">
@@ -61,8 +75,8 @@ export default function TasksPage() {
                         <EarningCard
                             key={card.id}
                             {...card}
-                            reward={`প্রতি গেমে ৳${settings?.[card.id]?.reward || '5-25'}`}
-                            rating={4.7}
+                            reward={card.rewardText}
+                            rating={card.rating}
                         />
                     ))
                 )}
