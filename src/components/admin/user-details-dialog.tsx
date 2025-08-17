@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Edit, CheckCircle, XCircle, Clock, Send, ShieldCheck } from 'lucide-react';
+import { Loader2, Edit, CheckCircle, XCircle, Clock, Send, ShieldCheck, Banknote } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { useState, useEffect, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -135,9 +135,10 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         <div className="flex-1 overflow-hidden">
          <ScrollArea className="h-full pr-4">
             <Tabs defaultValue="details" className="pt-4">
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                     <TabsTrigger value="details">বিস্তারিত</TabsTrigger>
                     <TabsTrigger value="status">স্ট্যাটাস</TabsTrigger>
+                    <TabsTrigger value="withdrawal-activity">উইথড্রল</TabsTrigger>
                     <TabsTrigger value="task-history">টাস্ক হিস্টোরি</TabsTrigger>
                     <TabsTrigger value="payment-history">পেমেন্ট হিস্টোরি</TabsTrigger>
                     <TabsTrigger value="referrals">রেফারেল</TabsTrigger>
@@ -175,28 +176,6 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                                 <span className="font-semibold text-sm">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'}) : 'N/A'}</span>
                             </div>
                         </div>
-                        <Separator className="my-6" />
-                        <div>
-                            <h4 className="font-semibold text-md mb-4 text-slate-800">উইথড্রল কার্যকলাপ</h4>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                                <div className="p-3 bg-slate-100 rounded-lg">
-                                    <p className="text-sm text-muted-foreground">মোট অনুরোধ</p>
-                                    <p className="text-2xl font-bold text-slate-700">{withdrawalStats.total}</p>
-                                </div>
-                                <div className="p-3 bg-green-100 rounded-lg">
-                                    <p className="text-sm text-green-800 flex items-center justify-center gap-1"><CheckCircle className="w-4 h-4"/> সফল</p>
-                                    <p className="text-2xl font-bold text-green-700">{withdrawalStats.successful}</p>
-                                </div>
-                                <div className="p-3 bg-red-100 rounded-lg">
-                                    <p className="text-sm text-red-800 flex items-center justify-center gap-1"><XCircle className="w-4 h-4"/> ব্যর্থ</p>
-                                    <p className="text-2xl font-bold text-red-700">{withdrawalStats.failed}</p>
-                                </div>
-                                <div className="p-3 bg-amber-100 rounded-lg">
-                                    <p className="text-sm text-amber-800 flex items-center justify-center gap-1"><Clock className="w-4 h-4"/> অপেক্ষমান</p>
-                                    <p className="text-2xl font-bold text-amber-700">{withdrawalStats.pending}</p>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </TabsContent>
                 <TabsContent value="status">
@@ -225,6 +204,32 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                         </div>
                         <p className="text-sm text-muted-foreground">ব্যবহারকারীকে অ্যাপ ব্যবহার থেকে বিরত রাখতে "নিষিদ্ধ" স্ট্যাটাস ব্যবহার করুন।</p>
                      </div>
+                </TabsContent>
+                 <TabsContent value="withdrawal-activity">
+                     <div className="space-y-4 py-4">
+                        <h3 className="font-semibold text-lg flex items-center gap-2">
+                            <Banknote className="w-5 h-5 text-primary" />
+                            উইথড্রল কার্যকলাপ
+                        </h3>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                            <div className="p-3 bg-slate-100 rounded-lg">
+                                <p className="text-sm text-muted-foreground">মোট অনুরোধ</p>
+                                <p className="text-2xl font-bold text-slate-700">{withdrawalStats.total}</p>
+                            </div>
+                            <div className="p-3 bg-green-100 rounded-lg">
+                                <p className="text-sm text-green-800 flex items-center justify-center gap-1"><CheckCircle className="w-4 h-4"/> সফল</p>
+                                <p className="text-2xl font-bold text-green-700">{withdrawalStats.successful}</p>
+                            </div>
+                            <div className="p-3 bg-red-100 rounded-lg">
+                                <p className="text-sm text-red-800 flex items-center justify-center gap-1"><XCircle className="w-4 h-4"/> ব্যর্থ</p>
+                                <p className="text-2xl font-bold text-red-700">{withdrawalStats.failed}</p>
+                            </div>
+                            <div className="p-3 bg-amber-100 rounded-lg">
+                                <p className="text-sm text-amber-800 flex items-center justify-center gap-1"><Clock className="w-4 h-4"/> অপেক্ষমান</p>
+                                <p className="text-2xl font-bold text-amber-700">{withdrawalStats.pending}</p>
+                            </div>
+                        </div>
+                    </div>
                 </TabsContent>
                 <TabsContent value="task-history">
                     <Table>
