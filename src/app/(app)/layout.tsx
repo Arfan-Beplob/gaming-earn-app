@@ -55,7 +55,8 @@ export default function AppLayout({
                 <nav className="container flex justify-around items-center h-20">
                     <BottomNavItem href="/dashboard" label="হোম" icon={Home} isActive={pathname === '/dashboard'} />
                     <BottomNavItem href="/tasks" label="গেমস" icon={Gamepad2} isActive={pathname.startsWith('/tasks')} />
-                    <BottomNavItem href="/wallet" label="আয়" icon={TrendingUp} isActive={pathname === '/wallet'} />
+                    <BottomNavItem href="/wallet" label="ওয়ালেট" icon={Wallet} isActive={pathname === '/wallet'} />
+                    <BottomNavItem href="/history" label="হিস্ট্রি" icon={History} isActive={pathname === '/history'} />
                     <BottomNavItem href="/profile" label="প্রোফাইল" icon={UserCircle} isActive={pathname === '/profile'} />
                 </nav>
             </footer>
