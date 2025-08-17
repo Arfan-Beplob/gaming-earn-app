@@ -34,10 +34,12 @@ export function useAuthRedirect(isSplashScreen = false) {
             if (user && user.emailVerified) {
                 targetPath = localUser?.isAdmin ? '/admin/dashboard' : '/dashboard';
             }
-            setTimeout(() => {
+            // The splash screen component itself will handle the navigation after progress bar finishes
+            // This hook just needs to signal that auth state is resolved.
+             setTimeout(() => {
                 router.replace(targetPath);
                 setIsAuthReady(true);
-            }, 1500); // Delay for splash screen visibility
+            }, 1500); // Give splash screen time to animate
             return;
         }
 
@@ -74,7 +76,7 @@ export function useAuthRedirect(isSplashScreen = false) {
                 if (!isAuthPage) router.replace('/login');
             }
         } else {
-            if (!isAuthPage) {
+            if (!isAuthPage && pathname !== '/') {
                 router.replace('/login');
             }
         }

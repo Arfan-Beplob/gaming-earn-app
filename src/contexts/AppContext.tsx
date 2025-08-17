@@ -60,21 +60,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 setLoading(false);
             }
         } else {
-             // Don't set loading to false if we are on the splash screen
-            if (pathname !== '/') {
-                setLoading(false);
+             // Don't set loading to false if we are on an auth page, splash screen, or landing page
+            if (!['/login', '/register', '/'].includes(pathname)) {
+                 setLoading(false);
             }
         }
     }, [pathname]);
 
     useEffect(() => {
-        // If we are on an auth page, no need to fetch data
-        if (['/login', '/register', '/'].includes(pathname)) {
-            setLoading(false);
-            return;
-        }
-
+        // Data fetching should only happen when we have a userId
         if (!userId) {
+            // If there's no user ID, we're not loading user-specific data.
+            // We might be on public pages, so we stop the loading indicator.
+             if (pathname !== '/') setLoading(false);
             return;
         }
 
@@ -85,9 +83,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         let userFetched = false;
         let settingsFetched = false;
+        let initialDataLoaded = false;
 
         const checkLoadingDone = () => {
-            if (userFetched && settingsFetched) {
+            if (userFetched && settingsFetched && !initialDataLoaded) {
+                initialDataLoaded = true;
                 setLoading(false);
             }
         };
@@ -128,18 +128,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             checkLoadingDone();
         });
         
-        const timer = setTimeout(() => {
-            if (loading) {
-                 setLoading(false);
-            }
-        }, 5000); // 5 second timeout as a fallback
-
         return () => {
             unsubscribeUser();
             unsubscribeSettings();
-            clearTimeout(timer);
         };
-    }, [userId, pathname]);
+    }, [userId]);
 
     const value = {
         userData,
