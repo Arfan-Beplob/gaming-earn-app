@@ -6,6 +6,8 @@ import { ArrowLeft, Coins, Gamepad2, Gift, HandCoins, HelpCircle, Wallet } from 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useAppContext } from "@/contexts/AppContext";
+import { useMemo } from "react";
 
 const earningMethods = [
     { title: "গেম খেলে", description: "ম্যাথ কুইজ, মেমরি ম্যাচ, স্পিন হুইল এবং অন্যান্য মজাদার গেম খেলে AB Coin উপার্জন করুন।", icon: Gamepad2 },
@@ -15,6 +17,8 @@ const earningMethods = [
 ];
 
 export default function CoinDetailsPage() {
+    const { settings } = useAppContext();
+    const coinValue = useMemo(() => settings?.coinValue || 100, [settings]);
 
     return (
         <div className="bg-slate-50 min-h-screen">
@@ -53,12 +57,12 @@ export default function CoinDetailsPage() {
                         <div className="flex items-center justify-center gap-4 p-4 rounded-lg bg-primary/10 text-center">
                             <div className="flex items-center gap-2">
                                 <Coins className="w-8 h-8 text-yellow-500"/>
-                                <p className="text-2xl font-bold text-slate-800">100</p>
+                                <p className="text-2xl font-bold text-slate-800">{coinValue.toLocaleString('bn-BD')}</p>
                             </div>
                             <p className="text-2xl font-bold text-slate-600">=</p>
                             <p className="text-2xl font-bold text-teal-600">৳1</p>
                         </div>
-                         <p className="text-center mt-2 text-muted-foreground">অর্থাৎ, প্রতি ১০০ AB Coin-এর মূল্য ১ টাকা।</p>
+                         <p className="text-center mt-2 text-muted-foreground">অর্থাৎ, প্রতি {coinValue.toLocaleString('bn-BD')} AB Coin-এর মূল্য ১ টাকা।</p>
                     </CardContent>
                 </Card>
 

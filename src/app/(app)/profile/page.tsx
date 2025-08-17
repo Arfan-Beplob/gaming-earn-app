@@ -31,7 +31,7 @@ const readFileAsDataURL = (file: File): Promise<string> => {
 };
 
 export default function ProfilePage() {
-    const { userData, loading, userId } = useAppContext();
+    const { userData, loading, userId, settings } = useAppContext();
     const [isUploading, setIsUploading] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [editableName, setEditableName] = useState('');
@@ -138,10 +138,12 @@ export default function ProfilePage() {
         }
     };
 
+    const coinValue = useMemo(() => settings?.coinValue || 100, [settings]);
+
     const balanceInTaka = useMemo(() => {
         if(!userData?.balance) return 0;
-        return userData.balance / 100;
-      }, [userData?.balance])
+        return userData.balance / coinValue;
+      }, [userData?.balance, coinValue])
 
     if (loading || !userData) {
         return (

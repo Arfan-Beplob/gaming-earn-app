@@ -41,7 +41,7 @@ const withdrawalMethods = [
 type WithdrawalMethod = typeof withdrawalMethods[0];
 
 export default function WalletPage() {
-    const { userData, loading, userId } = useAppContext();
+    const { userData, loading, userId, settings } = useAppContext();
     const [selectedMethod, setSelectedMethod] = useState<WithdrawalMethod | null>(null);
     const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
     const [accountNumber, setAccountNumber] = useState('');
@@ -50,6 +50,8 @@ export default function WalletPage() {
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const { toast } = useToast();
+
+    const coinValue = useMemo(() => settings?.coinValue || 100, [settings]);
 
     const withdrawals = useMemo(() => {
         if (!userData || !userData.transactions) return [];
@@ -65,8 +67,8 @@ export default function WalletPage() {
 
     const balanceInTaka = useMemo(() => {
         if(!userData?.balance) return 0;
-        return userData.balance / 100;
-    }, [userData?.balance])
+        return userData.balance / coinValue;
+    }, [userData?.balance, coinValue])
 
     const handleWithdrawClick = (method: WithdrawalMethod) => {
         if(balanceInTaka < method.min) return;
@@ -96,7 +98,7 @@ export default function WalletPage() {
         }
 
         setIsSubmitting(true);
-        const withdrawalAmountCoins = withdrawalAmountTaka * 100;
+        const withdrawalAmountCoins = withdrawalAmountTaka * coinValue;
         
         const newTransactionRef = push(ref(db, `users/${userId}/transactions`));
         const transactionId = newTransactionRef.key;

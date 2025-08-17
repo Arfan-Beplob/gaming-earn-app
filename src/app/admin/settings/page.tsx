@@ -267,6 +267,7 @@ export default function AdminSettingsPage() {
     
     const [notification, setNotification] = useState({ title: '', message: '' });
     const [supportEmail, setSupportEmail] = useState('');
+    const [coinValue, setCoinValue] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
     const { toast } = useToast();
@@ -336,10 +337,9 @@ export default function AdminSettingsPage() {
                     setOfferSettings(defaultOfferSettings);
                 }
 
-                // App Info
-                if (data.appInfo) {
-                    setSupportEmail(data.appInfo.supportEmail || '');
-                }
+                // App Info & Coin Value
+                setSupportEmail(data.appInfo?.supportEmail || '');
+                setCoinValue(data.coinValue?.toString() || '100');
             }
             setIsLoading(false);
         };
@@ -559,11 +559,29 @@ export default function AdminSettingsPage() {
     };
     
     const handleSaveAppInfo = () => {
-        if (!supportEmail || !/^\S+@\S+\.\S+$/.test(supportEmail)) {
+        const updates: { [key: string]: any } = {};
+        
+        if (supportEmail && !/^\S+@\S+\.\S+$/.test(supportEmail)) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে একটি সঠিক ইমেল ঠিকানা লিখুন।' });
             return;
         }
-        handleSaveSettings('appInfo', { supportEmail });
+        updates['settings/appInfo/supportEmail'] = supportEmail || '';
+
+        const coinValueNumber = parseInt(coinValue, 10);
+        if (isNaN(coinValueNumber) || coinValueNumber <= 0) {
+             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কয়েনের জন্য একটি সঠিক সংখ্যা লিখুন।' });
+            return;
+        }
+        updates['settings/coinValue'] = coinValueNumber;
+
+        setSavingStates(prev => ({ ...prev, appInfo: true }));
+        update(ref(db), updates).then(() => {
+            toast({ title: 'সফল', description: 'অ্যাপ ইনফরমেশন সেভ হয়েছে।'});
+        }).catch((err) => {
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({ ...prev, appInfo: false }));
+        })
     };
 
 
@@ -633,6 +651,18 @@ export default function AdminSettingsPage() {
                                 onChange={(e) => setSupportEmail(e.target.value)}
                                 disabled={savingStates['appInfo']}
                             />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="coin-value">AB Coin-এর মূল্য</Label>
+                            <Input
+                                id="coin-value"
+                                type="number"
+                                placeholder="100"
+                                value={coinValue}
+                                onChange={(e) => setCoinValue(e.target.value)}
+                                disabled={savingStates['appInfo']}
+                            />
+                             <p className="text-xs text-muted-foreground">{coinValue || 100} AB Coin = 1 টাকা</p>
                         </div>
                         <Button onClick={handleSaveAppInfo} disabled={savingStates['appInfo']}>
                             {savingStates['appInfo'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

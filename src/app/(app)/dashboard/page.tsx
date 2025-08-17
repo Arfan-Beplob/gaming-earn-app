@@ -68,11 +68,10 @@ export default function DashboardPage() {
     if (!userId || isBonusCollected || isCollectingBonus) return;
     
     setIsCollectingBonus(true);
-    const userRef = ref(db, 'users/' + userId);
     const bonusAmount = 1000;
     const today = new Date();
 
-    runTransaction(userRef, (currentData) => {
+    runTransaction(ref(db, 'users/' + userId), (currentData) => {
       if (currentData) {
         const lastCollectedDateStr = currentData.last_bonus_collected_at;
         const todayStr = today.toDateString();
@@ -123,11 +122,13 @@ export default function DashboardPage() {
         })
     })
   };
+  
+    const coinValue = useMemo(() => settings?.coinValue || 100, [settings]);
 
   const balanceInTaka = useMemo(() => {
     if(!userData?.balance) return 0;
-    return userData.balance / 100;
-  }, [userData?.balance])
+    return userData.balance / coinValue;
+  }, [userData?.balance, coinValue])
 
   return (
     <div className="space-y-6">
