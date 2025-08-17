@@ -116,7 +116,7 @@ export default function DashboardPage() {
              <CardContent className="p-6 flex justify-between items-center">
                  <div>
                      <p className="text-lg opacity-90">স্বাগতম, {userData?.name || 'ব্যবহারকারী'}!</p>
-                     <p className="font-bold text-2xl">আজকে কত টাকা উপার্জন করবেন?</p>
+                     <p className="font-bold text-2xl whitespace-nowrap">আজকে কত টাকা উপার্জন করবেন?</p>
                  </div>
                  <Avatar className="h-16 w-16 border-4 border-white/50">
                     <AvatarImage src={userData?.photoURL || "/default-avatar.png"} alt={userData?.name} data-ai-hint="profile avatar" />
