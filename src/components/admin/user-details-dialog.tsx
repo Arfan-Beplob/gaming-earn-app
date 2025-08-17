@@ -91,7 +91,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         setIsEditing(false);
       }
     }}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>ব্যবহারকারীর বিবরণ: {user.name}</DialogTitle>
           <DialogDescription>
@@ -99,129 +99,108 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
           </DialogDescription>
         </DialogHeader>
         
-        <Tabs defaultValue="details" className="pt-4">
-            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
-                <TabsTrigger value="details">বিস্তারিত ইনফো</TabsTrigger>
-                <TabsTrigger value="task-history">টাস্ক হিস্টোরি</TabsTrigger>
-                <TabsTrigger value="payment-history">পেমেন্ট হিস্টোরি</TabsTrigger>
-                <TabsTrigger value="referrals">রেফারেল লিস্ট</TabsTrigger>
-            </TabsList>
-            <TabsContent value="details">
-                 <div className="space-y-4 py-4">
-                  {isEditing ? (
-                    <>
-                      <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="name">নাম</Label>
-                            <Input id="name" value={editableUser?.name || ''} onChange={(e) => handleInputChange('name', e.target.value)} disabled={isSaving} />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="balance">ব্যালেন্স</Label>
-                            <Input id="balance" type="number" value={editableUser?.balance || 0} onChange={(e) => handleInputChange('balance', Number(e.target.value))} disabled={isSaving}/>
-                          </div>
-                           <div className="space-y-2">
-                            <Label htmlFor="status">স্ট্যাটাস</Label>
-                            <Select value={editableUser?.status} onValueChange={(value: 'Active' | 'Banned') => handleInputChange('status', value)} disabled={isSaving}>
-                              <SelectTrigger id="status">
-                                <SelectValue placeholder="স্ট্যাটাস নির্বাচন করুন" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Active">সক্রিয়</SelectItem>
-                                <SelectItem value="Banned">নিষিদ্ধ</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground">ইমেল, রেফারেল কোড ইত্যাদি পরিবর্তন করা যাবে না।</p>
-                    </>
-                  ) : (
-                    <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-                            <div className="flex justify-between items-start">
-                                <span className="text-sm text-muted-foreground">নাম</span>
-                                <span className="font-semibold text-right">{user.name}</span>
+        <div className="flex-1 overflow-hidden">
+         <ScrollArea className="h-full pr-6">
+            <Tabs defaultValue="details" className="pt-4">
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+                    <TabsTrigger value="details">বিস্তারিত ইনফো</TabsTrigger>
+                    <TabsTrigger value="task-history">টাস্ক হিস্টোরি</TabsTrigger>
+                    <TabsTrigger value="payment-history">পেমেন্ট হিস্টোরি</TabsTrigger>
+                    <TabsTrigger value="referrals">রেফারেল লিস্ট</TabsTrigger>
+                </TabsList>
+                <TabsContent value="details">
+                    <div className="space-y-4 py-4">
+                    {isEditing ? (
+                        <>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="name">নাম</Label>
+                                <Input id="name" value={editableUser?.name || ''} onChange={(e) => handleInputChange('name', e.target.value)} disabled={isSaving} />
                             </div>
-                            <div className="flex justify-between items-start">
-                                <span className="text-sm text-muted-foreground shrink-0">ইমেল</span>
-                                <span className="font-semibold text-right break-all ml-4">{user.email}</span>
+                            <div className="space-y-2">
+                                <Label htmlFor="balance">ব্যালেন্স</Label>
+                                <Input id="balance" type="number" value={editableUser?.balance || 0} onChange={(e) => handleInputChange('balance', Number(e.target.value))} disabled={isSaving}/>
                             </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
-                                <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
-                                <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
-                                <span className="font-mono">{user.referralCode || 'N/A'}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
-                                <span className="font-semibold">{user.referrals || 0}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
-                                <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
-                                </Badge>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">যোগদান</span>
-                                <span className="font-semibold text-sm">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'}) : 'N/A'}</span>
+                            <div className="space-y-2">
+                                <Label htmlFor="status">স্ট্যাটাস</Label>
+                                <Select value={editableUser?.status} onValueChange={(value: 'Active' | 'Banned') => handleInputChange('status', value)} disabled={isSaving}>
+                                <SelectTrigger id="status">
+                                    <SelectValue placeholder="স্ট্যাটাস নির্বাচন করুন" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Active">সক্রিয়</SelectItem>
+                                    <SelectItem value="Banned">নিষিদ্ধ</SelectItem>
+                                </SelectContent>
+                                </Select>
                             </div>
                         </div>
-                        <Separator className="my-6" />
-                        <div>
-                            <h4 className="font-semibold text-md mb-4 text-slate-800">উইথড্রল কার্যকলাপ</h4>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                                <div className="p-3 bg-slate-100 rounded-lg">
-                                    <p className="text-sm text-muted-foreground">মোট অনুরোধ</p>
-                                    <p className="text-2xl font-bold text-slate-700">{withdrawalStats.total}</p>
+                        <p className="text-xs text-muted-foreground">ইমেল, রেফারেল কোড ইত্যাদি পরিবর্তন করা যাবে না।</p>
+                        </>
+                    ) : (
+                        <>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+                                <div className="flex justify-between items-start">
+                                    <span className="text-sm text-muted-foreground">নাম</span>
+                                    <span className="font-semibold text-right">{user.name}</span>
                                 </div>
-                                <div className="p-3 bg-green-100 rounded-lg">
-                                    <p className="text-sm text-green-800 flex items-center justify-center gap-1"><CheckCircle className="w-4 h-4"/> সফল</p>
-                                    <p className="text-2xl font-bold text-green-700">{withdrawalStats.successful}</p>
+                                <div className="flex justify-between items-start">
+                                    <span className="text-sm text-muted-foreground shrink-0">ইমেল</span>
+                                    <span className="font-semibold text-right break-all ml-4">{user.email}</span>
                                 </div>
-                                 <div className="p-3 bg-red-100 rounded-lg">
-                                    <p className="text-sm text-red-800 flex items-center justify-center gap-1"><XCircle className="w-4 h-4"/> ব্যর্থ</p>
-                                    <p className="text-2xl font-bold text-red-700">{withdrawalStats.failed}</p>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
+                                    <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
                                 </div>
-                                <div className="p-3 bg-amber-100 rounded-lg">
-                                    <p className="text-sm text-amber-800 flex items-center justify-center gap-1"><Clock className="w-4 h-4"/> অপেক্ষমান</p>
-                                    <p className="text-2xl font-bold text-amber-700">{withdrawalStats.pending}</p>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
+                                    <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
+                                    <span className="font-mono">{user.referralCode || 'N/A'}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
+                                    <span className="font-semibold">{user.referrals || 0}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
+                                    <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                    {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
+                                    </Badge>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-muted-foreground">যোগদান</span>
+                                    <span className="font-semibold text-sm">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'}) : 'N/A'}</span>
                                 </div>
                             </div>
-                        </div>
-                    </>
-                  )}
-                </div>
-                <DialogFooter className="sm:justify-between mt-6">
-                  {isEditing ? (
-                    <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল করুন</Button>
-                  ) : (
-                    <div></div>
-                  )}
-
-                  {isEditing ? (
-                    <Button onClick={handleSaveChanges} disabled={isSaving}>
-                      {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      সেভ করুন
-                    </Button>
-                  ) : (
-                    <Button onClick={() => {
-                      setEditableUser(user);
-                      setIsEditing(true);
-                    }}>
-                      <Edit className="mr-2 h-4 w-4" />
-                      সম্পাদনা করুন
-                    </Button>
-                  )}
-                </DialogFooter>
-            </TabsContent>
-             <TabsContent value="task-history">
-                <ScrollArea className="h-96">
+                            <Separator className="my-6" />
+                            <div>
+                                <h4 className="font-semibold text-md mb-4 text-slate-800">উইথড্রল কার্যকলাপ</h4>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                    <div className="p-3 bg-slate-100 rounded-lg">
+                                        <p className="text-sm text-muted-foreground">মোট অনুরোধ</p>
+                                        <p className="text-2xl font-bold text-slate-700">{withdrawalStats.total}</p>
+                                    </div>
+                                    <div className="p-3 bg-green-100 rounded-lg">
+                                        <p className="text-sm text-green-800 flex items-center justify-center gap-1"><CheckCircle className="w-4 h-4"/> সফল</p>
+                                        <p className="text-2xl font-bold text-green-700">{withdrawalStats.successful}</p>
+                                    </div>
+                                    <div className="p-3 bg-red-100 rounded-lg">
+                                        <p className="text-sm text-red-800 flex items-center justify-center gap-1"><XCircle className="w-4 h-4"/> ব্যর্থ</p>
+                                        <p className="text-2xl font-bold text-red-700">{withdrawalStats.failed}</p>
+                                    </div>
+                                    <div className="p-3 bg-amber-100 rounded-lg">
+                                        <p className="text-sm text-amber-800 flex items-center justify-center gap-1"><Clock className="w-4 h-4"/> অপেক্ষমান</p>
+                                        <p className="text-2xl font-bold text-amber-700">{withdrawalStats.pending}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                    </div>
+                </TabsContent>
+                <TabsContent value="task-history">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -244,10 +223,8 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                             )}
                         </TableBody>
                     </Table>
-                </ScrollArea>
-            </TabsContent>
-            <TabsContent value="payment-history">
-                <ScrollArea className="h-96">
+                </TabsContent>
+                <TabsContent value="payment-history">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -281,10 +258,8 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                             )}
                         </TableBody>
                     </Table>
-                </ScrollArea>
-            </TabsContent>
-            <TabsContent value="referrals">
-                 <ScrollArea className="h-96">
+                </TabsContent>
+                <TabsContent value="referrals">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -307,12 +282,34 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                             )}
                         </TableBody>
                     </Table>
-                </ScrollArea>
-            </TabsContent>
-        </Tabs>
+                </TabsContent>
+            </Tabs>
+        </ScrollArea>
+       </div>
+
+        <DialogFooter className="sm:justify-between mt-6 pt-6 border-t">
+          {isEditing ? (
+            <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল করুন</Button>
+          ) : (
+            <div></div>
+          )}
+
+          {isEditing ? (
+            <Button onClick={handleSaveChanges} disabled={isSaving}>
+              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              সেভ করুন
+            </Button>
+          ) : (
+            <Button onClick={() => {
+              setEditableUser(user);
+              setIsEditing(true);
+            }}>
+              <Edit className="mr-2 h-4 w-4" />
+              সম্পাদনা করুন
+            </Button>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
