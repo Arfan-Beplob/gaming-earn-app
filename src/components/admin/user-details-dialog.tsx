@@ -136,14 +136,14 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                     </>
                   ) : (
                     <>
-                        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
-                            <div className="flex justify-between items-center">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+                            <div className="flex justify-between items-start">
                                 <span className="text-sm text-muted-foreground">নাম</span>
-                                <span className="font-semibold">{user.name}</span>
+                                <span className="font-semibold text-right">{user.name}</span>
                             </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">ইমেল</span>
-                                <span className="font-semibold">{user.email}</span>
+                            <div className="flex justify-between items-start">
+                                <span className="text-sm text-muted-foreground shrink-0">ইমেল</span>
+                                <span className="font-semibold text-right break-all ml-4">{user.email}</span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
