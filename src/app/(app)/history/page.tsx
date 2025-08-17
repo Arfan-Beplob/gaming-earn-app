@@ -54,7 +54,7 @@ export default function HistoryPage() {
                                 </TableRow>
                             ) : transactions.length > 0 ? (
                                 transactions.map((tx) => (
-                                    <TableRow key={tx.id} onClick={() => tx.type === 'উত্তোলন' && openDetailsDialog(tx)} className={tx.type === 'উত্তোলন' ? 'cursor-pointer' : ''}>
+                                    <TableRow key={tx.id} onClick={() => openDetailsDialog(tx)} className="cursor-pointer">
                                         <TableCell>
                                             <div className="flex items-center gap-3">
                                                 {tx.type === 'উপার্জন' ? 
