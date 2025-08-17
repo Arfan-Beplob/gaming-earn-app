@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -53,6 +53,7 @@ interface AllQuizSettings {
 const allTasks = [
     { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift },
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
+    { id: 'captcha', title: "ক্যাপচা পূরণ", icon: Keyboard },
 ];
 
 const offerTasks = [
@@ -177,7 +178,8 @@ export default function AdminSettingsPage() {
     const [videoSettings, setVideoSettings] = useState<VideoSettings>({ reward: '', duration: '', urls: ['']});
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: TaskSetting }>({
         'scratch': { reward: '', dailyLimit: '' },
-        'memory-match': { reward: '', dailyLimit: '' }
+        'memory-match': { reward: '', dailyLimit: '' },
+        'captcha': { reward: '', dailyLimit: '' }
     });
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     
