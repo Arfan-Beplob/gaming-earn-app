@@ -2,13 +2,77 @@
 'use client';
 
 import { Bell, Gamepad2, Coins } from 'lucide-react';
-
 import { Button } from '@/components/ui/button';
 import { Badge } from '../ui/badge';
 import { useAppContext } from '@/contexts/AppContext';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { useEffect, useState } from 'react';
+import { ref, onValue, update } from 'firebase/database';
+import { db } from '@/lib/firebase';
+import { ScrollArea } from '../ui/scroll-area';
+
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  date: string;
+  read?: boolean;
+}
 
 export function AppHeader() {
-  const { userData, loading } = useAppContext();
+  const { userData, loading, userId } = useAppContext();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const notificationsRef = ref(db, 'notifications');
+    const userNotificationsRef = ref(db, `users/${userId}/notifications`);
+
+    const unsubscribe = onValue(notificationsRef, async (snapshot) => {
+      if (snapshot.exists()) {
+        const allNotifs = snapshot.val();
+        
+        const userNotifsSnapshot = await onValue(userNotificationsRef, (userSnap) => {
+            const userNotifsData = userSnap.val() || {};
+            
+            const mergedNotifications: Notification[] = Object.keys(allNotifs).map(key => {
+                const notif = allNotifs[key];
+                return {
+                    id: key,
+                    ...notif,
+                    read: userNotifsData[key]?.read || false,
+                };
+            }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+            setNotifications(mergedNotifications);
+            const unread = mergedNotifications.filter(n => !n.read).length;
+            setUnreadCount(unread);
+        });
+      }
+    });
+
+    return () => unsubscribe();
+  }, [userId]);
+
+  const handleOpenNotifications = () => {
+    if (unreadCount > 0 && userId) {
+      const updates: { [key: string]: any } = {};
+      notifications.forEach(notif => {
+        if (!notif.read) {
+          updates[`/users/${userId}/notifications/${notif.id}/read`] = true;
+        }
+      });
+      update(ref(db), updates);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
@@ -25,10 +89,38 @@ export function AppHeader() {
             <Coins className="mr-2 h-5 w-5"/>
             {loading ? '...' : userData?.balance?.toLocaleString('bn-BD') || '0'}
           </Badge>
-          <Button variant="ghost" size="icon" className="rounded-full relative">
-            <Bell className="h-6 w-6 text-slate-600" />
-            <span className="absolute top-1 right-1.5 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white"></span>
-          </Button>
+          <Sheet onOpenChange={(isOpen) => isOpen && handleOpenNotifications()}>
+            <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full relative">
+                    <Bell className="h-6 w-6 text-slate-600" />
+                    {unreadCount > 0 && (
+                        <span className="absolute top-1 right-1.5 block h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white"></span>
+                    )}
+                </Button>
+            </SheetTrigger>
+            <SheetContent>
+                <SheetHeader>
+                    <SheetTitle>নোটিফিকেশন</SheetTitle>
+                </SheetHeader>
+                <ScrollArea className="h-[calc(100vh-80px)] pr-4 -mr-4">
+                    <div className="space-y-4 py-4">
+                        {notifications.length > 0 ? (
+                            notifications.map((notif) => (
+                                <div key={notif.id} className="p-3 rounded-lg border bg-slate-50 relative">
+                                    {!notif.read && <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-primary"></span>}
+                                    <h4 className="font-bold text-md text-slate-800">{notif.title}</h4>
+                                    <p className="text-sm text-slate-600 mt-1">{notif.message}</p>
+                                    <p className="text-xs text-slate-400 mt-2">{new Date(notif.date).toLocaleString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+                                </div>
+                            ))
+                        ) : (
+                            <p className="text-center text-slate-500 py-10">কোনো নতুন নোটিফিকেশন নেই।</p>
+                        )}
+                    </div>
+                </ScrollArea>
+            </SheetContent>
+        </Sheet>
+
         </div>
       </div>
     </header>

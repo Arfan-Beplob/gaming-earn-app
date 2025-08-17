@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
-import { ref, update, get } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type } from 'lucide-react';
+import { ref, update, get, push } from 'firebase/database';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Textarea } from '@/components/ui/textarea';
 
 interface TaskSetting {
     reward: string;
@@ -303,6 +304,7 @@ export default function AdminSettingsPage() {
         'general-knowledge': emptyQuizState,
     });
     
+    const [notification, setNotification] = useState({ title: '', message: '' });
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
     const { toast } = useToast();
@@ -543,6 +545,35 @@ export default function AdminSettingsPage() {
         handleSaveSettings('word-learning', { reward, questions });
     }, [wordLearningSettings]);
 
+    const handleSendNotification = () => {
+        if (!notification.title || !notification.message) {
+            toast({ variant: "destructive", title: "খালি ফিল্ড", description: "শিরোনাম এবং বার্তা উভয়ই লিখুন।" });
+            return;
+        }
+        setSavingStates(prev => ({...prev, notification: true}));
+        const notificationsRef = ref(db, 'notifications');
+        const newNotifRef = push(notificationsRef);
+
+        const newNotification = {
+            title: notification.title,
+            message: notification.message,
+            date: new Date().toISOString(),
+        }
+
+        update(newNotifRef, newNotification)
+            .then(() => {
+                toast({ title: 'সফল', description: 'নোটিফিকেশন সকল ব্যবহারকারীকে পাঠানো হয়েছে।'});
+                setNotification({ title: '', message: '' });
+            })
+            .catch((err) => {
+                toast({ variant: "destructive", title: 'ব্যর্থ', description: err.message });
+            })
+            .finally(() => {
+                setSavingStates(prev => ({...prev, notification: false}));
+            })
+
+    };
+
 
     if (isLoading) {
         return (
@@ -560,6 +591,40 @@ export default function AdminSettingsPage() {
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Notification Card */}
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Send className="w-6 h-6"/> নোটিফিকেশন পাঠান</CardTitle>
+                        <CardDescription>সকল ব্যবহারকারীকে নতুন নোটিশ বা ঘোষণা পাঠান।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="notif-title">শিরোনাম</Label>
+                            <Input
+                                id="notif-title"
+                                placeholder="যেমন: নতুন আপডেট!"
+                                value={notification.title}
+                                onChange={(e) => setNotification(p => ({...p, title: e.target.value}))}
+                                disabled={savingStates['notification']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="notif-message">বার্তা</Label>
+                            <Textarea
+                                id="notif-message"
+                                placeholder="আপনার বার্তা এখানে লিখুন..."
+                                value={notification.message}
+                                onChange={(e) => setNotification(p => ({...p, message: e.target.value}))}
+                                disabled={savingStates['notification']}
+                            />
+                        </div>
+                        <Button onClick={handleSendNotification} disabled={savingStates['notification']}>
+                            {savingStates['notification'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            নোটিফিকেশন পাঠান
+                        </Button>
+                    </CardContent>
+                </Card>
+
                 {/* Spin Wheel Card */}
                 <Card>
                     <CardHeader>
@@ -766,5 +831,3 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
-
-    
