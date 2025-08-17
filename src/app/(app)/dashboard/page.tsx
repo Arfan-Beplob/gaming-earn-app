@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb, Star, Gamepad2, Type, Captcha } from "lucide-react";
 import Link from 'next/link';
 import { push, runTransaction } from "firebase/database";
 import { useToast } from "@/hooks/use-toast";
@@ -13,27 +13,35 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAppContext } from "@/contexts/AppContext";
 import { ref } from "firebase/database";
 import { db } from "@/lib/firebase";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
 
 const allEarningCards = [
-    { id: 'spin', title: "স্পিন হুইল", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
-    { id: 'math', title: "ম্যাথ কুইজ", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
-    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
-    { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit, href: "/tasks/memory-match", bgColor: "bg-pink-500/10", iconColor: "text-pink-500" },
-    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", icon: BookOpen, href: "/tasks/islamic-knowledge", bgColor: "bg-green-500/10", iconColor: "text-green-500" },
-    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", icon: Lightbulb, href: "/tasks/general-knowledge", bgColor: "bg-yellow-500/10", iconColor: "text-yellow-500" },
-    { id: 'refer', title: "রেফার করুন", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
-    { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
-    { id: 'offers', title: "অন্যান্য", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
+    { id: 'spin', title: "স্পিন হুইল", description: "ভাগ্য পরীক্ষা করুন", icon: RotateCw, href: "/tasks/spin", bgColor: "bg-teal-500/10", iconColor: "text-teal-500" },
+    { id: 'math', title: "ম্যাথ কুইজ", description: "গণিতের সমাধান করুন", icon: Puzzle, href: "/tasks/math", bgColor: "bg-blue-500/10", iconColor: "text-blue-500" },
+    { id: 'scratch', title: "স্ক্র্যাচ কার্ড", description: "কার্ড ঘষে জিতুন", icon: Gift, href: "/tasks/scratch", bgColor: "bg-rose-500/10", iconColor: "text-rose-500" },
+    { id: 'memory-match', title: "মেমরি ম্যাচ", description: "কার্ড মিলান করুন", icon: BrainCircuit, href: "/tasks/memory-match", bgColor: "bg-pink-500/10", iconColor: "text-pink-500" },
+    { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", description: "জ্ঞান পরীক্ষা করুন", icon: BookOpen, href: "/tasks/islamic-knowledge", bgColor: "bg-green-500/10", iconColor: "text-green-500" },
+    { id: 'general-knowledge', title: "সাধারণ জ্ঞান", description: "জ্ঞান বাড়ান", icon: Lightbulb, href: "/tasks/general-knowledge", bgColor: "bg-yellow-500/10", iconColor: "text-yellow-500" },
+    { id: 'video', title: "ভিডিও দেখুন", description: "ভিডিও দেখে আয়", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
+    { id: 'captcha', title: "ক্যাপচা পূরণ", description: "টাইপ করে আয়", icon: Captcha, href: "/tasks/captcha", bgColor: "bg-slate-500/10", iconColor: "text-slate-500" },
+    { id: 'word-learning', title: "শব্দ শিখি", description: "নতুন শব্দ শিখুন", icon: Type, href: "/tasks/word-learning", bgColor: "bg-purple-500/10", iconColor: "text-purple-500" },
+    { id: 'refer', title: "রেফার করুন", description: "বন্ধুদের আমন্ত্রণ", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
+    { id: 'offers', title: "অন্যান্য", description: "অফার সম্পন্ন করুন", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
 ]
 
-const EarningCard = ({ title, icon: Icon, href, bgColor, iconColor }: (typeof allEarningCards[0])) => (
+const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor }: Omit<(typeof allEarningCards[0]), 'id'>) => (
     <Link href={href} className="block">
         <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-            <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-3">
-                <div className={`p-4 rounded-full ${bgColor}`}>
+            <CardContent className="p-4 flex items-center gap-4">
+                <div className={`p-4 rounded-lg ${bgColor}`}>
                     <Icon className={`w-8 h-8 ${iconColor}`} />
                 </div>
-                <p className="font-semibold text-slate-700">{title}</p>
+                <div className="flex-1">
+                    <p className="font-bold text-slate-800 text-lg">{title}</p>
+                    <p className="text-sm text-slate-500">{description}</p>
+                </div>
+                <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-primary transition-colors" />
             </CardContent>
         </Card>
     </Link>
@@ -107,60 +115,71 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/wallet">
-        <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground cursor-pointer hover:shadow-lg transition-shadow">
-          <CardContent className="p-6 flex justify-between items-center">
-              <div>
-                  <p className="text-lg">আমার উপার্জন</p>
-                  <p className="text-4xl font-bold">৳{(userData?.balance || 0).toLocaleString('bn-BD')}</p>
-              </div>
-              <div>
-                  <p className="text-md">আজকের উপার্জন</p>
-                  <p className="text-2xl font-bold text-right">৳{(userData?.daily_earnings || 0).toLocaleString('bn-BD')}</p>
-              </div>
-          </CardContent>
+        <Card className="bg-gradient-to-r from-indigo-500 to-purple-600 text-primary-foreground shadow-lg overflow-hidden">
+             <CardContent className="p-6 flex justify-between items-center">
+                 <div>
+                     <p className="text-lg opacity-90">স্বাগতম, {userData?.name || 'ব্যবহারকারী'}!</p>
+                     <p className="font-bold text-2xl">আজকে কত টাকা উপার্জন করবেন?</p>
+                 </div>
+                 <Avatar className="h-16 w-16 border-4 border-white/50">
+                    <AvatarImage src={userData?.photoURL || "/default-avatar.png"} alt={userData?.name} data-ai-hint="profile avatar" />
+                    <AvatarFallback>{userData?.name ? userData.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
+                </Avatar>
+             </CardContent>
+             <div className="bg-black/10 px-6 py-4 grid grid-cols-3 divide-x divide-white/20 text-center">
+                <div>
+                     <p className="text-2xl font-bold">৳{(userData?.balance || 0).toLocaleString('bn-BD')}</p>
+                     <p className="text-xs opacity-80">মোট আয়</p>
+                </div>
+                 <div className="px-2">
+                     <p className="text-2xl font-bold">৳{(userData?.daily_earnings || 0).toLocaleString('bn-BD')}</p>
+                     <p className="text-xs opacity-80">আজকের আয়</p>
+                </div>
+                <div className="px-2">
+                     <p className="text-2xl font-bold">লেভেল ১</p>
+                     <p className="text-xs opacity-80">র‍্যাংক</p>
+                </div>
+             </div>
         </Card>
-      </Link>
-      
-      <Card>
-        <CardContent className="p-4 flex justify-between items-center">
-            <div>
-                <h3 className="font-bold text-lg text-slate-800">ডেইলি বোনাস</h3>
-                <p className="text-sm text-slate-500">
-                    {isBonusCollected ? 'আপনি আজকের বোনাস সংগ্রহ করেছেন' : 'প্রতিদিন আপনার বোনাস সংগ্রহ করুন'}
-                </p>
-            </div>
-            <Button onClick={handleCollectBonus} disabled={isBonusCollected || isCollectingBonus}>
-                 {isBonusCollected ? (
-                    <>
-                        সংগৃহীত
-                        <Check className="ml-2 h-4 w-4" />
-                    </>
-                ) : (
-                    <>
-                        {isCollectingBonus ? 'সংগ্রহ হচ্ছে...' : 'সংগ্রহ করুন'}
-                        {!isCollectingBonus && <ArrowRight className="ml-2 h-4 w-4" />}
-                    </>
-                )}
-            </Button>
-        </CardContent>
-      </Card>
 
+        <div className="grid grid-cols-2 gap-4">
+            <Card onClick={handleCollectBonus} className="bg-green-500 text-white flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-green-600 transition-colors">
+                <Gift className="w-8 h-8 mb-2"/>
+                <p className="font-bold">দৈনিক বোনাস</p>
+                <p className="text-sm opacity-90">৳৫০ পর্যন্ত</p>
+            </Card>
+             <Link href="/tasks/spin">
+                <Card className="bg-yellow-500 text-white flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-yellow-600 transition-colors">
+                    <RotateCw className="w-8 h-8 mb-2"/>
+                    <p className="font-bold">স্পিন হুইল</p>
+                    <p className="text-sm opacity-90">ভাগ্য পরীক্ষা করুন</p>
+                </Card>
+            </Link>
+        </div>
+      
       <div>
-        <h2 className="text-xl font-bold text-slate-800 mb-4">উপার্জন করুন</h2>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold text-slate-800">জনপ্রিয় গেমস</h2>
+            <Link href="/tasks" className="text-sm font-bold text-primary">সব দেখুন</Link>
+        </div>
+
+        <div className="space-y-3">
           {loading ? (
-              Array.from({ length: 9 }).map((_, index) => (
+              Array.from({ length: 4 }).map((_, index) => (
                   <Card key={index}>
-                      <CardContent className="p-4 flex flex-col items-center justify-center gap-3">
-                           <Skeleton className="h-16 w-16 rounded-full" />
-                           <Skeleton className="h-4 w-20" />
+                      <CardContent className="p-4 flex items-center gap-4">
+                           <Skeleton className="h-16 w-16 rounded-lg" />
+                           <div className="flex-1 space-y-2">
+                                <Skeleton className="h-5 w-3/4" />
+                                <Skeleton className="h-4 w-1/2" />
+                           </div>
+                           <Skeleton className="h-6 w-6 rounded-full" />
                       </CardContent>
                   </Card>
               ))
           ) : (
-            earningCards.map((card) => (
-                <EarningCard key={card.title} {...card} />
+            earningCards.slice(0, 4).map((card) => (
+                <EarningCard key={card.title} title={card.title} description={card.description} icon={card.icon} href={card.href} bgColor={card.bgColor} iconColor={card.iconColor}/>
             ))
           )}
         </div>
