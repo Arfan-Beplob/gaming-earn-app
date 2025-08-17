@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
 import { ref, onValue, update, runTransaction } from 'firebase/database';
-import { Loader2, Check, X, Clock, User, Phone, Calendar, Banknote } from 'lucide-react';
+import { Loader2, Check, X, Clock, User, Phone, Calendar, Banknote, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { WithdrawalRequest } from '@/lib/types';
 import { WithdrawalDetailsDialog } from '@/components/admin/withdrawal-details-dialog';
+import { Input } from '@/components/ui/input';
 
 
 export default function AdminWithdrawalsPage() {
@@ -32,6 +33,7 @@ export default function AdminWithdrawalsPage() {
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
     const [isFailureDialogOpen, setIsFailureDialogOpen] = useState(false);
     const [failureReason, setFailureReason] = useState('');
+    const [searchTerm, setSearchTerm] = useState('');
     const { toast } = useToast();
 
     useEffect(() => {
@@ -51,6 +53,15 @@ export default function AdminWithdrawalsPage() {
 
         return () => unsubscribe();
     }, []);
+    
+    const filteredRequests = useMemo(() => {
+        if (!searchTerm) return requests;
+        return requests.filter(req => 
+            (req.userName && req.userName.toLowerCase().includes(searchTerm.toLowerCase())) || 
+            (req.accountNumber && req.accountNumber.toLowerCase().includes(searchTerm.toLowerCase()))
+        );
+    }, [requests, searchTerm]);
+
 
     const handleOpenFailureDialog = (request: WithdrawalRequest) => {
         setSelectedRequest(request);
@@ -166,8 +177,8 @@ export default function AdminWithdrawalsPage() {
         </Card>
     );
 
-    const filteredRequests = (status: WithdrawalRequest['status']) => 
-        requests.filter(req => req.status === status);
+    const getFilteredRequestsByStatus = (status: WithdrawalRequest['status']) => 
+        filteredRequests.filter(req => req.status === status);
 
     return (
         <div className="space-y-8">
@@ -177,17 +188,30 @@ export default function AdminWithdrawalsPage() {
             </div>
             
              <Card>
+                <CardHeader>
+                     <CardTitle>উইথড্রল অনুরোধের তালিকা</CardTitle>
+                     <CardDescription>ব্যবহারকারীর নাম বা অ্যাকাউন্ট নম্বর দিয়ে অনুরোধ খুঁজুন।</CardDescription>
+                     <div className="relative pt-4">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input
+                            placeholder="নাম বা অ্যাকাউন্ট নম্বর দিয়ে খুঁজুন..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10"
+                        />
+                    </div>
+                </CardHeader>
                 <CardContent className="p-0">
                     <Tabs defaultValue="pending" className="w-full">
                         <TabsList className="grid w-full grid-cols-3 rounded-t-lg rounded-b-none h-14">
                             <TabsTrigger value="pending" className="h-full rounded-b-none text-md">
-                                অপেক্ষমান ({filteredRequests('অপেক্ষমান').length})
+                                অপেক্ষমান ({getFilteredRequestsByStatus('অপেক্ষমান').length})
                             </TabsTrigger>
                             <TabsTrigger value="completed" className="h-full rounded-b-none text-md">
-                                সম্পন্ন ({filteredRequests('সম্পন্ন').length})
+                                সম্পন্ন ({getFilteredRequestsByStatus('সম্পন্ন').length})
                             </TabsTrigger>
                              <TabsTrigger value="failed" className="h-full rounded-b-none text-md">
-                                ব্যর্থ ({filteredRequests('ব্যর্থ').length})
+                                ব্যর্থ ({getFilteredRequestsByStatus('ব্যর্থ').length})
                             </TabsTrigger>
                         </TabsList>
                         <div className="p-4 md:p-6">
@@ -198,22 +222,22 @@ export default function AdminWithdrawalsPage() {
                             ) : (
                                 <>
                                     <TabsContent value="pending" className="space-y-4">
-                                        {filteredRequests('অপেক্ষমান').length > 0 ? (
-                                            filteredRequests('অপেক্ষমান').map(req => <RequestItem key={req.id} request={req} />)
+                                        {getFilteredRequestsByStatus('অপেক্ষমান').length > 0 ? (
+                                            getFilteredRequestsByStatus('অপেক্ষমান').map(req => <RequestItem key={req.id} request={req} />)
                                         ) : (
                                             <p className="text-center text-slate-500 py-10">কোনো অপেক্ষমান অনুরোধ নেই।</p>
                                         )}
                                     </TabsContent>
                                     <TabsContent value="completed" className="space-y-4">
-                                         {filteredRequests('সম্পন্ন').length > 0 ? (
-                                            filteredRequests('সম্পন্ন').map(req => <RequestItem key={req.id} request={req} />)
+                                         {getFilteredRequestsByStatus('সম্পন্ন').length > 0 ? (
+                                            getFilteredRequestsByStatus('সম্পন্ন').map(req => <RequestItem key={req.id} request={req} />)
                                         ) : (
                                             <p className="text-center text-slate-500 py-10">এখনো কোনো অনুরোধ সম্পন্ন হয়নি।</p>
                                         )}
                                     </TabsContent>
                                      <TabsContent value="failed" className="space-y-4">
-                                         {filteredRequests('ব্যর্থ').length > 0 ? (
-                                            filteredRequests('ব্যর্থ').map(req => <RequestItem key={req.id} request={req} />)
+                                         {getFilteredRequestsByStatus('ব্যর্থ').length > 0 ? (
+                                            getFilteredRequestsByStatus('ব্যর্থ').map(req => <RequestItem key={req.id} request={req} />)
                                         ) : (
                                             <p className="text-center text-slate-500 py-10">কোনো ব্যর্থ অনুরোধ নেই।</p>
                                         )}
