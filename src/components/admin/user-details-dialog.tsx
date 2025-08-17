@@ -100,7 +100,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         </DialogHeader>
         
         <Tabs defaultValue="details" className="pt-4">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                 <TabsTrigger value="details">বিস্তারিত ইনফো</TabsTrigger>
                 <TabsTrigger value="task-history">টাস্ক হিস্টোরি</TabsTrigger>
                 <TabsTrigger value="payment-history">পেমেন্ট হিস্টোরি</TabsTrigger>
