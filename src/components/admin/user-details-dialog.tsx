@@ -100,7 +100,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         </DialogHeader>
         
         <div className="flex-1 overflow-hidden">
-         <ScrollArea className="h-full pr-6">
+         <ScrollArea className="h-full pr-4">
             <Tabs defaultValue="details" className="pt-4">
                 <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                     <TabsTrigger value="details">বিস্তারিত ইনফো</TabsTrigger>
@@ -287,7 +287,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         </ScrollArea>
        </div>
 
-        <DialogFooter className="sm:justify-between mt-6 pt-6 border-t">
+        <DialogFooter className="sm:justify-between mt-auto pt-6 border-t">
           {isEditing ? (
             <Button variant="ghost" onClick={() => setIsEditing(false)} disabled={isSaving}>বাতিল করুন</Button>
           ) : (
