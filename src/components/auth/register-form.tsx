@@ -7,7 +7,7 @@ import * as z from 'zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2, RefreshCw, Eye, EyeOff } from 'lucide-react';
-import { ref, set, get, child, runTransaction, push } from "firebase/database";
+import { ref, set, get, child, runTransaction, push, query, orderByChild, equalTo } from "firebase/database";
 import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from 'react';
 
@@ -102,57 +102,60 @@ export function RegisterForm() {
 
         const userId = user.uid;
         const referralCode = values.referralCode;
-        const referrerBonus = 20; 
-        const newUserBonus = 10;   
         const newUserCreatedAt = new Date().toISOString();
 
-        if (referralCode) {
-            const dbRef = ref(db);
-            const referrerQuery = child(dbRef, 'users');
-            const allUsersSnapshot = await get(referrerQuery);
-            let referrerId: string | null = null;
-            if(allUsersSnapshot.exists()) {
-                const allUsers = allUsersSnapshot.val();
-                for (const id in allUsers) {
-                    if (allUsers[id].referralCode === referralCode) {
-                        referrerId = id;
-                        break;
-                    }
-                }
-            }
+        let newUserBonus = 0;
 
-            if (!referrerId) {
+        if (referralCode) {
+            const settingsRef = ref(db, 'settings/refer');
+            const settingsSnapshot = await get(settingsRef);
+            const maxReferrerBonus = settingsSnapshot.val()?.reward || 500;
+            const referrerBonus = Math.floor(Math.random() * maxReferrerBonus) + 1;
+            newUserBonus = Math.floor(Math.random() * maxReferrerBonus) + 1;
+
+            const dbRef = ref(db);
+            const referrerQuery = query(child(dbRef, 'users'), orderByChild('referralCode'), equalTo(referralCode));
+            const referrerSnapshot = await get(referrerQuery);
+
+            if (!referrerSnapshot.exists()) {
                 toast({
                     variant: "destructive",
                     title: 'রেফারেল ব্যর্থ',
                     description: 'এই রেফারেল কোডটি সঠিক নয়।',
                 });
             } else {
-                const referrerRef = ref(db, `users/${referrerId}`);
-                await runTransaction(referrerRef, (currentData) => {
-                    if (currentData) {
-                        currentData.balance = (currentData.balance || 0) + referrerBonus;
-                        currentData.referrals = (currentData.referrals || 0) + 1;
-                    }
-                    return currentData;
+                let referrerId: string | null = null;
+                referrerSnapshot.forEach((childSnapshot) => {
+                    referrerId = childSnapshot.key;
                 });
-                
-                const referrerTransactionData = {
-                    type: 'উপার্জন',
-                    description: `নতুন রেফার: ${values.name}`,
-                    amount: referrerBonus,
-                    date: new Date().toISOString(),
-                    status: 'সম্পন্ন'
-                };
-                const referrerTransactionsRef = ref(db, `users/${referrerId}/transactions`);
-                await push(referrerTransactionsRef, referrerTransactionData);
+
+                if (referrerId) {
+                    const referrerRef = ref(db, `users/${referrerId}`);
+                    await runTransaction(referrerRef, (currentData) => {
+                        if (currentData) {
+                            currentData.balance = (currentData.balance || 0) + referrerBonus;
+                            currentData.referrals = (currentData.referrals || 0) + 1;
+                        }
+                        return currentData;
+                    });
+                    
+                    const referrerTransactionData = {
+                        type: 'উপার্জন',
+                        description: `নতুন রেফার: ${values.name}`,
+                        amount: referrerBonus,
+                        date: new Date().toISOString(),
+                        status: 'সম্পন্ন'
+                    };
+                    const referrerTransactionsRef = ref(db, `users/${referrerId}/transactions`);
+                    await push(referrerTransactionsRef, referrerTransactionData);
+                }
             }
         }
         
         await set(ref(db, 'users/' + userId), {
             name: values.name,
             email: values.email,
-            balance: referralCode ? newUserBonus : 0,
+            balance: newUserBonus,
             daily_earnings: 0,
             isAdmin: false,
             referralCode: generateReferralCode(),
@@ -162,7 +165,7 @@ export function RegisterForm() {
             status: 'Active'
         });
 
-        if(referralCode) {
+        if(newUserBonus > 0) {
             const newUserTransactionData = {
                 type: 'উপার্জন',
                 description: 'রেফারেল বোনাস',

@@ -10,12 +10,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAppContext } from "@/contexts/AppContext";
 
 export default function ReferPage() {
-    const { userData, loading } = useAppContext();
+    const { userData, loading, settings } = useAppContext();
     const { toast } = useToast();
+    const maxReward = settings?.refer?.reward || 500;
 
     const handleCopyCode = () => {
         if (!userData || !userData.referralCode) return;
-        const textToCopy = `আমার রেফারেল কোড ব্যবহার করে গেমিং আর্ন-এ যোগ দিন এবং বোনাস জিতুন! কোড: ${userData.referralCode}`;
+        const textToCopy = `আমার রেফারেল কোড ব্যবহার করে গেমিং আর্ন-এ যোগ দিন এবং ${maxReward} AB Coin পর্যন্ত বোনাস জিতুন! কোড: ${userData.referralCode}`;
         navigator.clipboard.writeText(textToCopy);
         toast({
             title: 'সফল',
@@ -27,7 +28,7 @@ export default function ReferPage() {
         if (!userData || !userData.referralCode) return;
         const shareData = {
             title: 'গেমিং আর্ন-এ যোগ দিন!',
-            text: `আমি আপনাকে গেমিং আর্ন অ্যাপে আমন্ত্রণ জানাচ্ছি। আমার রেফারেল কোড ব্যবহার করে সাইন আপ করুন এবং বোনাস জিতুন! কোড: ${userData.referralCode}`,
+            text: `আমি আপনাকে গেমিং আর্ন অ্যাপে আমন্ত্রণ জানাচ্ছি। আমার রেফারেল কোড ব্যবহার করে সাইন আপ করুন এবং ${maxReward} AB Coin পর্যন্ত বোনাস জিতুন! কোড: ${userData.referralCode}`,
             url: window.location.origin
         };
         try {
@@ -61,10 +62,10 @@ export default function ReferPage() {
             <Card className="text-center">
                 <CardHeader>
                     <div className="mx-auto bg-indigo-100 p-4 rounded-full w-fit mb-4">
-                        <Users className="w-10 h-10 text-indigo-500" />
+                        <Gift className="w-10 h-10 text-indigo-500" />
                     </div>
                     <CardTitle className="text-2xl">আপনার বন্ধুদের আমন্ত্রণ জানান</CardTitle>
-                    <CardDescription>আপনার রেফারেল কোড শেয়ার করে আকর্ষণীয় পুরস্কার জিতুন।</CardDescription>
+                    <CardDescription>প্রতিটি সফল রেফারেলে আপনি এবং আপনার বন্ধু উভয়েই <br/> <span className="font-bold text-primary">{maxReward} AB Coin</span> পর্যন্ত বোনাস জিততে পারেন!</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <div>
@@ -99,7 +100,7 @@ export default function ReferPage() {
                  </CardHeader>
                  <CardContent>
                     <div className="flex items-center justify-between p-4 rounded-lg bg-slate-100">
-                        <p className="font-bold text-slate-700">রেফার</p>
+                        <p className="font-bold text-slate-700">সফল রেফার সংখ্যা</p>
                         {loading ? (
                             <Skeleton className="h-8 w-8" />
                         ) : (
@@ -121,7 +122,7 @@ export default function ReferPage() {
                         </li>
                         <li className="flex items-start gap-3">
                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                            <span>আপনার বন্ধু যখন আপনার কোড ব্যবহার করে রেজিস্টার করবে, আপনি বোনাস পাবেন।</span>
+                            <span>আপনার বন্ধু যখন আপনার কোড ব্যবহার করে রেজিস্টার করবে এবং তার ইমেল ভেরিফাই করবে, আপনারা উভয়েই বোনাস পাবেন।</span>
                         </li>
                         <li className="flex items-start gap-3">
                             <Gift className="w-5 h-5 text-rose-500 mt-1 shrink-0" />

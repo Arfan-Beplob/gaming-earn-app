@@ -70,7 +70,6 @@ const allTasks = [
     { id: 'memory-match', title: "মেমরি ম্যাচ", icon: BrainCircuit },
     { id: 'captcha', title: "ক্যাপচা পূরণ", icon: Keyboard },
     { id: 'video', title: "ভিডিও দেখুন", icon: CircleDollarSign },
-    { id: 'refer', title: "রেফার করুন", icon: Users },
     { id: 'offers', title: "অন্যান্য", icon: ShoppingCart },
 ];
 
@@ -257,6 +256,7 @@ export default function AdminSettingsPage() {
     const [spinSettings, setSpinSettings] = useState<SpinWheelSettings>({ rewards: '', dailyLimit: '' });
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: Partial<TaskSetting> }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
+    const [referralSettings, setReferralSettings] = useState({ reward: '' });
     
     const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings & {'word-learning': WordLearningSettings}>({
         math: emptyQuizState,
@@ -266,8 +266,8 @@ export default function AdminSettingsPage() {
     });
     
     const [notification, setNotification] = useState({ title: '', message: '' });
-    const [supportEmail, setSupportEmail] = useState('');
     const [coinValue, setCoinValue] = useState('');
+    const [supportEmail, setSupportEmail] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
     const { toast } = useToast();
@@ -340,6 +340,14 @@ export default function AdminSettingsPage() {
                 // App Info & Coin Value
                 setSupportEmail(data.appInfo?.supportEmail || '');
                 setCoinValue(data.coinValue?.toString() || '100');
+
+                // Referral
+                if (data.refer) {
+                    setReferralSettings({ reward: data.refer.reward?.toString() || '' });
+                }
+                 if(data.tasks?.refer) {
+                    setTaskSettings(prev => ({...prev, refer: data.tasks.refer}));
+                }
             }
             setIsLoading(false);
         };
@@ -510,7 +518,7 @@ export default function AdminSettingsPage() {
             setSavingStates(p => ({...p, [quizType]: false}));
         })
 
-    }, [allQuizSettings, taskSettings]);
+    }, [allQuizSettings, taskSettings, toast]);
 
     const handleQuizSettingsChange = useCallback((quizType: keyof typeof allQuizSettings, newSettings: QuizSettings) => {
         setAllQuizSettings(prev => ({
@@ -566,14 +574,7 @@ export default function AdminSettingsPage() {
             return;
         }
         updates['settings/appInfo/supportEmail'] = supportEmail || '';
-
-        const coinValueNumber = parseInt(coinValue, 10);
-        if (isNaN(coinValueNumber) || coinValueNumber <= 0) {
-             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কয়েনের জন্য একটি সঠিক সংখ্যা লিখুন।' });
-            return;
-        }
-        updates['settings/coinValue'] = coinValueNumber;
-
+        
         setSavingStates(prev => ({ ...prev, appInfo: true }));
         update(ref(db), updates).then(() => {
             toast({ title: 'সফল', description: 'অ্যাপ ইনফরমেশন সেভ হয়েছে।'});
@@ -583,6 +584,49 @@ export default function AdminSettingsPage() {
             setSavingStates(prev => ({ ...prev, appInfo: false }));
         })
     };
+    
+    const handleSaveCoinValue = () => {
+        const coinValueNumber = parseInt(coinValue, 10);
+        if (isNaN(coinValueNumber) || coinValueNumber <= 0) {
+             toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে কয়েনের জন্য একটি সঠিক সংখ্যা লিখুন।' });
+            return;
+        }
+        const updates: { [key: string]: any } = {};
+        updates['settings/coinValue'] = coinValueNumber;
+
+        setSavingStates(prev => ({ ...prev, coinValue: true }));
+        update(ref(db), updates).then(() => {
+            toast({ title: 'সফল', description: 'কয়েনের মূল্য সেভ হয়েছে।'});
+        }).catch((err) => {
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({ ...prev, coinValue: false }));
+        })
+    }
+
+    const handleSaveReferralSettings = () => {
+        const reward = parseInt(referralSettings.reward, 10);
+        if (isNaN(reward) || reward <= 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক পুরস্কারের পরিমাণ লিখুন।' });
+            return;
+        }
+        const updates: any = {};
+        updates[`settings/refer/reward`] = reward;
+
+        const { description, rewardText, rating } = taskSettings['refer'] || {};
+        updates[`settings/tasks/refer/description`] = description || '';
+        updates[`settings/tasks/refer/rewardText`] = rewardText || '';
+        updates[`settings/tasks/refer/rating`] = parseFloat(rating || '4.5');
+        
+        setSavingStates(prev => ({...prev, refer: true}));
+        update(ref(db), updates).then(() => {
+            toast({ title: "সফল", description: "রেফারেল সেটিংস সেভ হয়েছে।" });
+        }).catch(err => {
+            toast({ variant: "destructive", title: "ব্যর্থ", description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({...prev, refer: false}));
+        });
+    }
 
 
     if (isLoading) {
@@ -652,6 +696,20 @@ export default function AdminSettingsPage() {
                                 disabled={savingStates['appInfo']}
                             />
                         </div>
+                        <Button onClick={handleSaveAppInfo} disabled={savingStates['appInfo']}>
+                            {savingStates['appInfo'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            অ্যাপ তথ্য সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+                
+                {/* Coin Value Card */}
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Coins className="w-6 h-6"/> AB Coin-এর মূল্য নির্ধারণ করুন</CardTitle>
+                        <CardDescription>কত AB Coin সমান ১ টাকা হবে, তা এখানে নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
                         <div className="space-y-2">
                             <Label htmlFor="coin-value">AB Coin-এর মূল্য</Label>
                             <Input
@@ -660,13 +718,73 @@ export default function AdminSettingsPage() {
                                 placeholder="100"
                                 value={coinValue}
                                 onChange={(e) => setCoinValue(e.target.value)}
-                                disabled={savingStates['appInfo']}
+                                disabled={savingStates['coinValue']}
                             />
                              <p className="text-xs text-muted-foreground">{coinValue || 100} AB Coin = 1 টাকা</p>
                         </div>
-                        <Button onClick={handleSaveAppInfo} disabled={savingStates['appInfo']}>
-                            {savingStates['appInfo'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            তথ্য সেভ করুন
+                        <Button onClick={handleSaveCoinValue} disabled={savingStates['coinValue']}>
+                            {savingStates['coinValue'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            মূল্য সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                 {/* Referral Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Users className="w-6 h-6"/> রেফারেল সেটিংস</CardTitle>
+                        <CardDescription>রেফারেল বোনাসের সর্বোচ্চ পরিমাণ নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                         <div className="space-y-2">
+                            <Label htmlFor="refer-reward">সর্বোচ্চ বোনাস (AB Coin)</Label>
+                            <Input
+                                id="refer-reward"
+                                type="number"
+                                placeholder="500"
+                                value={referralSettings.reward}
+                                onChange={(e) => setReferralSettings({ reward: e.target.value })}
+                                disabled={savingStates['refer']}
+                            />
+                            <p className="text-xs text-muted-foreground">ব্যবহারকারী ১ থেকে এই সর্বোচ্চ পরিমাণ পর্যন্ত যেকোনো একটি র‍্যান্ডম বোনাস পাবে।</p>
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="refer-rewardText">পুরস্কারের টেক্সট</Label>
+                            <Input
+                                id="refer-rewardText"
+                                placeholder="প্রতি রেফারে ৫০০ পর্যন্ত"
+                                value={taskSettings['refer']?.rewardText || ''}
+                                onChange={(e) => handleTaskInputChange('refer', 'rewardText', e.target.value)}
+                                disabled={savingStates['refer']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="refer-description">ছোট বর্ণনা</Label>
+                            <Input
+                                id="refer-description"
+                                placeholder="আপনার বন্ধুদের আমন্ত্রণ জানান"
+                                value={taskSettings['refer']?.description || ''}
+                                onChange={(e) => handleTaskInputChange('refer', 'description', e.target.value)}
+                                disabled={savingStates['refer']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="refer-rating">রেটিং (১-৫)</Label>
+                            <Input
+                                id="refer-rating"
+                                type="number"
+                                step="0.1"
+                                min="1"
+                                max="5"
+                                placeholder="4.8"
+                                value={taskSettings['refer']?.rating || ''}
+                                onChange={(e) => handleTaskInputChange('refer', 'rating', e.target.value)}
+                                disabled={savingStates['refer']}
+                            />
+                        </div>
+                        <Button onClick={handleSaveReferralSettings} disabled={savingStates['refer']}>
+                            {savingStates['refer'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            রেফারেল সেটিংস সেভ করুন
                         </Button>
                     </CardContent>
                 </Card>
