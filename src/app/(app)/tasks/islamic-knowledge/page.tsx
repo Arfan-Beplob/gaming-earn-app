@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, BookOpen, ArrowLeft, Star, Loader2 } from "lucide-react";
+import { CheckCircle, BookOpen, ArrowLeft, Star, Loader2, Coins } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -47,7 +47,7 @@ export default function IslamicKnowledgePage() {
             const limit = questions.length;
             
             setDailyLimit(limit);
-            setRewardAmount(ikSettings.reward || 5);
+            setRewardAmount(ikSettings.reward || 200);
             setQuizzesLeft(limit);
             setAllQuestions(questions);
             setCurrentQuestion(generateQuestion(questions));
@@ -104,7 +104,7 @@ export default function IslamicKnowledgePage() {
                         <span className="font-bold">অভিনন্দন!</span>
                     </div>
                 ),
-                description: `আপনি ৳${reward} জিতেছেন!`,
+                description: `আপনি ${reward} কয়েন জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
             setQuizzesLeft(prev => prev - 1);
@@ -161,7 +161,7 @@ export default function IslamicKnowledgePage() {
                                     <ul className="space-y-3 text-slate-600">
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
-                                            <span>প্রতিটি সঠিক উত্তরের জন্য ৳{rewardAmount} পুরস্কার পাবেন।</span>
+                                            <span>প্রতিটি সঠিক উত্তরের জন্য {rewardAmount} কয়েন পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
@@ -225,8 +225,9 @@ export default function IslamicKnowledgePage() {
                         <DialogTitle className="text-3xl font-bold">সঠিক উত্তর!</DialogTitle>
                         <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-center">
-                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    <div className="py-4 text-center flex items-center justify-center gap-2">
+                        <Coins className="h-12 w-12 text-yellow-500"/>
+                        <p className="text-6xl font-bold text-primary tracking-tight">{pendingReward}</p>
                     </div>
                     <DialogFooter>
                         <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>

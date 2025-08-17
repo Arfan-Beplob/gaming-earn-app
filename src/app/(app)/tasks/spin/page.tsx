@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, ArrowLeft, Star, Loader2 } from "lucide-react";
+import { CheckCircle, ArrowLeft, Star, Loader2, Coins } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -72,7 +72,7 @@ const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }
                         fontWeight="bold"
                         textAnchor="middle"
                     >
-                       ৳{reward}
+                       {reward}
                     </text>
                 );
             })}
@@ -97,13 +97,13 @@ export default function SpinWheelPage() {
     useEffect(() => {
         if (settings && settings.spinWheel) {
             const spinSettings = settings.spinWheel;
-            setRewards(spinSettings.rewards || [10, 5, 50, 1, 20, 0, 15, 2]); // Fallback rewards
+            setRewards(spinSettings.rewards || [100, 50, 500, 10, 200, 0, 150, 20]); // Fallback rewards
             const limit = spinSettings.dailyLimit || 5; // Fallback limit
             setDailyLimit(limit);
             setSpinsLeft(limit);
         } else {
             // Fallback settings if nothing in DB
-            setRewards([10, 5, 50, 1, 20, 0, 15, 2]);
+            setRewards([100, 50, 500, 10, 200, 0, 150, 20]);
             setDailyLimit(5);
             setSpinsLeft(5);
         }
@@ -176,7 +176,7 @@ export default function SpinWheelPage() {
                             <span className="font-bold">সফল!</span>
                         </div>
                     ),
-                    description: `আপনার একাউন্টে ৳${reward} যোগ করা হয়েছে।`,
+                    description: `আপনার একাউন্টে ${reward} কয়েন যোগ করা হয়েছে।`,
                     className: "bg-green-50 border-green-200 text-slate-800"
                 });
              }).catch((err) => {
@@ -288,8 +288,8 @@ export default function SpinWheelPage() {
                             <Separator className="my-6" />
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
-                                    <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">৳{rewards.length > 0 ? `${Math.min(...rewards)}-${Math.max(...rewards)}` : '0'}</p>
+                                    <p className="text-slate-500">পুরস্কার (কয়েন)</p>
+                                    <p className="font-bold text-lg text-primary">{rewards.length > 0 ? `${Math.min(...rewards)}-${Math.max(...rewards)}` : '0'}</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
@@ -331,8 +331,9 @@ export default function SpinWheelPage() {
                         <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
                         <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-center">
-                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    <div className="py-4 text-center flex items-center justify-center gap-2">
+                        <Coins className="h-12 w-12 text-yellow-500"/>
+                        <p className="text-6xl font-bold text-primary tracking-tight">{pendingReward}</p>
                     </div>
                     <DialogFooter>
                         <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>

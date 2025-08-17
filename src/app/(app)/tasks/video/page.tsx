@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle, ArrowLeft, PlayCircle, Clock, Star, Loader2 } from "lucide-react";
+import { CheckCircle, ArrowLeft, PlayCircle, Clock, Star, Loader2, Coins } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -15,7 +15,7 @@ import { motion } from 'framer-motion';
 import { useAppContext } from '@/contexts/AppContext';
 
 const DEFAULT_VIDEO_DURATION = 30; // 30 seconds
-const DEFAULT_REWARD = 8;
+const DEFAULT_REWARD = 800;
 
 export default function VideoTaskPage() {
     const { settings, loading, userId } = useAppContext();
@@ -123,7 +123,7 @@ export default function VideoTaskPage() {
                         <span className="font-bold">অভিনন্দন!</span>
                     </div>
                 ),
-                description: `আপনি ৳${reward} জিতেছেন!`,
+                description: `আপনি ${reward} কয়েন জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
             
@@ -181,7 +181,7 @@ export default function VideoTaskPage() {
                                     <ul className="space-y-3 text-slate-600">
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>পুরো ভিডিওটি দেখলে ৳{rewardAmount} পুরস্কার পাবেন।</span>
+                                            <span>পুরো ভিডিওটি দেখলে {rewardAmount} কয়েন পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -272,8 +272,9 @@ export default function VideoTaskPage() {
                         <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
                         <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-center">
-                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    <div className="py-4 text-center flex items-center justify-center gap-2">
+                        <Coins className="h-12 w-12 text-yellow-500"/>
+                        <p className="text-6xl font-bold text-primary tracking-tight">{pendingReward}</p>
                     </div>
                     <DialogFooter>
                         <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>

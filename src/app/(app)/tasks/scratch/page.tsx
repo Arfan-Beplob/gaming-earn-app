@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, Gift, ArrowLeft, Star, Loader2 } from "lucide-react";
+import { CheckCircle, Gift, ArrowLeft, Star, Loader2, Coins } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -105,9 +105,12 @@ function ScratchCardComponent({ onComplete, reward, isScratched }: { onComplete:
 
     return (
         <div className="relative w-full aspect-[1.618] max-w-sm rounded-2xl shadow-2xl overflow-hidden bg-gradient-to-br from-amber-300 to-yellow-500 flex items-center justify-center">
-            <div className="text-center p-4">
+            <div className="text-center p-4 flex flex-col items-center justify-center">
                 <p className="text-xl font-semibold text-yellow-900">অভিনন্দন!</p>
-                <p className="text-6xl font-bold text-white tracking-tight my-2">৳{reward}</p>
+                <div className="flex items-center gap-2 my-2">
+                    <Coins className="w-12 h-12 text-white drop-shadow-lg"/>
+                    <p className="text-6xl font-bold text-white tracking-tight drop-shadow-lg">{reward}</p>
+                </div>
                  <p className="text-lg font-medium text-yellow-800">আপনি জিতেছেন</p>
             </div>
             <canvas
@@ -133,7 +136,7 @@ const ScratchCardCanvas = dynamic(() => Promise.resolve(ScratchCardComponent), {
 });
 
 const DEFAULT_LIMIT = 10;
-const DEFAULT_REWARD = 10;
+const DEFAULT_REWARD = 100;
 
 export default function ScratchCardPage() {
     const { settings, loading, userId } = useAppContext();
@@ -220,7 +223,7 @@ export default function ScratchCardPage() {
                         <span className="font-bold">অভিনন্দন!</span>
                     </div>
                 ),
-                description: `আপনি ৳${reward} জিতেছেন!`,
+                description: `আপনি ${reward} কয়েন জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
         }).catch(() => {
@@ -274,7 +277,7 @@ export default function ScratchCardPage() {
                                     <ul className="space-y-3 text-slate-600">
                                          <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>প্রতিটি কার্ডে সর্বোচ্চ ৳{rewardAmount} পর্যন্ত পুরস্কার জিততে পারেন।</span>
+                                            <span>প্রতিটি কার্ডে সর্বোচ্চ {rewardAmount} কয়েন পর্যন্ত পুরস্কার জিততে পারেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -325,7 +328,7 @@ export default function ScratchCardPage() {
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
                                     <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">৳1 - ৳{rewardAmount}</p>
+                                    <p className="font-bold text-lg text-primary">১ - {rewardAmount} কয়েন</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
@@ -355,8 +358,9 @@ export default function ScratchCardPage() {
                         <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
                         <DialogDescription className="text-lg">আপনি জিতেছেন</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-center">
-                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    <div className="py-4 text-center flex items-center justify-center gap-2">
+                        <Coins className="h-12 w-12 text-yellow-500"/>
+                        <p className="text-6xl font-bold text-primary tracking-tight">{pendingReward}</p>
                     </div>
                     <DialogFooter>
                         <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>

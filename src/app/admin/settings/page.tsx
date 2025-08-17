@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get, push } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users, Coins } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
@@ -148,11 +148,11 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor={`${quizType}-reward`}>প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
+                        <Label htmlFor={`${quizType}-reward`}>পুরস্কার (কয়েন)</Label>
                         <Input
                             id={`${quizType}-reward`}
                             type="number"
-                            placeholder="5"
+                            placeholder="200"
                             value={settings.reward}
                             onChange={handleRewardChange}
                             disabled={isSaving}
@@ -177,7 +177,7 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                     <Label htmlFor={`${quizType}-rewardText`}>পুরস্কারের টেক্সট</Label>
                     <Input
                         id={`${quizType}-rewardText`}
-                        placeholder="প্রতি গেমে ৳৫-২৫"
+                        placeholder="প্রতি গেমে ৫০০-২৫০০ কয়েন"
                         value={taskSettings.rewardText || ''}
                         onChange={(e) => onTaskSettingsChange(quizType, 'rewardText', e.target.value)}
                         disabled={isSaving}
@@ -650,7 +650,7 @@ export default function AdminSettingsPage() {
                     <CardContent className="space-y-6">
                         <div className="grid grid-cols-2 gap-4">
                              <div className="space-y-2">
-                                <Label htmlFor="spin-rewards">পুরস্কারের তালিকা (কমা দিয়ে)</Label>
+                                <Label htmlFor="spin-rewards">পুরস্কারের তালিকা (কয়েন)</Label>
                                 <Input
                                     id="spin-rewards"
                                     placeholder="10, 20, 5, 50, 0"
@@ -675,7 +675,7 @@ export default function AdminSettingsPage() {
                             <Label htmlFor="spin-rewardText">পুরস্কারের টেক্সট</Label>
                             <Input
                                 id="spin-rewardText"
-                                placeholder="প্রতি স্পিনে ৳১-৫০"
+                                placeholder="প্রতি স্পিনে ৫০০-২৫০০ কয়েন"
                                 value={taskSettings['spin']?.rewardText || ''}
                                 onChange={(e) => handleTaskInputChange('spin', 'rewardText', e.target.value)}
                                 disabled={savingStates['spin']}
@@ -721,11 +721,11 @@ export default function AdminSettingsPage() {
                         <CardContent className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor={`${task.id}-reward`}>পুরস্কার</Label>
+                                    <Label htmlFor={`${task.id}-reward`}>পুরস্কার (কয়েন)</Label>
                                     <Input
                                         id={`${task.id}-reward`}
                                         type="number"
-                                        placeholder="10"
+                                        placeholder="100"
                                         value={taskSettings[task.id]?.reward || ''}
                                         onChange={(e) => handleTaskInputChange(task.id, 'reward', e.target.value)}
                                         disabled={savingStates[task.id]}
@@ -747,7 +747,7 @@ export default function AdminSettingsPage() {
                                 <Label htmlFor={`${task.id}-rewardText`}>পুরস্কারের টেক্সট</Label>
                                 <Input
                                     id={`${task.id}-rewardText`}
-                                    placeholder="প্রতি গেমে ৳৫-২৫"
+                                    placeholder="প্রতি গেমে ৫০০-২৫০০ কয়েন"
                                     value={taskSettings[task.id]?.rewardText || ''}
                                     onChange={(e) => handleTaskInputChange(task.id, 'rewardText', e.target.value)}
                                     disabled={savingStates[task.id]}
@@ -815,11 +815,11 @@ export default function AdminSettingsPage() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {offerTasks.map(offer => (
                                 <div key={offer.id} className="space-y-2">
-                                    <Label htmlFor={`offer-${offer.id}-reward`}>{offer.title}</Label>
+                                    <Label htmlFor={`offer-${offer.id}-reward`}>{offer.title} (কয়েন)</Label>
                                     <Input
                                         id={`offer-${offer.id}-reward`}
                                         type="number"
-                                        placeholder="25"
+                                        placeholder="2500"
                                         value={offerSettings[offer.id]?.reward || ''}
                                         onChange={(e) => handleOfferInputChange(offer.id, e.target.value)}
                                         disabled={savingStates['offers']}

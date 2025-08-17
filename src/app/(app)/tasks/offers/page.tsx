@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, CheckCircle, ShoppingCart, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle, ShoppingCart, Loader2, Coins } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -21,9 +21,9 @@ interface Offer {
 }
 
 const defaultOffers: Offer[] = [
-    { id: 'offer1', title: 'অ্যাপ ডাউনলোড', description: 'আমাদের পার্টনার অ্যাপ ডাউনলোড করুন।', reward: 25, actionText: 'শুরু করুন' },
-    { id: 'offer2', title: 'ছোট সার্ভে', description: 'আপনার মতামত দিয়ে একটি ছোট সার্ভে সম্পন্ন করুন।', reward: 15, actionText: 'সার্ভে করুন' },
-    { id: 'offer3', title: 'গেম খেলুন', description: 'পার্টনার গেমে লেভেল ৫ পর্যন্ত খেলুন।', reward: 50, actionText: 'খেলুন' },
+    { id: 'offer1', title: 'অ্যাপ ডাউনলোড', description: 'আমাদের পার্টনার অ্যাপ ডাউনলোড করুন।', reward: 2500, actionText: 'শুরু করুন' },
+    { id: 'offer2', title: 'ছোট সার্ভে', description: 'আপনার মতামত দিয়ে একটি ছোট সার্ভে সম্পন্ন করুন।', reward: 1500, actionText: 'সার্ভে করুন' },
+    { id: 'offer3', title: 'গেম খেলুন', description: 'পার্টনার গেমে লেভেল ৫ পর্যন্ত খেলুন।', reward: 5000, actionText: 'খেলুন' },
 ];
 
 export default function OffersPage() {
@@ -82,7 +82,7 @@ export default function OffersPage() {
                         <span className="font-bold">অফার সম্পন্ন!</span>
                     </div>
                 ),
-                description: `আপনি ৳${offer.reward} জিতেছেন!`,
+                description: `আপনি ${offer.reward} কয়েন জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
         }).catch((error) => {
@@ -134,8 +134,9 @@ export default function OffersPage() {
                                     <div>
                                         <h3 className="font-bold text-lg text-slate-800">{offer.title}</h3>
                                         <p className="text-sm text-slate-500">{offer.description}</p>
-                                        <Badge variant="outline" className="mt-2 text-primary border-primary/50">
-                                            পুরস্কার: ৳{offer.reward}
+                                        <Badge variant="outline" className="mt-2 text-primary border-primary/50 flex items-center gap-1 w-fit">
+                                            <Coins className="w-4 h-4 text-yellow-500"/>
+                                            <span>পুরস্কার: {offer.reward.toLocaleString('en-US')} কয়েন</span>
                                         </Badge>
                                     </div>
                                     <Button onClick={() => handleCompleteOffer(offer)} disabled={isSubmitting === offer.id || isCompleted}>
