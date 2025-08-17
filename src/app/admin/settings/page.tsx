@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get, push } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
@@ -305,6 +305,7 @@ export default function AdminSettingsPage() {
     });
     
     const [notification, setNotification] = useState({ title: '', message: '' });
+    const [supportEmail, setSupportEmail] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [savingStates, setSavingStates] = useState<{ [key: string]: boolean }>({});
     const { toast } = useToast();
@@ -382,6 +383,11 @@ export default function AdminSettingsPage() {
                         defaultOfferSettings[offer.id] = { reward: '' };
                     });
                     setOfferSettings(defaultOfferSettings);
+                }
+
+                // App Info
+                if (data.appInfo) {
+                    setSupportEmail(data.appInfo.supportEmail || '');
                 }
             }
             setIsLoading(false);
@@ -573,6 +579,14 @@ export default function AdminSettingsPage() {
             })
 
     };
+    
+    const handleSaveAppInfo = () => {
+        if (!supportEmail || !/^\S+@\S+\.\S+$/.test(supportEmail)) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে একটি সঠিক ইমেল ঠিকানা লিখুন।' });
+            return;
+        }
+        handleSaveSettings('appInfo', { supportEmail });
+    };
 
 
     if (isLoading) {
@@ -591,7 +605,7 @@ export default function AdminSettingsPage() {
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Notification Card */}
+                 {/* Notification Card */}
                  <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Send className="w-6 h-6"/> নোটিফিকেশন পাঠান</CardTitle>
@@ -624,6 +638,31 @@ export default function AdminSettingsPage() {
                         </Button>
                     </CardContent>
                 </Card>
+
+                {/* App Info Card */}
+                 <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Mail className="w-6 h-6"/> অ্যাপ ইনফরমেশন</CardTitle>
+                        <CardDescription>অ্যাপের সাধারণ তথ্য, যেমন সাপোর্টের জন্য যোগাযোগের ইমেল সেট করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="support-email">সাপোর্ট ইমেল</Label>
+                            <Input
+                                id="support-email"
+                                placeholder="support@example.com"
+                                value={supportEmail}
+                                onChange={(e) => setSupportEmail(e.target.value)}
+                                disabled={savingStates['appInfo']}
+                            />
+                        </div>
+                        <Button onClick={handleSaveAppInfo} disabled={savingStates['appInfo']}>
+                            {savingStates['appInfo'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            তথ্য সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+
 
                 {/* Spin Wheel Card */}
                 <Card>

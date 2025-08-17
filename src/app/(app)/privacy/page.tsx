@@ -5,8 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { useAppContext } from "@/contexts/AppContext";
 
 export default function PrivacyPolicyPage() {
+    const { settings } = useAppContext();
+    const supportEmail = settings?.appInfo?.supportEmail || 'support@gamearn.com';
+
     return (
         <div className="bg-slate-50 min-h-screen">
              <header className="sticky top-0 z-40 w-full bg-background/80 backdrop-blur-sm">
@@ -71,7 +75,7 @@ export default function PrivacyPolicyPage() {
                         
                         <div className="space-y-2 pt-4">
                             <h3 className="text-lg font-bold text-slate-800">৫. আপনার অধিকার</h3>
-                            <p>আপনার ব্যক্তিগত তথ্যের উপর আপনার নিয়ন্ত্রণ রয়েছে। আপনি আপনার প্রোফাইল তথ্য অ্যাপের মধ্যে থেকে পরিবর্তন করতে পারেন। আপনি যদি আপনার অ্যাকাউন্ট এবং সংশ্লিষ্ট ডেটা মুছে ফেলতে চান, অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।</p>
+                            <p>আপনার ব্যক্তিগত তথ্যের উপর আপনার নিয়ন্ত্রণ রয়েছে। আপনি আপনার প্রোফাইল তথ্য অ্যাপের মধ্যে থেকে পরিবর্তন করতে পারেন। আপনি যদি আপনার অ্যাকাউন্ট এবং সংশ্লিষ্ট ডেটা মুছে ফেলতে চান, অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন: <a href={`mailto:${supportEmail}`} className="text-primary hover:underline">{supportEmail}</a></p>
                         </div>
 
                         <div className="space-y-2 pt-4">
@@ -86,7 +90,7 @@ export default function PrivacyPolicyPage() {
 
                         <div className="space-y-2 pt-4">
                             <h3 className="text-lg font-bold text-slate-800">৮. আমাদের সাথে যোগাযোগ</h3>
-                            <p>এই প্রাইভেসি পলিসি সম্পর্কে আপনার কোনো প্রশ্ন বা উদ্বেগ থাকলে, অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন: <a href="mailto:support@gamearn.com" className="text-primary hover:underline">support@gamearn.com</a></p>
+                            <p>এই প্রাইভেসি পলিসি সম্পর্কে আপনার কোনো প্রশ্ন বা উদ্বেগ থাকলে, অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন: <a href={`mailto:${supportEmail}`} className="text-primary hover:underline">{supportEmail}</a></p>
                         </div>
                     </CardContent>
                 </Card>
