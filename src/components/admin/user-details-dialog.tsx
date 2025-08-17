@@ -14,12 +14,13 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Edit, X } from 'lucide-react';
+import { Loader2, Edit, X, CheckCircle, XCircle, Clock } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { useState, useEffect, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '../ui/separator';
 
 interface UserDetailsDialogProps {
   user: User | null;
@@ -50,6 +51,22 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
 
   const taskHistory = useMemo(() => transactions.filter(tx => tx.type === 'উপার্জন'), [transactions]);
   const paymentHistory = useMemo(() => transactions.filter(tx => tx.type === 'উত্তোলন'), [transactions]);
+
+  const withdrawalStats = useMemo(() => {
+    const stats = {
+        total: 0,
+        successful: 0,
+        failed: 0,
+        pending: 0,
+    };
+    paymentHistory.forEach(tx => {
+        stats.total++;
+        if(tx.status === 'সম্পন্ন') stats.successful++;
+        else if(tx.status === 'ব্যর্থ') stats.failed++;
+        else if(tx.status === 'অপেক্ষমান') stats.pending++;
+    });
+    return stats;
+  }, [paymentHistory]);
   
   const handleInputChange = (field: keyof User, value: string | number) => {
     if (editableUser) {
@@ -118,42 +135,66 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                       <p className="text-xs text-muted-foreground">ইমেল, রেফারেল কোড ইত্যাদি পরিবর্তন করা যাবে না।</p>
                     </>
                   ) : (
-                    <div className="grid grid-cols-2 gap-x-8 gap-y-4">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">নাম</span>
-                        <span className="font-semibold">{user.name}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">ইমেল</span>
-                        <span className="font-semibold">{user.email}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
-                        <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
-                        <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
-                        <span className="font-mono">{user.referralCode || 'N/A'}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
-                        <span className="font-semibold">{user.referrals || 0}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
-                        <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                          {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
-                        </Badge>
-                      </div>
-                       <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">যোগদান</span>
-                        <span className="font-semibold text-sm">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'}) : 'N/A'}</span>
-                      </div>
-                    </div>
+                    <>
+                        <div className="grid grid-cols-2 gap-x-8 gap-y-4">
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">নাম</span>
+                                <span className="font-semibold">{user.name}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">ইমেল</span>
+                                <span className="font-semibold">{user.email}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
+                                <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
+                                <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
+                                <span className="font-mono">{user.referralCode || 'N/A'}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">মোট রেফারেল</span>
+                                <span className="font-semibold">{user.referrals || 0}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">স্ট্যাটাস</span>
+                                <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
+                                </Badge>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-muted-foreground">যোগদান</span>
+                                <span className="font-semibold text-sm">{user.createdAt ? new Date(user.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric'}) : 'N/A'}</span>
+                            </div>
+                        </div>
+                        <Separator className="my-6" />
+                        <div>
+                            <h4 className="font-semibold text-md mb-4 text-slate-800">উইথড্রল কার্যকলাপ</h4>
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                <div className="p-3 bg-slate-100 rounded-lg">
+                                    <p className="text-sm text-muted-foreground">মোট অনুরোধ</p>
+                                    <p className="text-2xl font-bold text-slate-700">{withdrawalStats.total}</p>
+                                </div>
+                                <div className="p-3 bg-green-100 rounded-lg">
+                                    <p className="text-sm text-green-800 flex items-center justify-center gap-1"><CheckCircle className="w-4 h-4"/> সফল</p>
+                                    <p className="text-2xl font-bold text-green-700">{withdrawalStats.successful}</p>
+                                </div>
+                                 <div className="p-3 bg-red-100 rounded-lg">
+                                    <p className="text-sm text-red-800 flex items-center justify-center gap-1"><XCircle className="w-4 h-4"/> ব্যর্থ</p>
+                                    <p className="text-2xl font-bold text-red-700">{withdrawalStats.failed}</p>
+                                </div>
+                                <div className="p-3 bg-amber-100 rounded-lg">
+                                    <p className="text-sm text-amber-800 flex items-center justify-center gap-1"><Clock className="w-4 h-4"/> অপেক্ষমান</p>
+                                    <p className="text-2xl font-bold text-amber-700">{withdrawalStats.pending}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </>
                   )}
                 </div>
                 <DialogFooter className="sm:justify-between mt-6">
@@ -274,3 +315,4 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
   );
 }
 
+    
