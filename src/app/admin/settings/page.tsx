@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get, push } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users, Coins, Tv } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users, Coins, Tv, FileCode } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
@@ -258,7 +258,16 @@ export default function AdminSettingsPage() {
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: Partial<TaskSetting> }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     const [referralSettings, setReferralSettings] = useState({ reward: '' });
-    const [adSettings, setAdSettings] = useState({ enabled: true, duration: '5' });
+    const [adSettings, setAdSettings] = useState({
+        enabled: true,
+        duration: '5',
+        adUnits: {
+            bannerTop: '',
+            bannerBottom: '',
+            interstitial: '',
+            rewarded: ''
+        }
+    });
     
     const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings & {'word-learning': WordLearningSettings}>({
         math: emptyQuizState,
@@ -353,10 +362,17 @@ export default function AdminSettingsPage() {
 
                 // Ads
                 if (data.ads) {
-                    setAdSettings({
+                    setAdSettings(prev => ({
+                        ...prev,
                         enabled: data.ads.enabled !== false,
-                        duration: data.ads.duration?.toString() || '5'
-                    });
+                        duration: data.ads.duration?.toString() || '5',
+                        adUnits: {
+                            bannerTop: data.ads.adUnits?.bannerTop || '',
+                            bannerBottom: data.ads.adUnits?.bannerBottom || '',
+                            interstitial: data.ads.adUnits?.interstitial || '',
+                            rewarded: data.ads.adUnits?.rewarded || ''
+                        }
+                    }));
                 }
             }
             setIsLoading(false);
@@ -659,6 +675,30 @@ export default function AdminSettingsPage() {
         });
     }
 
+    const handleAdUnitChange = (unit: keyof typeof adSettings.adUnits, value: string) => {
+        setAdSettings(prev => ({
+            ...prev,
+            adUnits: {
+                ...prev.adUnits,
+                [unit]: value,
+            }
+        }));
+    };
+
+    const handleSaveAdUnitSettings = () => {
+        const updates: any = {};
+        updates['settings/ads/adUnits'] = adSettings.adUnits;
+        
+        setSavingStates(prev => ({ ...prev, adUnits: true }));
+        update(ref(db), updates).then(() => {
+            toast({ title: 'সফল', description: 'বিজ্ঞাপন ইউনিট আইডি সেভ হয়েছে।' });
+        }).catch(err => {
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({ ...prev, adUnits: false }));
+        });
+    };
+
 
     if (isLoading) {
         return (
@@ -823,8 +863,8 @@ export default function AdminSettingsPage() {
                 {/* Ad Settings Card */}
                 <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><Tv className="w-6 h-6"/> বিজ্ঞাপন সেটিংস</CardTitle>
-                        <CardDescription>পুরস্কার সংগ্রহের আগে বিজ্ঞাপন দেখানো হবে কি না, তা নির্ধারণ করুন।</CardDescription>
+                        <CardTitle className="flex items-center gap-2"><Tv className="w-6 h-6"/> বিজ্ঞাপন সেটিংস (প্লেসহোল্ডার)</CardTitle>
+                        <CardDescription>পুরস্কার সংগ্রহের আগে প্লেসহোল্ডার বিজ্ঞাপন দেখানো হবে কি না, তা নির্ধারণ করুন।</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="flex items-center space-x-2">
@@ -850,6 +890,60 @@ export default function AdminSettingsPage() {
                         <Button onClick={handleSaveAdSettings} disabled={savingStates['ads']}>
                             {savingStates['ads'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             বিজ্ঞাপন সেটিংস সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                {/* Ad Unit ID Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><FileCode className="w-6 h-6"/> বিজ্ঞাপন ইউনিট আইডি</CardTitle>
+                        <CardDescription>Google AdSense বা অন্য নেটওয়ার্ক থেকে পাওয়া অ্যাড ইউনিট আইডি এখানে বসান।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="ad-unit-banner-top">ব্যানার অ্যাড (উপরে)</Label>
+                            <Input
+                                id="ad-unit-banner-top"
+                                placeholder="ca-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy"
+                                value={adSettings.adUnits.bannerTop}
+                                onChange={(e) => handleAdUnitChange('bannerTop', e.target.value)}
+                                disabled={savingStates['adUnits']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="ad-unit-banner-bottom">ব্যানার অ্যাড (নিচে)</Label>
+                            <Input
+                                id="ad-unit-banner-bottom"
+                                placeholder="ca-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy"
+                                value={adSettings.adUnits.bannerBottom}
+                                onChange={(e) => handleAdUnitChange('bannerBottom', e.target.value)}
+                                disabled={savingStates['adUnits']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="ad-unit-interstitial">ইন্টারস্টিশিয়াল অ্যাড</Label>
+                            <Input
+                                id="ad-unit-interstitial"
+                                placeholder="ca-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy"
+                                value={adSettings.adUnits.interstitial}
+                                onChange={(e) => handleAdUnitChange('interstitial', e.target.value)}
+                                disabled={savingStates['adUnits']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="ad-unit-rewarded">রিওয়ার্ডেড ভিডিও অ্যাড</Label>
+                            <Input
+                                id="ad-unit-rewarded"
+                                placeholder="ca-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy"
+                                value={adSettings.adUnits.rewarded}
+                                onChange={(e) => handleAdUnitChange('rewarded', e.target.value)}
+                                disabled={savingStates['adUnits']}
+                            />
+                        </div>
+                        <Button onClick={handleSaveAdUnitSettings} disabled={savingStates['adUnits']}>
+                            {savingStates['adUnits'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            অ্যাড ইউনিট আইডি সেভ করুন
                         </Button>
                     </CardContent>
                 </Card>
