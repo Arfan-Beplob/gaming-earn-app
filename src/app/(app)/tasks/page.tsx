@@ -47,7 +47,7 @@ export default function TasksPage() {
                 ...card,
                 rating: settings.tasks[card.id]?.rating || 4.5,
                 description: settings.tasks[card.id]?.description || card.description,
-                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ${settings[card.id]?.reward || '500-2500'} কয়েন`
+                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ${settings[card.id]?.reward || '500-2500'} AB Coin`
             }))
             .sort((a, b) => b.rating - a.rating);
     }, [settings]);

@@ -59,7 +59,7 @@ export default function DashboardPage() {
                 ...card,
                 rating: settings.tasks[card.id]?.rating || 4.5,
                 description: settings.tasks[card.id]?.description || card.description,
-                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ${settings[card.id]?.reward || '500-2500'} কয়েন`
+                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ${settings[card.id]?.reward || '500-2500'} AB Coin`
             }))
             .sort((a, b) => b.rating - a.rating);
     }, [settings]);
@@ -110,7 +110,7 @@ export default function DashboardPage() {
                     <span className="font-bold">অভিনন্দন!</span>
                 </div>
             ),
-            description: `আপনি ${bonusAmount} কয়েন ডেইলি বোনাস পেয়েছেন।`,
+            description: `আপনি ${bonusAmount} AB Coin ডেইলি বোনাস পেয়েছেন।`,
             className: "bg-green-50 border-green-200 text-slate-800"
         })
     }).catch((error) => {
@@ -135,7 +135,7 @@ export default function DashboardPage() {
              <CardContent className="p-6 flex justify-between items-center">
                  <div>
                      <p className="text-lg opacity-90">স্বাগতম, {userData?.name || 'ব্যবহারকারী'}!</p>
-                     <p className="font-bold text-xl md:text-2xl">আজকে কত কয়েন উপার্জন করবেন?</p>
+                     <p className="font-bold text-xl md:text-2xl">আজকে কত AB Coin উপার্জন করবেন?</p>
                  </div>
                  <Avatar className="h-16 w-16 border-4 border-white/50">
                     <AvatarImage src={userData?.photoURL || "/default-avatar.png"} alt={userData?.name} data-ai-hint="profile avatar" />
@@ -148,11 +148,11 @@ export default function DashboardPage() {
                          <Coins className="w-6 h-6 text-yellow-300"/>
                          <p className="text-2xl font-bold">{(userData?.balance || 0).toLocaleString('en-US')}</p>
                     </div>
-                     <p className="text-xs opacity-80">মোট কয়েন</p>
+                     <p className="text-xs opacity-80">মোট AB Coin</p>
                 </div>
                 <div className="space-y-1">
                      <p className="text-2xl font-bold">৳{balanceInTaka.toLocaleString('bn-BD')}</p>
-                     <p className="text-xs opacity-80">টাকায় দেখুন</p>
+                     <p className="text-xs opacity-80">টাকায় রূপান্তর</p>
                 </div>
              </div>
         </Card>

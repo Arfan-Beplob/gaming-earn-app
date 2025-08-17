@@ -198,7 +198,7 @@ export default function AdminDashboardPage() {
                                 <Coins className="h-8 w-8 text-emerald-500" />
                             </div>
                             <div>
-                                <p className="text-sm text-muted-foreground">মোট উপার্জন (কয়েন)</p>
+                                <p className="text-sm text-muted-foreground">মোট উপার্জন (AB Coin)</p>
                                 <p className="text-2xl font-bold">{(stats.totalEarnings || 0).toLocaleString('en-US')}</p>
                             </div>
                         </CardContent>
@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
                                 <TableRow>
                                     <TableHead>নাম</TableHead>
                                     <TableHead className="hidden md:table-cell">ইমেল</TableHead>
-                                    <TableHead className="text-right">ব্যালেন্স (কয়েন)</TableHead>
+                                    <TableHead className="text-right">ব্যালেন্স (AB Coin)</TableHead>
                                     <TableHead className="text-center">স্ট্যাটাস</TableHead>
                                 </TableRow>
                             </TableHeader>

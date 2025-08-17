@@ -221,7 +221,7 @@ export default function ProfilePage() {
                                 <Coins className="w-6 h-6 text-yellow-500"/>
                                 <p className="text-2xl font-bold text-primary">{(userData.balance || 0).toLocaleString('en-US')}</p>
                             </div>
-                            <p className="text-sm text-slate-500">কয়েন</p>
+                            <p className="text-sm text-slate-500">AB Coin</p>
                         </div>
                         <div className="p-4 border-x">
                             <p className="text-2xl font-bold text-teal-500">৳{balanceInTaka.toLocaleString('bn-BD')}</p>

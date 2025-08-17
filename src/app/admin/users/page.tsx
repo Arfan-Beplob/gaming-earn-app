@@ -112,7 +112,7 @@ export default function AdminUsersPage() {
                                 <TableRow>
                                     <TableHead>নাম</TableHead>
                                     <TableHead className="hidden md:table-cell">ইমেল</TableHead>
-                                    <TableHead className="text-right">ব্যালেন্স (কয়েন)</TableHead>
+                                    <TableHead className="text-right">ব্যালেন্স (AB Coin)</TableHead>
                                     <TableHead className="text-center">স্ট্যাটাস</TableHead>
                                 </TableRow>
                             </TableHeader>

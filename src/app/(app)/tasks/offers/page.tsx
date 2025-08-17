@@ -82,7 +82,7 @@ export default function OffersPage() {
                         <span className="font-bold">অফার সম্পন্ন!</span>
                     </div>
                 ),
-                description: `আপনি ${offer.reward} কয়েন জিতেছেন!`,
+                description: `আপনি ${offer.reward} AB Coin জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
         }).catch((error) => {
@@ -136,7 +136,7 @@ export default function OffersPage() {
                                         <p className="text-sm text-slate-500">{offer.description}</p>
                                         <Badge variant="outline" className="mt-2 text-primary border-primary/50 flex items-center gap-1 w-fit">
                                             <Coins className="w-4 h-4 text-yellow-500"/>
-                                            <span>পুরস্কার: {offer.reward.toLocaleString('en-US')} কয়েন</span>
+                                            <span>পুরস্কার: {offer.reward.toLocaleString('en-US')} AB Coin</span>
                                         </Badge>
                                     </div>
                                     <Button onClick={() => handleCompleteOffer(offer)} disabled={isSubmitting === offer.id || isCompleted}>

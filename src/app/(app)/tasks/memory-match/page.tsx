@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw, Star, Loader2 } from "lucide-react";
+import { ArrowLeft, BrainCircuit, CheckCircle, RefreshCw, Star, Loader2, Coins } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/firebase";
@@ -55,7 +55,7 @@ const MemoryCard = ({ card, onClick, isDisabled }: MemoryCardProps) => (
 );
 
 const DEFAULT_LIMIT = 3;
-const DEFAULT_REWARD = 20;
+const DEFAULT_REWARD = 500;
 
 export default function MemoryMatchPage() {
     const { settings, loading, userId } = useAppContext();
@@ -115,8 +115,7 @@ export default function MemoryMatchPage() {
         const allMatched = cards.every(card => card.isMatched);
         if (allMatched && cards.length > 0 && !isGameWon) {
             setIsGameWon(true);
-            const randomReward = Math.floor(Math.random() * rewardAmount) + 1;
-            setPendingReward(randomReward);
+            setPendingReward(rewardAmount);
             setShowConfetti(true);
         }
     }, [cards, isGameStarted, isGameWon, rewardAmount]);
@@ -152,7 +151,7 @@ export default function MemoryMatchPage() {
                         <span className="font-bold">অভিনন্দন!</span>
                     </div>
                 ),
-                description: `আপনি ৳${reward} জিতেছেন!`,
+                description: `আপনি ${reward} AB Coin জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
         }).catch((error) => {
@@ -242,7 +241,7 @@ export default function MemoryMatchPage() {
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>সবগুলো জোড়া সফলভাবে মেলালে ৳{rewardAmount} পর্যন্ত পুরস্কার পাবেন।</span>
+                                            <span>সবগুলো জোড়া সফলভাবে মেলালে {rewardAmount} AB Coin পর্যন্ত পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -304,8 +303,9 @@ export default function MemoryMatchPage() {
                         <DialogTitle className="text-3xl font-bold">অভিনন্দন!</DialogTitle>
                         <DialogDescription className="text-lg">আপনি গেমটি জিতেছেন</DialogDescription>
                     </DialogHeader>
-                    <div className="py-4 text-center">
-                        <p className="text-6xl font-bold text-primary tracking-tight">৳{pendingReward}</p>
+                    <div className="py-4 text-center flex items-center justify-center gap-2">
+                         <Coins className="h-12 w-12 text-yellow-500"/>
+                        <p className="text-6xl font-bold text-primary tracking-tight">{pendingReward}</p>
                     </div>
                     <DialogFooter>
                         <Button className="w-full h-12 text-lg" onClick={handleCollectReward} disabled={isCollecting}>

@@ -69,8 +69,7 @@ export default function HistoryPage() {
                                         </TableCell>
                                         <TableCell className={`text-right font-bold text-lg ${tx.type === 'উপার্জন' ? 'text-green-600' : 'text-red-600'}`}>
                                             <div className="flex items-center justify-end gap-1">
-                                                {tx.type === 'উপার্জন' ? <Coins className="h-5 w-5 text-yellow-500"/> : null}
-                                                <span>{tx.type === 'উপার্জন' ? '+' : '-'}</span>
+                                                {tx.type === 'উপার্জন' ? <> <Coins className="h-5 w-5 text-yellow-500"/> <span>+</span> </> : <span>-</span>}
                                                 <span>{tx.type === 'উপার্জন' ? Math.abs(tx.amount).toLocaleString('en-US') : `৳${Math.abs(tx.amount).toLocaleString('bn-BD')}`}</span>
                                             </div>
                                         </TableCell>

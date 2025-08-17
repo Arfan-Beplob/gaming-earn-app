@@ -29,6 +29,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAppContext } from '@/contexts/AppContext';
 import type { Transaction } from '@/lib/types';
 import { WithdrawalDetailsDialog } from '@/components/admin/withdrawal-details-dialog';
+import Link from 'next/link';
 
 const withdrawalMethods = [
     { name: 'বিকাশ', icon: Smartphone, min: 50, color: 'text-rose-500', bgColor: 'bg-rose-500/10' },
@@ -204,15 +205,17 @@ export default function WalletPage() {
             <h1 className="text-2xl font-bold text-slate-800">ওয়ালেট</h1>
             
             <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground shadow-lg">
-                <CardContent className="p-6 text-center">
-                    <p className="text-lg opacity-80">বর্তমান ব্যালেন্স</p>
+                <CardHeader className='!pb-2'>
+                    <CardTitle className="text-center text-lg opacity-80">বর্তমান ব্যালেন্স</CardTitle>
+                </CardHeader>
+                <CardContent className="p-6 pt-2 text-center">
                     <div className="flex items-center justify-center gap-4 mt-2">
                         <div className="text-center">
                             <div className="flex items-center gap-2">
                                 <Coins className="w-8 h-8 text-yellow-300"/>
                                 <p className="text-4xl font-bold tracking-tight">{(userData?.balance || 0).toLocaleString('en-US')}</p>
                             </div>
-                            <p className="text-sm opacity-90 mt-1">কয়েন</p>
+                            <p className="text-sm opacity-90 mt-1">AB Coin</p>
                         </div>
                          <Separator orientation="vertical" className="h-10 bg-white/30"/>
                         <div className="text-center">
@@ -220,6 +223,12 @@ export default function WalletPage() {
                              <p className="text-sm opacity-90 mt-1">টাকা</p>
                         </div>
                     </div>
+                     <Button asChild variant="secondary" className="mt-6 bg-white/20 hover:bg-white/30 text-white">
+                        <Link href="/coin-details">
+                           <Info className="mr-2 h-4 w-4" />
+                           AB Coin সম্পর্কে জানুন
+                        </Link>
+                    </Button>
                 </CardContent>
             </Card>
 

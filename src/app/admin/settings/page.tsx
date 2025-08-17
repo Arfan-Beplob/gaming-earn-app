@@ -148,7 +148,7 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor={`${quizType}-reward`}>পুরস্কার (কয়েন)</Label>
+                        <Label htmlFor={`${quizType}-reward`}>পুরস্কার (AB Coin)</Label>
                         <Input
                             id={`${quizType}-reward`}
                             type="number"
@@ -177,7 +177,7 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
                     <Label htmlFor={`${quizType}-rewardText`}>পুরস্কারের টেক্সট</Label>
                     <Input
                         id={`${quizType}-rewardText`}
-                        placeholder="প্রতি গেমে ৫০০-২৫০০ কয়েন"
+                        placeholder="প্রতি গেমে ৫০০-২৫০০ AB Coin"
                         value={taskSettings.rewardText || ''}
                         onChange={(e) => onTaskSettingsChange(quizType, 'rewardText', e.target.value)}
                         disabled={isSaving}
@@ -650,7 +650,7 @@ export default function AdminSettingsPage() {
                     <CardContent className="space-y-6">
                         <div className="grid grid-cols-2 gap-4">
                              <div className="space-y-2">
-                                <Label htmlFor="spin-rewards">পুরস্কারের তালিকা (কয়েন)</Label>
+                                <Label htmlFor="spin-rewards">পুরস্কারের তালিকা (AB Coin)</Label>
                                 <Input
                                     id="spin-rewards"
                                     placeholder="10, 20, 5, 50, 0"
@@ -675,7 +675,7 @@ export default function AdminSettingsPage() {
                             <Label htmlFor="spin-rewardText">পুরস্কারের টেক্সট</Label>
                             <Input
                                 id="spin-rewardText"
-                                placeholder="প্রতি স্পিনে ৫০০-২৫০০ কয়েন"
+                                placeholder="প্রতি স্পিনে ৫০০-২৫০০ AB Coin"
                                 value={taskSettings['spin']?.rewardText || ''}
                                 onChange={(e) => handleTaskInputChange('spin', 'rewardText', e.target.value)}
                                 disabled={savingStates['spin']}
@@ -721,7 +721,7 @@ export default function AdminSettingsPage() {
                         <CardContent className="space-y-6">
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor={`${task.id}-reward`}>পুরস্কার (কয়েন)</Label>
+                                    <Label htmlFor={`${task.id}-reward`}>পুরস্কার (AB Coin)</Label>
                                     <Input
                                         id={`${task.id}-reward`}
                                         type="number"
@@ -747,7 +747,7 @@ export default function AdminSettingsPage() {
                                 <Label htmlFor={`${task.id}-rewardText`}>পুরস্কারের টেক্সট</Label>
                                 <Input
                                     id={`${task.id}-rewardText`}
-                                    placeholder="প্রতি গেমে ৫০০-২৫০০ কয়েন"
+                                    placeholder="প্রতি গেমে ৫০০-২৫০০ AB Coin"
                                     value={taskSettings[task.id]?.rewardText || ''}
                                     onChange={(e) => handleTaskInputChange(task.id, 'rewardText', e.target.value)}
                                     disabled={savingStates[task.id]}
@@ -815,7 +815,7 @@ export default function AdminSettingsPage() {
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {offerTasks.map(offer => (
                                 <div key={offer.id} className="space-y-2">
-                                    <Label htmlFor={`offer-${offer.id}-reward`}>{offer.title} (কয়েন)</Label>
+                                    <Label htmlFor={`offer-${offer.id}-reward`}>{offer.title} (AB Coin)</Label>
                                     <Input
                                         id={`offer-${offer.id}-reward`}
                                         type="number"
@@ -872,4 +872,3 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
-
