@@ -97,7 +97,9 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     title,
     icon: Icon,
     settings,
+    taskSettings,
     onSettingsChange,
+    onTaskSettingsChange,
     onSave,
     isSaving
 }: {
@@ -105,7 +107,9 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     title: string,
     icon: React.ElementType,
     settings: QuizSettings | WordLearningSettings,
+    taskSettings: Partial<TaskSetting>,
     onSettingsChange: (quizType: keyof AllQuizSettings | 'word-learning', settings: any) => void,
+    onTaskSettingsChange: (quizType: keyof AllQuizSettings | 'word-learning', field: keyof TaskSetting, value: string) => void,
     onSave: () => void,
     isSaving: boolean
 }) {
@@ -136,23 +140,60 @@ const QuizSettingsCard = React.memo(function QuizSettingsCard({
     }, [settings, onSettingsChange, quizType]);
 
     return (
-        <Card className="lg:row-span-2">
+        <Card className="lg:col-span-2">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Icon className="w-6 h-6"/> {title}</CardTitle>
                 <CardDescription>{title} এর পুরস্কার এবং প্রশ্নাবলী নির্ধারণ করুন।</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor={`${quizType}-reward`}>প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
+                        <Input
+                            id={`${quizType}-reward`}
+                            type="number"
+                            placeholder="5"
+                            value={settings.reward}
+                            onChange={handleRewardChange}
+                            disabled={isSaving}
+                        />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor={`${quizType}-rating`}>রেটিং (১-৫)</Label>
+                        <Input
+                            id={`${quizType}-rating`}
+                            type="number"
+                            step="0.1"
+                            min="1"
+                            max="5"
+                            placeholder="4.5"
+                            value={taskSettings.rating || ''}
+                            onChange={(e) => onTaskSettingsChange(quizType, 'rating', e.target.value)}
+                            disabled={isSaving}
+                        />
+                    </div>
+                </div>
                  <div className="space-y-2">
-                    <Label htmlFor={`${quizType}-reward`}>প্রতি সঠিক উত্তরের জন্য পুরস্কার</Label>
+                    <Label htmlFor={`${quizType}-rewardText`}>পুরস্কারের টেক্সট</Label>
                     <Input
-                        id={`${quizType}-reward`}
-                        type="number"
-                        placeholder="5"
-                        value={settings.reward}
-                        onChange={handleRewardChange}
+                        id={`${quizType}-rewardText`}
+                        placeholder="প্রতি গেমে ৳৫-২৫"
+                        value={taskSettings.rewardText || ''}
+                        onChange={(e) => onTaskSettingsChange(quizType, 'rewardText', e.target.value)}
                         disabled={isSaving}
                     />
                 </div>
+                <div className="space-y-2">
+                    <Label htmlFor={`${quizType}-description`}>ছোট বর্ণনা</Label>
+                    <Input
+                        id={`${quizType}-description`}
+                        placeholder="আপনার জ্ঞান পরীক্ষা করুন"
+                        value={taskSettings.description || ''}
+                        onChange={(e) => onTaskSettingsChange(quizType, 'description', e.target.value)}
+                        disabled={isSaving}
+                    />
+                </div>
+
                 <Separator />
                 <div className="space-y-2">
                     <Label>প্রশ্ন এবং উত্তর</Label>
@@ -397,15 +438,13 @@ export default function AdminSettingsPage() {
         updates[`settings/${taskId}/reward`] = reward;
         updates[`settings/${taskId}/dailyLimit`] = dailyLimit;
         
-        handleSaveSettings(`tasks/${taskId}`, {
-            description: settings?.description,
-            rewardText: settings?.rewardText,
-            rating: rating
-        });
+        updates[`settings/tasks/${taskId}/description`] = settings?.description || '';
+        updates[`settings/tasks/${taskId}/rewardText`] = settings?.rewardText || '';
+        updates[`settings/tasks/${taskId}/rating`] = rating;
         
         setSavingStates(prev => ({...prev, [taskId]: true}));
         update(ref(db), updates).then(() => {
-             toast({ title: 'সফল', description: `"${taskId}" সেটিংস সেভ হয়েছে।` });
+             toast({ title: 'সফল', description: `"${allTasks.find(t=>t.id===taskId)?.title}" সেটিংস সেভ হয়েছে।` });
         }).catch(err => {
              toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
         }).finally(() => {
@@ -421,15 +460,22 @@ export default function AdminSettingsPage() {
                  toast({ variant: 'destructive', title: 'ভুল', description: `"${offerTasks.find(o=>o.id === offerId)?.title}" এর জন্য সঠিক পুরস্কার লিখুন।` });
                 return;
             }
-            updates[`offers/${offerId}/reward`] = reward;
+            updates[`settings/offers/${offerId}/reward`] = reward;
         }
 
         const { description, rewardText, rating } = taskSettings['offers'] || {};
-        updates[`tasks/offers/description`] = description || '';
-        updates[`tasks/offers/rewardText`] = rewardText || '';
-        updates[`tasks/offers/rating`] = parseFloat(rating || '4.5');
+        updates[`settings/tasks/offers/description`] = description || '';
+        updates[`settings/tasks/offers/rewardText`] = rewardText || '';
+        updates[`settings/tasks/offers/rating`] = parseFloat(rating || '4.5');
         
-        handleSaveSettings('', updates);
+        setSavingStates(prev => ({ ...prev, offers: true }));
+        update(ref(db), updates).then(() => {
+            toast({ title: 'সফল', description: 'অফার সেটিংস সেভ হয়েছে।' });
+        }).catch(err => {
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({ ...prev, offers: false }));
+        });
     }
     
     const handleSaveQuizSettings = useCallback((quizType: keyof typeof allQuizSettings) => {
@@ -470,6 +516,16 @@ export default function AdminSettingsPage() {
         setAllQuizSettings(prev => ({
             ...prev,
             [quizType]: newSettings
+        }));
+    }, []);
+    
+    const handleQuizTaskSettingsChange = useCallback((quizType: keyof typeof allQuizSettings, field: keyof TaskSetting, value: string) => {
+        setTaskSettings(prev => ({
+            ...prev,
+            [quizType]: {
+                ...prev[quizType],
+                [field]: value
+            }
         }));
     }, []);
 
@@ -657,7 +713,7 @@ export default function AdminSettingsPage() {
                 </Card>
                 
                 {/* Other Task Cards */}
-                {[...allTasks, ...quizTasks].filter(t => t.id !== 'spin').map(task => (
+                {allTasks.filter(t => t.id !== 'spin' && !quizTasks.find(q=>q.id===t.id)).map(task => (
                     <Card key={task.id}>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><task.icon className="w-6 h-6"/> {task.title} সেটিংস</CardTitle>
@@ -740,7 +796,9 @@ export default function AdminSettingsPage() {
                             title={`${taskInfo.title} সেটিংস`}
                             icon={taskInfo.icon}
                             settings={allQuizSettings[quizKey as keyof typeof allQuizSettings]}
+                            taskSettings={taskSettings[quizKey] || {}}
                             onSettingsChange={handleQuizSettingsChange}
+                            onTaskSettingsChange={handleQuizTaskSettingsChange}
                             onSave={() => handleSaveQuizSettings(quizKey as keyof typeof allQuizSettings)}
                             isSaving={savingStates[quizKey]}
                         />
@@ -770,6 +828,40 @@ export default function AdminSettingsPage() {
                             ))}
                         </div>
                         <Separator />
+                        <div className="space-y-2">
+                            <Label htmlFor="offers-rewardText">পুরস্কারের টেক্সট</Label>
+                            <Input
+                                id="offers-rewardText"
+                                placeholder="অফার সম্পন্ন করে আয়"
+                                value={taskSettings['offers']?.rewardText || ''}
+                                onChange={(e) => handleTaskInputChange('offers', 'rewardText', e.target.value)}
+                                disabled={savingStates['offers']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="offers-description">ছোট বর্ণনা</Label>
+                            <Input
+                                id="offers-description"
+                                placeholder="বিশেষ অফার ও সার্ভে"
+                                value={taskSettings['offers']?.description || ''}
+                                onChange={(e) => handleTaskInputChange('offers', 'description', e.target.value)}
+                                disabled={savingStates['offers']}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="offers-rating">রেটিং (১-৫)</Label>
+                            <Input
+                                id="offers-rating"
+                                type="number"
+                                step="0.1"
+                                min="1"
+                                max="5"
+                                placeholder="4.2"
+                                value={taskSettings['offers']?.rating || ''}
+                                onChange={(e) => handleTaskInputChange('offers', 'rating', e.target.value)}
+                                disabled={savingStates['offers']}
+                            />
+                        </div>
                          <Button onClick={handleSaveOfferSettings} disabled={savingStates['offers']}>
                             {savingStates['offers'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             অফার সেটিংস সেভ করুন
@@ -780,3 +872,4 @@ export default function AdminSettingsPage() {
         </div>
     );
 }
+
