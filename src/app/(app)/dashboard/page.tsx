@@ -17,22 +17,32 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { allEarningCards } from "@/lib/tasks";
 
 
-const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor }: Omit<(typeof allEarningCards[0]), 'id'>) => (
+const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor, reward, rating }: Omit<(typeof allEarningCards[0]), 'id'> & { reward?: string, rating?: number }) => (
     <Link href={href} className="block">
         <Card className="group hover:border-primary transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
             <CardContent className="p-4 flex items-center gap-4">
-                <div className={`p-4 rounded-lg ${bgColor}`}>
+                <div className={`p-3 rounded-lg ${bgColor}`}>
                     <Icon className={`w-8 h-8 ${iconColor}`} />
                 </div>
                 <div className="flex-1">
                     <p className="font-bold text-slate-800 text-lg">{title}</p>
                     <p className="text-sm text-slate-500">{description}</p>
+                    <div className="flex items-center gap-4 mt-2">
+                        {reward && <p className="text-sm font-semibold text-green-600">{reward}</p>}
+                        {rating && (
+                            <div className="flex items-center gap-1 text-sm text-amber-600">
+                                <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
+                                <span>{rating}</span>
+                            </div>
+                        )}
+                    </div>
                 </div>
                 <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-primary transition-colors" />
             </CardContent>
         </Card>
     </Link>
-)
+);
+
 
 export default function DashboardPage() {
     const { userData, settings, loading, userId, isBonusCollected, setIsBonusCollected, isCollectingBonus, setIsCollectingBonus } = useAppContext();
@@ -166,7 +176,7 @@ export default function DashboardPage() {
               ))
           ) : (
             earningCards.slice(0, 4).map((card) => (
-                <EarningCard key={card.title} title={card.title} description={card.description} icon={card.icon} href={card.href} bgColor={card.bgColor} iconColor={card.iconColor}/>
+                <EarningCard key={card.id} {...card} reward={`প্রতি গেমে ৳${settings?.[card.id]?.reward || '5-25'}`} rating={4.7}/>
             ))
           )}
         </div>
