@@ -14,13 +14,17 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Edit, X, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Loader2, Edit, X, CheckCircle, XCircle, Clock, Send } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { useState, useEffect, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '../ui/separator';
+import { useToast } from '@/hooks/use-toast';
+import { db } from '@/lib/firebase';
+import { ref, push, update } from 'firebase/database';
+import { Textarea } from '../ui/textarea';
 
 interface UserDetailsDialogProps {
   user: User | null;
@@ -33,6 +37,9 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
   const [isEditing, setIsEditing] = useState(false);
   const [editableUser, setEditableUser] = useState<Partial<User> | null>(user);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [message, setMessage] = useState({ title: '', body: '' });
+  const { toast } = useToast();
 
   useEffect(() => {
     setEditableUser(user);
@@ -82,6 +89,32 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
     setIsEditing(false);
   };
 
+  const handleSendMessage = async () => {
+    if (!user || !message.title || !message.body) {
+        toast({ variant: 'destructive', title: 'ব্যর্থ', description: 'অনুগ্রহ করে শিরোনাম এবং বার্তা উভয়ই লিখুন।' });
+        return;
+    }
+    setIsSendingMessage(true);
+    try {
+        const messagesRef = ref(db, `users/${user.id}/messages`);
+        const newMessageRef = push(messagesRef);
+        await update(newMessageRef, {
+            title: message.title,
+            message: message.body,
+            date: new Date().toISOString(),
+            read: false
+        });
+        toast({ title: 'সফল', description: 'বার্তা সফলভাবে পাঠানো হয়েছে।' });
+        setMessage({ title: '', body: '' });
+    } catch (error) {
+        console.error('Failed to send message:', error);
+        toast({ variant: 'destructive', title: 'ব্যর্থ', description: 'বার্তা পাঠানো যায়নি।' });
+    } finally {
+        setIsSendingMessage(false);
+    }
+  };
+
+
   if (!user) return null;
 
   return (
@@ -102,11 +135,12 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
         <div className="flex-1 overflow-hidden">
          <ScrollArea className="h-full pr-4">
             <Tabs defaultValue="details" className="pt-4">
-                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
-                    <TabsTrigger value="details">বিস্তারিত ইনফো</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
+                    <TabsTrigger value="details">বিস্তারিত</TabsTrigger>
                     <TabsTrigger value="task-history">টাস্ক হিস্টোরি</TabsTrigger>
                     <TabsTrigger value="payment-history">পেমেন্ট হিস্টোরি</TabsTrigger>
-                    <TabsTrigger value="referrals">রেফারেল লিস্ট</TabsTrigger>
+                    <TabsTrigger value="referrals">রেফারেল</TabsTrigger>
+                    <TabsTrigger value="send-message">বার্তা পাঠান</TabsTrigger>
                 </TabsList>
                 <TabsContent value="details">
                     <div className="space-y-4 py-4">
@@ -282,6 +316,36 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                             )}
                         </TableBody>
                     </Table>
+                </TabsContent>
+                 <TabsContent value="send-message">
+                    <div className="space-y-4 py-4">
+                        <h3 className="font-semibold text-lg">Send a Message to {user.name}</h3>
+                        <div className="space-y-2">
+                            <Label htmlFor="message-title">শিরোনাম</Label>
+                            <Input 
+                                id="message-title"
+                                placeholder="আপনার বার্তার শিরোনাম"
+                                value={message.title}
+                                onChange={(e) => setMessage(prev => ({...prev, title: e.target.value}))}
+                                disabled={isSendingMessage}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="message-body">বার্তা</Label>
+                            <Textarea 
+                                id="message-body"
+                                placeholder="আপনার বার্তা এখানে লিখুন..."
+                                value={message.body}
+                                onChange={(e) => setMessage(prev => ({...prev, body: e.target.value}))}
+                                disabled={isSendingMessage}
+                                rows={5}
+                            />
+                        </div>
+                        <Button onClick={handleSendMessage} disabled={isSendingMessage}>
+                            {isSendingMessage ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Send className="mr-2 h-4 w-4"/>}
+                            বার্তা পাঠান
+                        </Button>
+                    </div>
                 </TabsContent>
             </Tabs>
         </ScrollArea>

@@ -23,6 +23,7 @@ interface Notification {
   message: string;
   date: string;
   read?: boolean;
+  type: 'global' | 'personal';
 }
 
 export function AppHeader() {
@@ -33,44 +34,65 @@ export function AppHeader() {
   useEffect(() => {
     if (!userId) return;
 
-    const notificationsRef = ref(db, 'notifications');
-    const userNotificationsRef = ref(db, `users/${userId}/notifications`);
+    const globalNotificationsRef = ref(db, 'notifications');
+    const userReadStatusRef = ref(db, `users/${userId}/notifications`);
+    const personalMessagesRef = ref(db, `users/${userId}/messages`);
 
-    const unsubscribe = onValue(notificationsRef, async (snapshot) => {
-      if (snapshot.exists()) {
-        const allNotifs = snapshot.val();
-        
-        const userNotifsSnapshot = await onValue(userNotificationsRef, (userSnap) => {
-            const userNotifsData = userSnap.val() || {};
-            
-            const mergedNotifications: Notification[] = Object.keys(allNotifs).map(key => {
-                const notif = allNotifs[key];
-                return {
-                    id: key,
-                    ...notif,
-                    read: userNotifsData[key]?.read || false,
-                };
-            }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const unsubscribe = onValue(globalNotificationsRef, (globalSnapshot) => {
+      onValue(userReadStatusRef, (userReadSnapshot) => {
+        onValue(personalMessagesRef, (personalSnapshot) => {
+          const allGlobalNotifs = globalSnapshot.val() || {};
+          const userReadData = userReadSnapshot.val() || {};
+          const personalMessages = personalSnapshot.val() || {};
 
-            setNotifications(mergedNotifications);
-            const unread = mergedNotifications.filter(n => !n.read).length;
-            setUnreadCount(unread);
+          const mergedNotifications: Notification[] = [];
+
+          // Process global notifications
+          Object.keys(allGlobalNotifs).forEach(key => {
+            mergedNotifications.push({
+              id: key,
+              ...allGlobalNotifs[key],
+              read: userReadData[key]?.read || false,
+              type: 'global',
+            });
+          });
+
+          // Process personal messages
+          Object.keys(personalMessages).forEach(key => {
+            mergedNotifications.push({
+              id: key,
+              ...personalMessages[key],
+              type: 'personal',
+            });
+          });
+
+          mergedNotifications.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+          
+          setNotifications(mergedNotifications);
+          const unread = mergedNotifications.filter(n => !n.read).length;
+          setUnreadCount(unread);
         });
-      }
+      });
     });
 
     return () => unsubscribe();
   }, [userId]);
+
 
   const handleOpenNotifications = () => {
     if (unreadCount > 0 && userId) {
       const updates: { [key: string]: any } = {};
       notifications.forEach(notif => {
         if (!notif.read) {
-          updates[`/users/${userId}/notifications/${notif.id}/read`] = true;
+          const path = notif.type === 'global' 
+            ? `/users/${userId}/notifications/${notif.id}/read`
+            : `/users/${userId}/messages/${notif.id}/read`;
+          updates[path] = true;
         }
       });
-      update(ref(db), updates);
+      if (Object.keys(updates).length > 0) {
+        update(ref(db), updates);
+      }
     }
   };
 
