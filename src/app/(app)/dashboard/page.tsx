@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb, Star, Gamepad2, Type, Captcha } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb, Star, Gamepad2, Type, Keyboard } from "lucide-react";
 import Link from 'next/link';
 import { push, runTransaction } from "firebase/database";
 import { useToast } from "@/hooks/use-toast";
@@ -24,7 +24,7 @@ const allEarningCards = [
     { id: 'islamic-knowledge', title: "ইসলামিক জ্ঞান", description: "জ্ঞান পরীক্ষা করুন", icon: BookOpen, href: "/tasks/islamic-knowledge", bgColor: "bg-green-500/10", iconColor: "text-green-500" },
     { id: 'general-knowledge', title: "সাধারণ জ্ঞান", description: "জ্ঞান বাড়ান", icon: Lightbulb, href: "/tasks/general-knowledge", bgColor: "bg-yellow-500/10", iconColor: "text-yellow-500" },
     { id: 'video', title: "ভিডিও দেখুন", description: "ভিডিও দেখে আয়", icon: CircleDollarSign, href: "/tasks/video", bgColor: "bg-sky-500/10", iconColor: "text-sky-500" },
-    { id: 'captcha', title: "ক্যাপচা পূরণ", description: "টাইপ করে আয়", icon: Captcha, href: "/tasks/captcha", bgColor: "bg-slate-500/10", iconColor: "text-slate-500" },
+    { id: 'captcha', title: "ক্যাপচা পূরণ", description: "টাইপ করে আয়", icon: Keyboard, href: "/tasks/captcha", bgColor: "bg-slate-500/10", iconColor: "text-slate-500" },
     { id: 'word-learning', title: "শব্দ শিখি", description: "নতুন শব্দ শিখুন", icon: Type, href: "/tasks/word-learning", bgColor: "bg-purple-500/10", iconColor: "text-purple-500" },
     { id: 'refer', title: "রেফার করুন", description: "বন্ধুদের আমন্ত্রণ", icon: Users, href: "/refer", bgColor: "bg-indigo-500/10", iconColor: "text-indigo-500" },
     { id: 'offers', title: "অন্যান্য", description: "অফার সম্পন্ন করুন", icon: ShoppingCart, href: "/tasks/offers", bgColor: "bg-amber-500/10", iconColor: "text-amber-500" },
