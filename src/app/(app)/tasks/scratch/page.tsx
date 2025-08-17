@@ -115,7 +115,7 @@ function ScratchCardComponent({ onComplete, reward, isScratched }: { onComplete:
             </div>
             <canvas
                 ref={canvasRef}
-                className="absolute top-0 left-0 w-full h-full cursor-crosshair rounded-2xl"
+                className="absolute top-0 left-0 w-full h-full cursor-crosshair rounded-2xl touch-none"
                 onMouseDown={startDrawing}
                 onMouseMove={draw}
                 onMouseUp={stopDrawing}
@@ -223,7 +223,7 @@ export default function ScratchCardPage() {
                         <span className="font-bold">অভিনন্দন!</span>
                     </div>
                 ),
-                description: `আপনি ${reward} কয়েন জিতেছেন!`,
+                description: `আপনি ${reward} AB Coin জিতেছেন!`,
                 className: "bg-green-50 border-green-200 text-slate-800"
             });
         }).catch(() => {
@@ -277,7 +277,7 @@ export default function ScratchCardPage() {
                                     <ul className="space-y-3 text-slate-600">
                                          <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>প্রতিটি কার্ডে সর্বোচ্চ {rewardAmount} কয়েন পর্যন্ত পুরস্কার জিততে পারেন।</span>
+                                            <span>প্রতিটি কার্ডে সর্বোচ্চ {rewardAmount} AB Coin পর্যন্ত পুরস্কার জিততে পারেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -328,7 +328,7 @@ export default function ScratchCardPage() {
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
                                     <p className="text-slate-500">পুরস্কার</p>
-                                    <p className="font-bold text-lg text-primary">১ - {rewardAmount} কয়েন</p>
+                                    <p className="font-bold text-lg text-primary">১ - {rewardAmount} AB Coin</p>
                                 </div>
                                 <div className="text-center">
                                     <p className="text-slate-500">অবশিষ্ট</p>
