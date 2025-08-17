@@ -4,6 +4,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { ref, onValue } from 'firebase/database';
 import { db } from '@/lib/firebase';
+import { usePathname } from 'next/navigation';
 
 interface UserData {
     name: string;
@@ -42,6 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [userId, setUserId] = useState<string | null>(null);
     const [isBonusCollected, setIsBonusCollected] = useState(false);
     const [isCollectingBonus, setIsCollectingBonus] = useState(false);
+    const pathname = usePathname();
 
     useEffect(() => {
         const userStr = localStorage.getItem('user');
@@ -58,13 +60,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 setLoading(false);
             }
         } else {
-            setLoading(false);
+             // Don't set loading to false if we are on the splash screen
+            if (pathname !== '/') {
+                setLoading(false);
+            }
         }
-    }, []);
+    }, [pathname]);
 
     useEffect(() => {
+        // If we are on an auth page, no need to fetch data
+        if (['/login', '/register', '/'].includes(pathname)) {
+            setLoading(false);
+            return;
+        }
+
         if (!userId) {
-            if(loading) setLoading(false);
             return;
         }
 
@@ -129,7 +139,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             unsubscribeSettings();
             clearTimeout(timer);
         };
-    }, [userId]);
+    }, [userId, pathname]);
 
     const value = {
         userData,

@@ -8,7 +8,7 @@ import { useAuthRedirect } from '@/hooks/use-auth-redirect';
 
 export default function SplashScreen() {
   const [progress, setProgress] = useState(0);
-  const isAuthReady = useAuthRedirect(false, true); // Pass true to indicate it's the splash screen call
+  const isAuthReady = useAuthRedirect(true); // Pass true to indicate it's the splash screen call
 
   useEffect(() => {
     // Simulate loading progress while auth check happens

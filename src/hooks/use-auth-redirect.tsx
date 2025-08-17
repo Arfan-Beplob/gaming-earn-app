@@ -7,45 +7,56 @@ import { ref, get, child } from 'firebase/database';
 import { db, auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 
-export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
+export function useAuthRedirect(isSplashScreen = false) {
   const router = useRouter();
   const pathname = usePathname();
-  const [isAuth, setIsAuth] = useState(false);
+  const [isAuthReady, setIsAuthReady] = useState(false);
 
   useEffect(() => {
-    const localUserStr = localStorage.getItem('user');
-    
-    // --- Admin Check ---
-    if (localUserStr) {
-        try {
-            const localUser = JSON.parse(localUserStr);
-            if (localUser?.isAdmin) {
-                setIsAuth(true);
-                // If this is an admin, and they are trying to access a non-admin route, redirect them.
-                if (!isAdminRoute) {
-                    router.replace('/admin/dashboard');
-                }
-                // Otherwise, they are an admin on an admin route, so we do nothing and exit the hook.
-                return; 
-            }
-        } catch (e) {
-            console.error("Failed to parse user from localStorage", e);
-            localStorage.removeItem('user');
-        }
-    }
-    
-    // --- Regular User Check ---
-    // This part now only runs for NON-ADMIN users.
+    const isAdminRoute = pathname.startsWith('/admin');
+
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+        const localUserStr = localStorage.getItem('user');
+        let localUser = null;
+        if(localUserStr) {
+            try {
+                localUser = JSON.parse(localUserStr);
+            } catch (e) {
+                 localStorage.removeItem('user');
+            }
+        }
+        
         const isAuthPage = ['/login', '/register'].includes(pathname);
 
+        // If it's the splash screen, just determine the route and navigate.
         if (isSplashScreen) {
-            const targetPath = (user && user.emailVerified) ? '/dashboard' : '/login';
-            // A small delay to allow splash screen to be visible
-            setTimeout(() => router.replace(targetPath), 1500); 
+            let targetPath = '/login';
+            if (user && user.emailVerified) {
+                targetPath = localUser?.isAdmin ? '/admin/dashboard' : '/dashboard';
+            }
+            setTimeout(() => {
+                router.replace(targetPath);
+                setIsAuthReady(true);
+            }, 1500); // Delay for splash screen visibility
             return;
         }
 
+        // --- Admin Check ---
+        if (localUser?.isAdmin) {
+             if (!isAdminRoute) {
+                router.replace('/admin/dashboard');
+             }
+             setIsAuthReady(true);
+             return; // Exit if admin is handled
+        }
+        
+        if (isAdminRoute && !localUser?.isAdmin) {
+            router.replace('/login');
+            setIsAuthReady(true);
+            return;
+        }
+
+        // --- Regular User Check ---
         if (user && user.emailVerified) {
              try {
                 const dbRef = ref(db);
@@ -54,31 +65,25 @@ export function useAuthRedirect(isAdminRoute = false, isSplashScreen = false) {
                     throw new Error("User not found in DB or is banned.");
                 }
                 
-                setIsAuth(true);
-                // If logged-in user tries to access auth pages or admin routes, redirect to user dashboard
-                if (isAuthPage || isAdminRoute) {
+                if (isAuthPage) {
                     router.replace('/dashboard');
                 }
-                
             } catch (e) {
-                console.error("Auth check failed, logging out:", e);
                 await auth.signOut();
                 localStorage.removeItem('user');
-                setIsAuth(false);
                 if (!isAuthPage) router.replace('/login');
             }
         } else {
-            setIsAuth(false);
-            // If not logged in, and not on an auth page, redirect to login
-            if (!isAuthPage && !isAdminRoute) {
+            if (!isAuthPage) {
                 router.replace('/login');
             }
         }
+        setIsAuthReady(true);
     });
 
     return () => unsubscribe();
     
-  }, [router, isAdminRoute, pathname, isSplashScreen]);
+  }, [pathname, router, isSplashScreen]);
 
-  return isAuth;
+  return isAuthReady;
 }
