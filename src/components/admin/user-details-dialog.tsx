@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Edit, CheckCircle, XCircle, Clock, Send, ShieldCheck, Banknote } from 'lucide-react';
+import { Loader2, Edit, CheckCircle, XCircle, Clock, Send, ShieldCheck, Banknote, Coins } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { useState, useEffect, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -156,12 +156,12 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                                 <span className="font-semibold text-right break-all ml-4">{user.email}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">ব্যালেন্স</span>
-                                <span className="font-semibold">৳{(user.balance || 0).toLocaleString('bn-BD')}</span>
+                                <span className="text-sm text-muted-foreground">ব্যালেন্স (কয়েন)</span>
+                                <span className="font-semibold">{(user.balance || 0).toLocaleString('en-US')}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-muted-foreground">দৈনিক উপার্জন</span>
-                                <span className="font-semibold">৳{(user.daily_earnings || 0).toLocaleString('bn-BD')}</span>
+                                <span className="text-sm text-muted-foreground">দৈনিক উপার্জন (কয়েন)</span>
+                                <span className="font-semibold">{(user.daily_earnings || 0).toLocaleString('en-US')}</span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-muted-foreground">রেফারেল কোড</span>
@@ -237,7 +237,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                             <TableRow>
                                 <TableHead>বিবরণ</TableHead>
                                 <TableHead>তারিখ</TableHead>
-                                <TableHead className="text-right">পরিমাণ</TableHead>
+                                <TableHead className="text-right">পরিমাণ (কয়েন)</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -245,7 +245,7 @@ export function UserDetailsDialog({ user, isOpen, onOpenChange, onSave }: UserDe
                                 <TableRow key={tx.id}>
                                     <TableCell className="font-medium">{tx.description}</TableCell>
                                     <TableCell>{new Date(tx.date).toLocaleDateString('bn-BD')}</TableCell>
-                                    <TableCell className="text-right font-semibold text-green-600">৳{tx.amount.toLocaleString('bn-BD')}</TableCell>
+                                    <TableCell className="text-right font-semibold text-green-600">{tx.amount.toLocaleString('en-US')}</TableCell>
                                 </TableRow>
                             )) : (
                                 <TableRow>

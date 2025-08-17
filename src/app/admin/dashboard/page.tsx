@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, UserPlus } from "lucide-react";
+import { DollarSign, Users, Activity, Loader2, Edit, X, Banknote, Settings, UserPlus, Coins } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
@@ -195,11 +195,11 @@ export default function AdminDashboardPage() {
                     <Card className="hover:bg-slate-100 transition-colors h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-full bg-emerald-500/10">
-                                <DollarSign className="h-8 w-8 text-emerald-500" />
+                                <Coins className="h-8 w-8 text-emerald-500" />
                             </div>
                             <div>
-                                <p className="text-sm text-muted-foreground">মোট উপার্জন</p>
-                                <p className="text-2xl font-bold">৳{stats.totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                <p className="text-sm text-muted-foreground">মোট উপার্জন (কয়েন)</p>
+                                <p className="text-2xl font-bold">{(stats.totalEarnings || 0).toLocaleString('en-US')}</p>
                             </div>
                         </CardContent>
                     </Card>
@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
                                 <TableRow>
                                     <TableHead>নাম</TableHead>
                                     <TableHead className="hidden md:table-cell">ইমেল</TableHead>
-                                    <TableHead className="text-right">ব্যালেন্স</TableHead>
+                                    <TableHead className="text-right">ব্যালেন্স (কয়েন)</TableHead>
                                     <TableHead className="text-center">স্ট্যাটাস</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -275,7 +275,7 @@ export default function AdminDashboardPage() {
                                         <TableRow key={user.id} onClick={() => handleUserClick(user)} className="cursor-pointer">
                                             <TableCell className="font-medium whitespace-nowrap">{user.name}</TableCell>
                                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                            <TableCell className="text-right font-semibold whitespace-nowrap">৳{(user.balance || 0).toLocaleString('bn-BD')}</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap">{(user.balance || 0).toLocaleString('en-US')}</TableCell>
                                             <TableCell className="text-center">
                                                 <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                                     {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}

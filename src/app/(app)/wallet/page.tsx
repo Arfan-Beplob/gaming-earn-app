@@ -4,7 +4,7 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy, MessageSquareWarning } from 'lucide-react';
+import { ArrowRight, Smartphone, Building, Award, Info, Clock, CheckCircle, XCircle, Copy, MessageSquareWarning, Coins } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -62,8 +62,13 @@ export default function WalletPage() {
     }, [userData]);
 
 
+    const balanceInTaka = useMemo(() => {
+        if(!userData?.balance) return 0;
+        return userData.balance / 100;
+    }, [userData?.balance])
+
     const handleWithdrawClick = (method: WithdrawalMethod) => {
-        if((userData?.balance || 0) < method.min) return;
+        if(balanceInTaka < method.min) return;
         setSelectedMethod(method);
         setIsWithdrawDialogOpen(true);
     };
@@ -71,16 +76,16 @@ export default function WalletPage() {
     const handleConfirmWithdrawal = async () => {
         if (!selectedMethod || !userId || isSubmitting || !userData) return;
 
-        const withdrawalAmount = parseFloat(amount);
-        if (isNaN(withdrawalAmount) || withdrawalAmount <= 0) {
+        const withdrawalAmountTaka = parseFloat(amount);
+        if (isNaN(withdrawalAmountTaka) || withdrawalAmountTaka <= 0) {
             toast({ variant: 'destructive', title: 'ভুল', description: 'সঠিক পরিমাণ লিখুন।' });
             return;
         }
-        if (withdrawalAmount < selectedMethod.min) {
+        if (withdrawalAmountTaka < selectedMethod.min) {
             toast({ variant: 'destructive', title: 'ভুল', description: `সর্বনিম্ন উইথড্র পরিমাণ ৳${selectedMethod.min}` });
             return;
         }
-        if (withdrawalAmount > userData.balance) {
+        if (withdrawalAmountTaka > balanceInTaka) {
             toast({ variant: 'destructive', title: 'ব্যালেন্স নেই', description: 'আপনার অ্যাকাউন্টে পর্যাপ্ত ব্যালেন্স নেই।' });
             return;
         }
@@ -90,6 +95,7 @@ export default function WalletPage() {
         }
 
         setIsSubmitting(true);
+        const withdrawalAmountCoins = withdrawalAmountTaka * 100;
         
         const newTransactionRef = push(ref(db, `users/${userId}/transactions`));
         const transactionId = newTransactionRef.key;
@@ -106,18 +112,18 @@ export default function WalletPage() {
             userName: userData.name,
             type: 'উত্তোলন' as 'উত্তোলন',
             description: `${selectedMethod.name} উইথড্র`,
-            amount: -withdrawalAmount, // Negative amount for withdrawal
+            amount: -withdrawalAmountTaka, // Negative amount for withdrawal in Taka
+            date: new Date().toISOString(),
+            status: 'অপেক্ষমান' as 'অপেক্ষমান',
             method: selectedMethod.name,
             accountNumber: accountNumber,
-            date: new Date().toISOString(),
-            status: 'অপেক্ষমান' as 'অপেক্ষমান'
         };
 
         try {
             const userRef = ref(db, 'users/' + userId);
             const newBalanceState = await runTransaction(userRef, (currentData) => {
-                if (currentData && (currentData.balance || 0) >= withdrawalAmount) {
-                    currentData.balance -= withdrawalAmount;
+                if (currentData && (currentData.balance || 0) >= withdrawalAmountCoins) {
+                    currentData.balance -= withdrawalAmountCoins;
                     return currentData;
                 }
                 return; // Abort transaction
@@ -200,7 +206,20 @@ export default function WalletPage() {
             <Card className="bg-gradient-to-r from-primary to-teal-500 text-primary-foreground shadow-lg">
                 <CardContent className="p-6 text-center">
                     <p className="text-lg opacity-80">বর্তমান ব্যালেন্স</p>
-                    <p className="text-5xl font-bold tracking-tight">৳{(userData?.balance || 0).toLocaleString('bn-BD')}</p>
+                    <div className="flex items-center justify-center gap-4 mt-2">
+                        <div className="text-center">
+                            <div className="flex items-center gap-2">
+                                <Coins className="w-8 h-8 text-yellow-300"/>
+                                <p className="text-4xl font-bold tracking-tight">{(userData?.balance || 0).toLocaleString('en-US')}</p>
+                            </div>
+                            <p className="text-sm opacity-90 mt-1">কয়েন</p>
+                        </div>
+                         <Separator orientation="vertical" className="h-10 bg-white/30"/>
+                        <div className="text-center">
+                            <p className="text-4xl font-bold tracking-tight">৳{balanceInTaka.toLocaleString('bn-BD')}</p>
+                             <p className="text-sm opacity-90 mt-1">টাকা</p>
+                        </div>
+                    </div>
                 </CardContent>
             </Card>
 
@@ -216,8 +235,8 @@ export default function WalletPage() {
                 
                 <div className="grid grid-cols-2 gap-4">
                     {withdrawalMethods.map((method) => {
-                        const isDisabled = (userData?.balance || 0) < method.min;
-                        const progress = Math.min(((userData?.balance || 0) / method.min) * 100, 100);
+                        const isDisabled = balanceInTaka < method.min;
+                        const progress = Math.min((balanceInTaka / method.min) * 100, 100);
                         return (
                             <motion.div
                                 key={method.name}

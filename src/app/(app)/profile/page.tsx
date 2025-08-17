@@ -4,8 +4,8 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift, Pencil, X, Check } from "lucide-react";
-import { useState, useRef, useEffect } from 'react';
+import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift, Pencil, X, Check, Coins } from "lucide-react";
+import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -138,6 +138,11 @@ export default function ProfilePage() {
         }
     };
 
+    const balanceInTaka = useMemo(() => {
+        if(!userData?.balance) return 0;
+        return userData.balance / 100;
+      }, [userData?.balance])
+
     if (loading || !userData) {
         return (
             <div className="flex items-center justify-center min-h-[calc(100vh-200px)] bg-slate-50">
@@ -211,13 +216,16 @@ export default function ProfilePage() {
                 </CardHeader>
                 <CardContent className="p-0">
                     <div className="grid grid-cols-3 text-center">
-                        <div className="p-4">
-                            <p className="text-2xl font-bold text-primary">৳{(userData.balance || 0).toLocaleString('bn-BD')}</p>
-                            <p className="text-sm text-slate-500">ব্যালেন্স</p>
+                        <div className="p-4 flex flex-col items-center justify-center">
+                            <div className="flex items-center gap-1">
+                                <Coins className="w-6 h-6 text-yellow-500"/>
+                                <p className="text-2xl font-bold text-primary">{(userData.balance || 0).toLocaleString('en-US')}</p>
+                            </div>
+                            <p className="text-sm text-slate-500">কয়েন</p>
                         </div>
                         <div className="p-4 border-x">
-                            <p className="text-2xl font-bold text-teal-500">৳{(userData.daily_earnings || 0).toLocaleString('bn-BD')}</p>
-                            <p className="text-sm text-slate-500">আজকের উপার্জন</p>
+                            <p className="text-2xl font-bold text-teal-500">৳{balanceInTaka.toLocaleString('bn-BD')}</p>
+                            <p className="text-sm text-slate-500">টাকা</p>
                         </div>
                         <div className="p-4">
                             <p className="text-2xl font-bold text-indigo-500">{userData.referrals || 0}</p>

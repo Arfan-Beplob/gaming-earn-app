@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, DollarSign, Users } from "lucide-react";
+import { Loader2, DollarSign, Users, Coins } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { ref, onValue } from "firebase/database";
@@ -81,11 +81,14 @@ export default function AdminEarningsPage() {
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
                             <CardTitle>উপার্জনের উৎস</CardTitle>
-                            <CardDescription>কোন কাজ থেকে কত টাকা উপার্জন হয়েছে তার তালিকা।</CardDescription>
+                            <CardDescription>কোন কাজ থেকে কত কয়েন উপার্জন হয়েছে তার তালিকা।</CardDescription>
                         </div>
                         <div className="text-left sm:text-right">
-                             <p className="text-sm text-muted-foreground">সর্বমোট উপার্জন</p>
-                             <p className="text-2xl font-bold text-primary">৳{totalEarnings.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                             <p className="text-sm text-muted-foreground">সর্বমোট উপার্জন (কয়েন)</p>
+                             <p className="text-2xl font-bold text-primary flex items-center justify-end gap-2">
+                                <Coins className="w-6 h-6 text-yellow-500"/>
+                                <span>{totalEarnings.toLocaleString('en-US')}</span>
+                             </p>
                         </div>
                     </div>
                 </CardHeader>
@@ -97,7 +100,7 @@ export default function AdminEarningsPage() {
                                     <TableHead className="px-4" style={{ width: '40%' }}>কাজের নাম</TableHead>
                                     <TableHead className="text-center px-4" style={{ width: '20%' }}>মোট খেলোয়াড়</TableHead>
                                     <TableHead className="text-center px-4" style={{ width: '20%' }}>কতবার সম্পন্ন হয়েছে</TableHead>
-                                    <TableHead className="text-right px-4" style={{ width: '20%' }}>মোট উপার্জন</TableHead>
+                                    <TableHead className="text-right px-4" style={{ width: '20%' }}>মোট উপার্জন (কয়েন)</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -115,7 +118,7 @@ export default function AdminEarningsPage() {
                                             <TableCell className="text-center px-4 py-3 text-sm font-semibold">{source.playerCount.toLocaleString('bn-BD')}</TableCell>
                                             <TableCell className="text-center px-4 py-3 text-sm">{source.count.toLocaleString('bn-BD')} বার</TableCell>
                                             <TableCell className="text-right font-semibold whitespace-nowrap px-4 py-3 text-sm">
-                                                ৳{source.total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                {source.total.toLocaleString('en-US')}
                                             </TableCell>
                                         </TableRow>
                                     ))

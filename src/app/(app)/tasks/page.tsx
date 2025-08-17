@@ -2,7 +2,7 @@
 'use client';
 
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, Star } from "lucide-react";
+import { ArrowRight, Star, Coins } from "lucide-react";
 import Link from 'next/link';
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppContext } from "@/contexts/AppContext";
@@ -20,7 +20,7 @@ const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor,
                     <p className="font-bold text-slate-800 text-lg">{title}</p>
                     <p className="text-sm text-slate-500">{description}</p>
                      <div className="flex items-center gap-4 mt-2">
-                        {reward && <p className="text-sm font-semibold text-green-600">{reward}</p>}
+                        {reward && <p className="text-sm font-semibold text-green-600 flex items-center gap-1"><Coins className="w-4 h-4 text-yellow-500"/> {reward}</p>}
                         {rating && (
                             <div className="flex items-center gap-1 text-sm text-amber-600">
                                 <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
@@ -47,7 +47,7 @@ export default function TasksPage() {
                 ...card,
                 rating: settings.tasks[card.id]?.rating || 4.5,
                 description: settings.tasks[card.id]?.description || card.description,
-                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ৳${settings[card.id]?.reward || '5-25'}`
+                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ${settings[card.id]?.reward || '500-2500'} কয়েন`
             }))
             .sort((a, b) => b.rating - a.rating);
     }, [settings]);

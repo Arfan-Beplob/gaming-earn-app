@@ -4,7 +4,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ArrowDownLeft, ArrowUpRight, Ban } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Ban, Coins } from 'lucide-react';
 import { useAppContext } from '@/contexts/AppContext';
 import { useMemo, useState } from 'react';
 import type { Transaction } from '@/lib/types';
@@ -68,7 +68,11 @@ export default function HistoryPage() {
                                             </div>
                                         </TableCell>
                                         <TableCell className={`text-right font-bold text-lg ${tx.type === 'উপার্জন' ? 'text-green-600' : 'text-red-600'}`}>
-                                            {tx.type === 'উপার্জন' ? '+' : '-'}৳{Math.abs(tx.amount)}
+                                            <div className="flex items-center justify-end gap-1">
+                                                {tx.type === 'উপার্জন' ? <Coins className="h-5 w-5 text-yellow-500"/> : null}
+                                                <span>{tx.type === 'উপার্জন' ? '+' : '-'}</span>
+                                                <span>{tx.type === 'উপার্জন' ? Math.abs(tx.amount).toLocaleString('en-US') : `৳${Math.abs(tx.amount).toLocaleString('bn-BD')}`}</span>
+                                            </div>
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Badge variant={tx.status === 'সম্পন্ন' ? 'default' : 'secondary'}

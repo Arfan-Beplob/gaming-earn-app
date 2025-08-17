@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb, Star, Gamepad2, Type, Keyboard } from "lucide-react";
+import { ArrowRight, CircleDollarSign, Gift, Puzzle, RotateCw, ShoppingCart, Users, BrainCircuit, Check, CheckCircle, Activity, BookOpen, Lightbulb, Star, Gamepad2, Type, Keyboard, Coins } from "lucide-react";
 import Link from 'next/link';
 import { push, runTransaction } from "firebase/database";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +16,7 @@ import { db } from "@/lib/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { allEarningCards } from "@/lib/tasks";
 import { useMemo } from "react";
+import { Separator } from "@/components/ui/separator";
 
 
 const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor, reward, rating }: Omit<(typeof allEarningCards[0]), 'id'> & { description: string, reward?: string, rating?: number }) => (
@@ -29,7 +30,7 @@ const EarningCard = ({ title, description, icon: Icon, href, bgColor, iconColor,
                     <p className="font-bold text-slate-800 text-lg">{title}</p>
                     <p className="text-sm text-slate-500">{description}</p>
                     <div className="flex items-center gap-4 mt-2">
-                        {reward && <p className="text-sm font-semibold text-green-600">{reward}</p>}
+                        {reward && <p className="text-sm font-semibold text-green-600 flex items-center gap-1"> <Coins className="w-4 h-4 text-yellow-500"/> {reward}</p>}
                         {rating && (
                             <div className="flex items-center gap-1 text-sm text-amber-600">
                                 <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
@@ -58,7 +59,7 @@ export default function DashboardPage() {
                 ...card,
                 rating: settings.tasks[card.id]?.rating || 4.5,
                 description: settings.tasks[card.id]?.description || card.description,
-                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ৳${settings[card.id]?.reward || '5-25'}`
+                rewardText: settings.tasks[card.id]?.rewardText || `প্রতি গেমে ${settings[card.id]?.reward || '500-2500'} কয়েন`
             }))
             .sort((a, b) => b.rating - a.rating);
     }, [settings]);
@@ -68,7 +69,7 @@ export default function DashboardPage() {
     
     setIsCollectingBonus(true);
     const userRef = ref(db, 'users/' + userId);
-    const bonusAmount = 10;
+    const bonusAmount = 1000;
     const today = new Date();
 
     runTransaction(userRef, (currentData) => {
@@ -109,7 +110,7 @@ export default function DashboardPage() {
                     <span className="font-bold">অভিনন্দন!</span>
                 </div>
             ),
-            description: `আপনি ৳${bonusAmount} ডেইলি বোনাস পেয়েছেন।`,
+            description: `আপনি ${bonusAmount} কয়েন ডেইলি বোনাস পেয়েছেন।`,
             className: "bg-green-50 border-green-200 text-slate-800"
         })
     }).catch((error) => {
@@ -123,31 +124,35 @@ export default function DashboardPage() {
     })
   };
 
+  const balanceInTaka = useMemo(() => {
+    if(!userData?.balance) return 0;
+    return userData.balance / 100;
+  }, [userData?.balance])
+
   return (
     <div className="space-y-6">
         <Card className="bg-gradient-to-r from-indigo-500 to-purple-600 text-primary-foreground shadow-lg overflow-hidden">
              <CardContent className="p-6 flex justify-between items-center">
                  <div>
                      <p className="text-lg opacity-90">স্বাগতম, {userData?.name || 'ব্যবহারকারী'}!</p>
-                     <p className="font-bold text-xl md:text-2xl">আজকে কত টাকা উপার্জন করবেন?</p>
+                     <p className="font-bold text-xl md:text-2xl">আজকে কত কয়েন উপার্জন করবেন?</p>
                  </div>
                  <Avatar className="h-16 w-16 border-4 border-white/50">
                     <AvatarImage src={userData?.photoURL || "/default-avatar.png"} alt={userData?.name} data-ai-hint="profile avatar" />
                     <AvatarFallback>{userData?.name ? userData.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                 </Avatar>
              </CardContent>
-             <div className="bg-black/10 px-6 py-4 grid grid-cols-3 divide-x divide-white/20 text-center">
-                <div>
-                     <p className="text-2xl font-bold">৳{(userData?.balance || 0).toLocaleString('bn-BD')}</p>
-                     <p className="text-xs opacity-80">মোট আয়</p>
+             <div className="bg-black/10 px-6 py-4 grid grid-cols-2 text-center">
+                <div className="space-y-1">
+                    <div className="flex items-center justify-center gap-2">
+                         <Coins className="w-6 h-6 text-yellow-300"/>
+                         <p className="text-2xl font-bold">{(userData?.balance || 0).toLocaleString('en-US')}</p>
+                    </div>
+                     <p className="text-xs opacity-80">মোট কয়েন</p>
                 </div>
-                 <div className="px-2">
-                     <p className="text-2xl font-bold">৳{(userData?.daily_earnings || 0).toLocaleString('bn-BD')}</p>
-                     <p className="text-xs opacity-80">আজকের আয়</p>
-                </div>
-                <div className="px-2">
-                     <p className="text-2xl font-bold">লেভেল ১</p>
-                     <p className="text-xs opacity-80">র‍্যাংক</p>
+                <div className="space-y-1">
+                     <p className="text-2xl font-bold">৳{balanceInTaka.toLocaleString('bn-BD')}</p>
+                     <p className="text-xs opacity-80">টাকায় দেখুন</p>
                 </div>
              </div>
         </Card>
@@ -156,7 +161,7 @@ export default function DashboardPage() {
             <Card onClick={handleCollectBonus} className="bg-green-500 text-white flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-green-600 transition-colors">
                 <Gift className="w-8 h-8 mb-2"/>
                 <p className="font-bold">দৈনিক বোনাস</p>
-                <p className="text-sm opacity-90">৳৫০ পর্যন্ত</p>
+                <p className="text-sm opacity-90">৫০০০ পর্যন্ত</p>
             </Card>
              <Link href="/tasks/spin">
                 <Card className="bg-yellow-500 text-white flex flex-col items-center justify-center p-4 text-center cursor-pointer hover:bg-yellow-600 transition-colors">

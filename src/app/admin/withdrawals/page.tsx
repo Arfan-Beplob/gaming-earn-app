@@ -87,10 +87,13 @@ export default function AdminWithdrawalsPage() {
 
             // If failed, refund the amount to user
             if (newStatus === 'ব্যর্থ') {
+                const amountInTaka = Math.abs(request.amount);
+                const amountInCoins = amountInTaka * 100;
+
                 const userRef = ref(db, `users/${request.userId}`);
                 await runTransaction(userRef, (currentData) => {
                     if (currentData) {
-                        currentData.balance = (currentData.balance || 0) + Math.abs(request.amount);
+                        currentData.balance = (currentData.balance || 0) + amountInCoins;
                     }
                     return currentData;
                 });

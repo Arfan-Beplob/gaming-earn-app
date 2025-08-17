@@ -143,7 +143,7 @@ export function AppHeader() {
         <div className="flex items-center space-x-2">
            <Badge className="bg-yellow-400/80 text-yellow-900 border-yellow-500/50 text-md font-bold h-10 px-4 shadow-sm hover:bg-yellow-400">
             <Coins className="mr-2 h-5 w-5"/>
-            {loading ? '...' : userData?.balance?.toLocaleString('bn-BD') || '0'}
+            {loading ? '...' : userData?.balance?.toLocaleString('en-US') || '0'}
           </Badge>
           <Sheet onOpenChange={(isOpen) => isOpen && handleOpenNotifications()}>
             <SheetTrigger asChild>

@@ -112,7 +112,7 @@ export default function AdminUsersPage() {
                                 <TableRow>
                                     <TableHead>নাম</TableHead>
                                     <TableHead className="hidden md:table-cell">ইমেল</TableHead>
-                                    <TableHead className="text-right">ব্যালেন্স</TableHead>
+                                    <TableHead className="text-right">ব্যালেন্স (কয়েন)</TableHead>
                                     <TableHead className="text-center">স্ট্যাটাস</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -128,7 +128,7 @@ export default function AdminUsersPage() {
                                         <TableRow key={user.id} onClick={() => handleUserClick(user)} className="cursor-pointer">
                                             <TableCell className="font-medium whitespace-nowrap">{user.name}</TableCell>
                                             <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                            <TableCell className="text-right font-semibold whitespace-nowrap">৳{(user.balance || 0).toLocaleString('bn-BD')}</TableCell>
+                                            <TableCell className="text-right font-semibold whitespace-nowrap">{(user.balance || 0).toLocaleString('en-US')}</TableCell>
                                             <TableCell className="text-center">
                                                 <Badge variant={user.status === 'Active' ? 'default' : 'destructive'} className={`${user.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                                     {user.status === 'Active' ? 'সক্রিয়' : 'নিষিদ্ধ'}
