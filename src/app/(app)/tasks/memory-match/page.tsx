@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import Confetti from 'react-confetti';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAppContext } from '@/contexts/AppContext';
+import WatchAdDialog from '@/components/app/watch-ad-dialog';
 
 const cardIcons = ['🐱', '🐶', '🐦', '🐠', '🐰', '🐢', '🦁', '🐘'];
 
@@ -71,6 +72,7 @@ export default function MemoryMatchPage() {
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
+    const [showAd, setShowAd] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -120,7 +122,7 @@ export default function MemoryMatchPage() {
         }
     }, [cards, isGameStarted, isGameWon, rewardAmount]);
 
-    const handleCollectReward = () => {
+    const handleRewardCollection = () => {
         if (pendingReward === null || isCollecting || !userId) return;
 
         setIsCollecting(true);
@@ -161,6 +163,20 @@ export default function MemoryMatchPage() {
             setIsCollecting(false);
         });
     };
+    
+    const handleCollectReward = () => {
+        if (settings?.ads?.enabled) {
+            setShowAd(true);
+        } else {
+            handleRewardCollection();
+        }
+    };
+
+    const handleAdComplete = () => {
+        setShowAd(false);
+        handleRewardCollection();
+    }
+
 
     const handleCardClick = (id: number) => {
         if (flippedCards.length < 2 && !cards[id].isFlipped) {
@@ -294,7 +310,7 @@ export default function MemoryMatchPage() {
                 )}
             </main>
 
-            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+            <Dialog open={pendingReward !== null && !showAd} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
                 <DialogContent>
                     <DialogHeader className="items-center text-center">
                          <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
@@ -314,6 +330,12 @@ export default function MemoryMatchPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <WatchAdDialog
+                isOpen={showAd}
+                onAdComplete={handleAdComplete}
+                duration={settings?.ads?.duration || 5}
+            />
 
         </div>
     );

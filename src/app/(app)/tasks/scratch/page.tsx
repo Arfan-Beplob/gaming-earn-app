@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAppContext } from '@/contexts/AppContext';
+import WatchAdDialog from '@/components/app/watch-ad-dialog';
 
 const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
@@ -149,6 +150,7 @@ export default function ScratchCardPage() {
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
+    const [showAd, setShowAd] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -192,7 +194,7 @@ export default function ScratchCardPage() {
         setShowConfetti(true);
     };
 
-    const handleCollectReward = () => {
+    const handleRewardCollection = () => {
         if (pendingReward === null || isCollecting || !userId) return;
 
         setIsCollecting(true);
@@ -236,6 +238,19 @@ export default function ScratchCardPage() {
             setIsCollecting(false);
             setPendingReward(null);
         });
+    }
+
+    const handleCollectReward = () => {
+        if (settings?.ads?.enabled) {
+            setShowAd(true);
+        } else {
+            handleRewardCollection();
+        }
+    };
+
+    const handleAdComplete = () => {
+        setShowAd(false);
+        handleRewardCollection();
     }
 
      if (loading) {
@@ -349,7 +364,7 @@ export default function ScratchCardPage() {
                 )}
             </main>
 
-            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+            <Dialog open={pendingReward !== null && !showAd} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
                 <DialogContent>
                     <DialogHeader className="items-center text-center">
                          <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
@@ -369,6 +384,12 @@ export default function ScratchCardPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <WatchAdDialog
+                isOpen={showAd}
+                onAdComplete={handleAdComplete}
+                duration={settings?.ads?.duration || 5}
+            />
 
         </div>
     );

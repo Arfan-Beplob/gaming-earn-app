@@ -14,6 +14,7 @@ import { ref, runTransaction, push } from "firebase/database";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import Confetti from 'react-confetti';
 import { useAppContext } from "@/contexts/AppContext";
+import WatchAdDialog from "@/components/app/watch-ad-dialog";
 
 const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
     const NUM_SEGMENTS = rewards.length;
@@ -92,6 +93,7 @@ export default function SpinWheelPage() {
     const [isCollecting, setIsCollecting] = useState(false);
     const [showConfetti, setShowConfetti] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
+    const [showAd, setShowAd] = useState(false);
     const { toast } = useToast();
     
     useEffect(() => {
@@ -144,7 +146,7 @@ export default function SpinWheelPage() {
         }, 5000); // 5 seconds spin
     };
     
-    const handleCollectReward = () => {
+    const handleRewardCollection = () => {
         if (pendingReward === null || isCollecting || !userId) return;
 
         setIsCollecting(true);
@@ -195,6 +197,20 @@ export default function SpinWheelPage() {
             setIsCollecting(false);
         }
     }
+
+    const handleCollectReward = () => {
+        if (settings?.ads?.enabled && pendingReward > 0) {
+            setShowAd(true);
+        } else {
+            handleRewardCollection();
+        }
+    };
+
+    const handleAdComplete = () => {
+        setShowAd(false);
+        handleRewardCollection();
+    }
+
 
     if (loading) {
          return (
@@ -288,7 +304,7 @@ export default function SpinWheelPage() {
                             <Separator className="my-6" />
                             <div className="flex justify-around w-full">
                                 <div className="text-center">
-                                    <p className="text-slate-500">পুরস্কার (কয়েন)</p>
+                                    <p className="text-slate-500">পুরস্কার (AB Coin)</p>
                                     <p className="font-bold text-lg text-primary">{rewards.length > 0 ? `${Math.min(...rewards)}-${Math.max(...rewards)}` : '0'}</p>
                                 </div>
                                 <div className="text-center">
@@ -322,7 +338,7 @@ export default function SpinWheelPage() {
                 )}
             </main>
 
-            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+            <Dialog open={pendingReward !== null && !showAd} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
                 <DialogContent className="w-[calc(100%-2rem)]">
                     <DialogHeader className="items-center text-center">
                          <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
@@ -342,6 +358,12 @@ export default function SpinWheelPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            
+            <WatchAdDialog
+                isOpen={showAd}
+                onAdComplete={handleAdComplete}
+                duration={settings?.ads?.duration || 5}
+            />
 
         </div>
     )

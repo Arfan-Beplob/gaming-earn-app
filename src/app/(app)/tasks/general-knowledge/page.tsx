@@ -14,6 +14,7 @@ import { ref, runTransaction, push } from "firebase/database";
 import { motion } from 'framer-motion';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useAppContext } from '@/contexts/AppContext';
+import WatchAdDialog from '@/components/app/watch-ad-dialog';
 
 interface QuizQuestion {
     question: string;
@@ -32,6 +33,7 @@ export default function GeneralKnowledgePage() {
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
+    const [showAd, setShowAd] = useState(false);
     const { toast } = useToast();
 
     const generateQuestion = (questions: QuizQuestion[]) => {
@@ -72,7 +74,7 @@ export default function GeneralKnowledgePage() {
         setIsSubmitting(false);
     };
 
-    const handleCollectReward = () => {
+    const handleRewardCollection = () => {
         if (pendingReward === null || isCollecting || !userId) return;
 
         setIsCollecting(true);
@@ -121,6 +123,19 @@ export default function GeneralKnowledgePage() {
         });
     }
 
+    const handleCollectReward = () => {
+        if (settings?.ads?.enabled) {
+            setShowAd(true);
+        } else {
+            handleRewardCollection();
+        }
+    };
+
+    const handleAdComplete = () => {
+        setShowAd(false);
+        handleRewardCollection();
+    }
+
     const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null || !currentQuestion;
     const noQuestionsAvailable = !loading && allQuestions.length === 0;
 
@@ -160,7 +175,7 @@ export default function GeneralKnowledgePage() {
                                     <ul className="space-y-3 text-slate-600">
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
-                                            <span>প্রতিটি সঠিক উত্তরের জন্য {rewardAmount} কয়েন পুরস্কার পাবেন।</span>
+                                            <span>প্রতিটি সঠিক উত্তরের জন্য {rewardAmount} AB Coin পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-center gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary" />
@@ -215,7 +230,7 @@ export default function GeneralKnowledgePage() {
                 )}
             </main>
 
-            <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+            <Dialog open={pendingReward !== null && !showAd} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
                 <DialogContent>
                     <DialogHeader className="items-center text-center">
                          <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
@@ -235,6 +250,12 @@ export default function GeneralKnowledgePage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            
+            <WatchAdDialog
+                isOpen={showAd}
+                onAdComplete={handleAdComplete}
+                duration={settings?.ads?.duration || 5}
+            />
 
         </div>
     );

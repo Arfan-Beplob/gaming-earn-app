@@ -13,6 +13,7 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { motion } from 'framer-motion';
 import { useAppContext } from '@/contexts/AppContext';
+import WatchAdDialog from '@/components/app/watch-ad-dialog';
 
 const DEFAULT_VIDEO_DURATION = 30; // 30 seconds
 const DEFAULT_REWARD = 800;
@@ -33,6 +34,7 @@ export default function VideoTaskPage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
+    const [showAd, setShowAd] = useState(false);
 
     const { toast } = useToast();
 
@@ -92,7 +94,7 @@ export default function VideoTaskPage() {
         setPendingReward(rewardAmount);
     }
 
-    const handleCollectReward = () => {
+    const handleRewardCollection = () => {
         if (!userId || pendingReward === null || isCollecting) return;
 
         setIsCollecting(true);
@@ -142,6 +144,19 @@ export default function VideoTaskPage() {
         });
     };
     
+    const handleCollectReward = () => {
+        if (settings?.ads?.enabled) {
+            setShowAd(true);
+        } else {
+            handleRewardCollection();
+        }
+    };
+
+    const handleAdComplete = () => {
+        setShowAd(false);
+        handleRewardCollection();
+    }
+    
     const progressValue = isWatching ? ((videoDuration - countdown) / videoDuration) * 100 : 0;
     const videosLeft = videoUrls.length - (lastWatchedIndex + 1);
     
@@ -181,7 +196,7 @@ export default function VideoTaskPage() {
                                     <ul className="space-y-3 text-slate-600">
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
-                                            <span>পুরো ভিডিওটি দেখলে {rewardAmount} কয়েন পুরস্কার পাবেন।</span>
+                                            <span>পুরো ভিডিওটি দেখলে {rewardAmount} AB Coin পুরস্কার পাবেন।</span>
                                         </li>
                                         <li className="flex items-start gap-3">
                                             <CheckCircle className="w-5 h-5 text-primary mt-1 shrink-0" />
@@ -263,7 +278,7 @@ export default function VideoTaskPage() {
                 )}
             </main>
 
-             <Dialog open={pendingReward !== null} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
+             <Dialog open={pendingReward !== null && !showAd} onOpenChange={(isOpen) => { if(!isOpen) setPendingReward(null) }}>
                 <DialogContent>
                     <DialogHeader className="items-center text-center">
                          <div className="p-3 bg-yellow-400/20 rounded-full mb-2 border-4 border-yellow-400/50">
@@ -283,6 +298,12 @@ export default function VideoTaskPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <WatchAdDialog
+                isOpen={showAd}
+                onAdComplete={handleAdComplete}
+                duration={settings?.ads?.duration || 5}
+            />
 
         </div>
     );

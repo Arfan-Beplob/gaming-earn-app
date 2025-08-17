@@ -9,10 +9,11 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { ref, update, get, push } from 'firebase/database';
-import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users, Coins } from 'lucide-react';
+import { Loader2, RotateCw, Puzzle, Gift, BrainCircuit, CircleDollarSign, ShoppingCart, X, PlusCircle, BookOpen, Lightbulb, Keyboard, Type, Send, Mail, Users, Coins, Tv } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 
 interface TaskSetting {
     reward: string;
@@ -257,6 +258,7 @@ export default function AdminSettingsPage() {
     const [taskSettings, setTaskSettings] = useState<{ [key: string]: Partial<TaskSetting> }>({});
     const [offerSettings, setOfferSettings] = useState<OfferSettings>({});
     const [referralSettings, setReferralSettings] = useState({ reward: '' });
+    const [adSettings, setAdSettings] = useState({ enabled: true, duration: '5' });
     
     const [allQuizSettings, setAllQuizSettings] = useState<AllQuizSettings & {'word-learning': WordLearningSettings}>({
         math: emptyQuizState,
@@ -347,6 +349,14 @@ export default function AdminSettingsPage() {
                 }
                  if(data.tasks?.refer) {
                     setTaskSettings(prev => ({...prev, refer: data.tasks.refer}));
+                }
+
+                // Ads
+                if (data.ads) {
+                    setAdSettings({
+                        enabled: data.ads.enabled !== false,
+                        duration: data.ads.duration?.toString() || '5'
+                    });
                 }
             }
             setIsLoading(false);
@@ -628,6 +638,27 @@ export default function AdminSettingsPage() {
         });
     }
 
+    const handleSaveAdSettings = () => {
+        const duration = parseInt(adSettings.duration, 10);
+        if (isNaN(duration) || duration <= 0) {
+            toast({ variant: 'destructive', title: 'ভুল', description: 'অনুগ্রহ করে সঠিক বিজ্ঞাপনের সময়কাল লিখুন।' });
+            return;
+        }
+
+        const updates: any = {};
+        updates['settings/ads/enabled'] = adSettings.enabled;
+        updates['settings/ads/duration'] = duration;
+        
+        setSavingStates(prev => ({ ...prev, ads: true }));
+        update(ref(db), updates).then(() => {
+            toast({ title: 'সফল', description: 'বিজ্ঞাপন সেটিংস সেভ হয়েছে।' });
+        }).catch(err => {
+            toast({ variant: 'destructive', title: 'ব্যর্থ', description: err.message });
+        }).finally(() => {
+            setSavingStates(prev => ({ ...prev, ads: false }));
+        });
+    }
+
 
     if (isLoading) {
         return (
@@ -785,6 +816,40 @@ export default function AdminSettingsPage() {
                         <Button onClick={handleSaveReferralSettings} disabled={savingStates['refer']}>
                             {savingStates['refer'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             রেফারেল সেটিংস সেভ করুন
+                        </Button>
+                    </CardContent>
+                </Card>
+                
+                {/* Ad Settings Card */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2"><Tv className="w-6 h-6"/> বিজ্ঞাপন সেটিংস</CardTitle>
+                        <CardDescription>পুরস্কার সংগ্রহের আগে বিজ্ঞাপন দেখানো হবে কি না, তা নির্ধারণ করুন।</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="flex items-center space-x-2">
+                            <Switch
+                                id="ad-enabled"
+                                checked={adSettings.enabled}
+                                onCheckedChange={(checked) => setAdSettings(p => ({...p, enabled: checked}))}
+                                disabled={savingStates['ads']}
+                            />
+                            <Label htmlFor="ad-enabled">বিজ্ঞাপন দেখানো সক্রিয় করুন</Label>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="ad-duration">বিজ্ঞাপনের সময়কাল (সেকেন্ড)</Label>
+                            <Input
+                                id="ad-duration"
+                                type="number"
+                                placeholder="5"
+                                value={adSettings.duration}
+                                onChange={(e) => setAdSettings(p => ({...p, duration: e.target.value}))}
+                                disabled={savingStates['ads'] || !adSettings.enabled}
+                            />
+                        </div>
+                        <Button onClick={handleSaveAdSettings} disabled={savingStates['ads']}>
+                            {savingStates['ads'] ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                            বিজ্ঞাপন সেটিংস সেভ করুন
                         </Button>
                     </CardContent>
                 </Card>
