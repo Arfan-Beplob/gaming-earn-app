@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gamepad2, RefreshCw, Eye, EyeOff } from 'lucide-react';
 import { ref, set, get, child, runTransaction, push } from "firebase/database";
-import { createUserWithEmailAndPassword, generateEmailVerificationLink } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,6 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthCard, AuthCardContent, AuthCardFooter, AuthCardHeader, AuthCardTitle } from '@/components/auth/auth-card';
 import { db, auth } from '@/lib/firebase';
 import { Separator } from '../ui/separator';
-import { sendEmail } from '@/ai/flows/send-email-flow';
 
 const adminEmail = 'admin@gamingearn.com';
 
@@ -99,22 +98,7 @@ export function RegisterForm() {
         const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
         const user = userCredential.user;
         
-        const actionCodeSettings = {
-            url: `${window.location.origin}/login?email=${user.email}`,
-            handleCodeInApp: true,
-        };
-        
-        const verificationLink = await generateEmailVerificationLink(auth, user.email!, actionCodeSettings);
-
-        const emailResult = await sendEmail({
-            to: user.email!,
-            name: values.name,
-            verificationLink: verificationLink,
-        });
-
-        if (!emailResult.success) {
-            throw new Error(emailResult.message || 'Failed to send verification email.');
-        }
+        await sendEmailVerification(user);
 
         const userId = user.uid;
         const referralCode = values.referralCode;
@@ -352,5 +336,3 @@ export function RegisterForm() {
     </div>
   );
 }
-
-    
