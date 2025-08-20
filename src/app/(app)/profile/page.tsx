@@ -4,15 +4,18 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift, Pencil, X, Check, Coins } from "lucide-react";
+import { ChevronRight, History, LogOut, ShieldCheck, User, Copy, Upload, Wallet, Users, Gift, Pencil, X, Check, Coins, Bell, BellOff } from "lucide-react";
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { ref, update } from "firebase/database";
-import { db } from '@/lib/firebase';
+import { db, messaging } from '@/lib/firebase';
 import { Input } from '@/components/ui/input';
 import { useAppContext } from "@/contexts/AppContext";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { getToken } from "firebase/messaging";
 
 const menuItems = [
     { label: "ওয়ালেট", icon: Wallet, href: "/wallet" },
@@ -36,6 +39,7 @@ export default function ProfilePage() {
     const [isEditing, setIsEditing] = useState(false);
     const [editableName, setEditableName] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [notificationPermission, setNotificationPermission] = useState(Notification.permission);
     const router = useRouter();
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -138,6 +142,35 @@ export default function ProfilePage() {
         }
     };
 
+    const handleNotificationToggle = async (enabled: boolean) => {
+        if (!messaging || !userId) return;
+
+        if (enabled) {
+            try {
+                const permission = await Notification.requestPermission();
+                setNotificationPermission(permission);
+                if (permission === 'granted') {
+                    const currentToken = await getToken(messaging, { vapidKey: 'BD2j1ApgxGfC31STeimk0Yj_g9y_s_dFzVqX2aZKlO_jY6S8f3H9z6N8vXW2gTjY1cZ3rR2iB4v6Q1kC7W4jY0U' });
+                    if (currentToken) {
+                        const userRef = ref(db, `users/${userId}`);
+                        await update(userRef, { fcmToken: currentToken, notificationsEnabled: true });
+                        toast({ title: "সফল", description: "নোটিফিকেশন চালু করা হয়েছে।" });
+                    }
+                } else {
+                     toast({ variant: "destructive", title: "অনুমতি প্রয়োজন", description: "নোটিফিকেশন পেতে অনুগ্রহ করে ব্রাউজার সেটিংসে অনুমতি দিন।" });
+                }
+            } catch (error) {
+                console.error('An error occurred while getting token:', error);
+                toast({ variant: "destructive", title: "ব্যর্থ", description: "নোটিফিকেশন চালু করা যায়নি।" });
+            }
+        } else {
+            // Logic to disable notifications (e.g., remove FCM token from DB)
+            const userRef = ref(db, `users/${userId}`);
+            await update(userRef, { fcmToken: null, notificationsEnabled: false });
+            toast({ title: "সফল", description: "নোটিফিকেশন বন্ধ করা হয়েছে।" });
+        }
+    };
+
     const coinValue = useMemo(() => settings?.coinValue || 100, [settings]);
 
     const balanceInTaka = useMemo(() => {
@@ -152,6 +185,8 @@ export default function ProfilePage() {
             </div>
         );
     }
+
+    const notificationsEnabled = userData?.notificationsEnabled ?? false;
 
     return (
         <div className="space-y-6 pb-24">
@@ -254,6 +289,34 @@ export default function ProfilePage() {
                             </li>
                         ))}
                     </ul>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>নোটিফিকেশন সেটিংস</CardTitle>
+                </CardHeader>
+                 <CardContent>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+                        <Label htmlFor="notification-switch" className="flex items-center gap-4 cursor-pointer">
+                             <div className="p-2 bg-slate-100 rounded-full">
+                                {notificationsEnabled ? <Bell className="h-6 w-6 text-primary"/> : <BellOff className="h-6 w-6 text-slate-500"/>}
+                             </div>
+                             <div>
+                                <p className="font-semibold text-slate-700">পুশ নোটিফিকেশন</p>
+                                <p className="text-xs text-slate-500">গুরুত্বপূর্ণ আপডেট এবং অফার সম্পর্কে জানতে চালু রাখুন।</p>
+                             </div>
+                        </Label>
+                        <Switch
+                            id="notification-switch"
+                            checked={notificationsEnabled}
+                            onCheckedChange={handleNotificationToggle}
+                            disabled={notificationPermission === 'denied'}
+                        />
+                    </div>
+                     {notificationPermission === 'denied' && (
+                        <p className="text-xs text-red-500 mt-2 px-3">আপনি নোটিফিকেশন ব্লক করেছেন। চালু করতে আপনার ব্রাউজার সেটিংস পরিবর্তন করুন।</p>
+                    )}
                 </CardContent>
             </Card>
 

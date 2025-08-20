@@ -46,24 +46,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [isCollectingBonus, setIsCollectingBonus] = useState(false);
     const pathname = usePathname();
 
-     const requestNotificationPermission = async (currentUserId: string) => {
-        if (!messaging) return;
-        try {
-            const permission = await Notification.requestPermission();
-            if (permission === 'granted') {
-                const currentToken = await getToken(messaging, { vapidKey: 'BD2j1ApgxGfC31STeimk0Yj_g9y_s_dFzVqX2aZKlO_jY6S8f3H9z6N8vXW2gTjY1cZ3rR2iB4v6Q1kC7W4jY0U' });
-                if (currentToken) {
-                    const userRef = ref(db, `users/${currentUserId}/fcmToken`);
-                    await update(userRef.parent!, { fcmToken: currentToken });
-                } else {
-                    console.log('No registration token available. Request permission to generate one.');
-                }
-            }
-        } catch (error) {
-            console.error('An error occurred while retrieving token. ', error);
-        }
-    };
-
 
     useEffect(() => {
         const userStr = localStorage.getItem('user');
@@ -97,8 +79,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
 
         setLoading(true);
-        requestNotificationPermission(userId);
-
 
         const userRef = ref(db, 'users/' + userId);
         const settingsRef = ref(db, 'settings');
