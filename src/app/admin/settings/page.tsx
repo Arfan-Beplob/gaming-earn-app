@@ -563,33 +563,46 @@ export default function AdminSettingsPage() {
         }));
     }, []);
 
-    const handleSendNotification = () => {
+    const handleSendNotification = async () => {
         if (!notification.title || !notification.message) {
             toast({ variant: "destructive", title: "খালি ফিল্ড", description: "শিরোনাম এবং বার্তা উভয়ই লিখুন।" });
             return;
         }
         setSavingStates(prev => ({...prev, notification: true}));
-        const notificationsRef = ref(db, 'notifications');
-        const newNotifRef = push(notificationsRef);
-
-        const newNotification = {
-            title: notification.title,
-            message: notification.message,
-            date: new Date().toISOString(),
+    
+        try {
+            // Add notification to the general 'notifications' node for in-app display
+            const notificationsRef = ref(db, 'notifications');
+            const newNotifRef = push(notificationsRef);
+            const newNotification = {
+                title: notification.title,
+                message: notification.message,
+                date: new Date().toISOString(),
+            };
+            await update(newNotifRef, newNotification);
+    
+            // Push notification logic
+            // Note: This requires a server-side component (like a Cloud Function) for security and scalability.
+            // This client-side fetch is a placeholder and should be replaced in production.
+            const response = await fetch('/api/send-notification', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: notification.title, body: notification.message }),
+            });
+    
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to send push notifications.');
+            }
+    
+            toast({ title: 'সফল', description: 'ইন-অ্যাপ এবং পুশ নোটিফিকেশন সকল ব্যবহারকারীকে পাঠানো হয়েছে।'});
+            setNotification({ title: '', message: '' });
+    
+        } catch (err: any) {
+            toast({ variant: "destructive", title: 'ব্যর্থ', description: err.message });
+        } finally {
+            setSavingStates(prev => ({...prev, notification: false}));
         }
-
-        update(newNotifRef, newNotification)
-            .then(() => {
-                toast({ title: 'সফল', description: 'নোটিফিকেশন সকল ব্যবহারকারীকে পাঠানো হয়েছে।'});
-                setNotification({ title: '', message: '' });
-            })
-            .catch((err) => {
-                toast({ variant: "destructive", title: 'ব্যর্থ', description: err.message });
-            })
-            .finally(() => {
-                setSavingStates(prev => ({...prev, notification: false}));
-            })
-
     };
     
     const handleSaveAppInfo = () => {
