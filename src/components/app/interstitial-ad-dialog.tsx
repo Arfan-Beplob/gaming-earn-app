@@ -29,12 +29,12 @@ export default function InterstitialAdDialog({ isOpen, onAdComplete, adUnitId }:
 
     return (
         <Dialog open={isOpen}>
-            <DialogContent showCloseButton={false} className="p-0 border-none bg-transparent shadow-none max-w-lg w-full h-[80vh] flex flex-col items-center justify-center">
-                <div className="bg-white p-4 rounded-lg shadow-2xl w-full h-full flex flex-col">
-                    <DialogHeader className="text-right mb-2">
-                         <p className="text-xs text-slate-400">বিজ্ঞাপনটি কিছুক্ষণের মধ্যে বন্ধ হবে...</p>
+            <DialogContent showCloseButton={false} className="p-0 border-none bg-transparent shadow-none w-auto max-w-[320px] sm:max-w-md flex items-center justify-center">
+                <div className="bg-white p-2 rounded-lg shadow-2xl w-full h-auto aspect-[3/4] flex flex-col">
+                     <DialogHeader className="text-right">
+                         <p className="text-xs text-slate-400 text-right px-2">বিজ্ঞাপনটি কিছুক্ষণের মধ্যে বন্ধ হবে...</p>
                     </DialogHeader>
-                    <div className="flex-1 w-full h-full">
+                    <div className="flex-1 w-full h-full mt-2">
                         <AdPlaceholder adUnitId={adUnitId} type='interstitial' />
                     </div>
                 </div>
@@ -42,3 +42,4 @@ export default function InterstitialAdDialog({ isOpen, onAdComplete, adUnitId }:
         </Dialog>
     );
 }
+

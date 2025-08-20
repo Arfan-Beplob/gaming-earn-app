@@ -39,7 +39,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
       <AppHeader />
-       {adsEnabled && <AdPlaceholder adUnitId={adUnits?.bannerTop} type='banner' className='sticky top-[80px] z-30' />}
+       {adsEnabled && <div className="sticky top-[80px] z-30 p-2 bg-slate-100"><AdPlaceholder key={`top-${pathname}`} adUnitId={adUnits?.bannerTop} type='banner' className='h-14' /></div>}
       <main className="flex-1 overflow-y-auto pb-24">
         <motion.div
           className="container py-6"
@@ -52,7 +52,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </motion.div>
       </main>
       <footer className="fixed bottom-0 left-0 right-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.05)] border-t">
-        {adsEnabled && <AdPlaceholder adUnitId={adUnits?.bannerBottom} type='banner' />}
+        {adsEnabled && <div className="p-2 bg-slate-100"><AdPlaceholder key={`bottom-${pathname}`} adUnitId={adUnits?.bannerBottom} type='banner' className='h-14' /></div>}
         <nav className="container flex justify-around items-center h-20">
           <BottomNavItem href="/dashboard" label="হোম" icon={Home} isActive={pathname === '/dashboard'} />
           <BottomNavItem href="/tasks" label="গেমস" icon={Gamepad2} isActive={pathname.startsWith('/tasks')} />
