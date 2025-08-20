@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import Confetti from 'react-confetti';
 import { useAppContext } from "@/contexts/AppContext";
 import WatchAdDialog from "@/components/app/watch-ad-dialog";
+import InterstitialAdDialog from "@/components/app/interstitial-ad-dialog";
 
 const WheelSVG = ({ rotation, rewards }: { rotation: number, rewards: number[] }) => {
     const NUM_SEGMENTS = rewards.length;
@@ -94,8 +95,12 @@ export default function SpinWheelPage() {
     const [showConfetti, setShowConfetti] = useState(false);
     const [isGameStarted, setIsGameStarted] = useState(false);
     const [showAd, setShowAd] = useState(false);
+    const [showInterstitialAd, setShowInterstitialAd] = useState(false);
     const { toast } = useToast();
     
+    const adsEnabled = settings?.ads?.enabled !== false;
+    const adUnits = settings?.ads?.adUnits;
+
     useEffect(() => {
         if (settings && settings.spinWheel) {
             const spinSettings = settings.spinWheel;
@@ -199,7 +204,7 @@ export default function SpinWheelPage() {
     }
 
     const handleCollectReward = () => {
-        if (settings?.ads?.enabled && pendingReward > 0) {
+        if (adsEnabled && pendingReward > 0) {
             setShowAd(true);
         } else {
             handleRewardCollection();
@@ -210,6 +215,19 @@ export default function SpinWheelPage() {
         setShowAd(false);
         handleRewardCollection();
     }
+    
+    const handleStartGame = () => {
+        if (adsEnabled) {
+            setShowInterstitialAd(true);
+        } else {
+            setIsGameStarted(true);
+        }
+    };
+
+    const handleInterstitialAdComplete = () => {
+        setShowInterstitialAd(false);
+        setIsGameStarted(true);
+    };
 
 
     if (loading) {
@@ -263,7 +281,7 @@ export default function SpinWheelPage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                <Button onClick={handleStartGame} className="w-full h-14 text-xl rounded-full">
                                     খেলা শুরু করুন
                                 </Button>
                             </CardContent>
@@ -363,6 +381,13 @@ export default function SpinWheelPage() {
                 isOpen={showAd}
                 onAdComplete={handleAdComplete}
                 duration={settings?.ads?.duration || 5}
+                adUnitId={adUnits?.rewarded}
+            />
+            
+            <InterstitialAdDialog
+                isOpen={showInterstitialAd}
+                onAdComplete={handleInterstitialAdComplete}
+                adUnitId={adUnits?.interstitial}
             />
 
         </div>

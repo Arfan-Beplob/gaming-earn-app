@@ -15,6 +15,7 @@ import Confetti from 'react-confetti';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAppContext } from '@/contexts/AppContext';
 import WatchAdDialog from '@/components/app/watch-ad-dialog';
+import InterstitialAdDialog from '@/components/app/interstitial-ad-dialog';
 
 const cardIcons = ['🐱', '🐶', '🐦', '🐠', '🐰', '🐢', '🦁', '🐘'];
 
@@ -73,7 +74,11 @@ export default function MemoryMatchPage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showAd, setShowAd] = useState(false);
+    const [showInterstitialAd, setShowInterstitialAd] = useState(false);
     const { toast } = useToast();
+
+    const adsEnabled = settings?.ads?.enabled !== false;
+    const adUnits = settings?.ads?.adUnits;
 
     useEffect(() => {
         if (settings && settings['memory-match']) {
@@ -165,7 +170,7 @@ export default function MemoryMatchPage() {
     };
     
     const handleCollectReward = () => {
-        if (settings?.ads?.enabled) {
+        if (adsEnabled) {
             setShowAd(true);
         } else {
             handleRewardCollection();
@@ -177,6 +182,18 @@ export default function MemoryMatchPage() {
         handleRewardCollection();
     }
 
+    const handleStartGame = () => {
+        if (adsEnabled) {
+            setShowInterstitialAd(true);
+        } else {
+            startGame();
+        }
+    };
+
+    const handleInterstitialAdComplete = () => {
+        setShowInterstitialAd(false);
+        startGame();
+    };
 
     const handleCardClick = (id: number) => {
         if (flippedCards.length < 2 && !cards[id].isFlipped) {
@@ -266,7 +283,7 @@ export default function MemoryMatchPage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={startGame} className="w-full h-14 text-xl rounded-full">
+                                <Button onClick={handleStartGame} className="w-full h-14 text-xl rounded-full">
                                     খেলা শুরু করুন
                                 </Button>
                             </CardContent>
@@ -335,6 +352,13 @@ export default function MemoryMatchPage() {
                 isOpen={showAd}
                 onAdComplete={handleAdComplete}
                 duration={settings?.ads?.duration || 5}
+                adUnitId={adUnits?.rewarded}
+            />
+            
+            <InterstitialAdDialog
+                isOpen={showInterstitialAd}
+                onAdComplete={handleInterstitialAdComplete}
+                adUnitId={adUnits?.interstitial}
             />
 
         </div>

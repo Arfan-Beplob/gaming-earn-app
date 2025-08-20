@@ -15,6 +15,7 @@ import { motion } from 'framer-motion';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useAppContext } from '@/contexts/AppContext';
 import WatchAdDialog from '@/components/app/watch-ad-dialog';
+import InterstitialAdDialog from '@/components/app/interstitial-ad-dialog';
 
 interface QuizQuestion {
     question: string;
@@ -34,7 +35,11 @@ export default function IslamicKnowledgePage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showAd, setShowAd] = useState(false);
+    const [showInterstitialAd, setShowInterstitialAd] = useState(false);
     const { toast } = useToast();
+
+    const adsEnabled = settings?.ads?.enabled !== false;
+    const adUnits = settings?.ads?.adUnits;
 
     const generateQuestion = (questions: QuizQuestion[]) => {
         if (questions.length === 0) return null;
@@ -125,7 +130,7 @@ export default function IslamicKnowledgePage() {
     }
 
     const handleCollectReward = () => {
-        if (settings?.ads?.enabled) {
+        if (adsEnabled) {
             setShowAd(true);
         } else {
             handleRewardCollection();
@@ -136,6 +141,19 @@ export default function IslamicKnowledgePage() {
         setShowAd(false);
         handleRewardCollection();
     }
+
+    const handleStartGame = () => {
+        if (adsEnabled) {
+            setShowInterstitialAd(true);
+        } else {
+            setIsGameStarted(true);
+        }
+    };
+
+    const handleInterstitialAdComplete = () => {
+        setShowInterstitialAd(false);
+        setIsGameStarted(true);
+    };
 
     const isQuizDisabled = isSubmitting || quizzesLeft <= 0 || pendingReward !== null || !currentQuestion;
     const noQuestionsAvailable = !loading && allQuestions.length === 0;
@@ -189,7 +207,7 @@ export default function IslamicKnowledgePage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full" disabled={noQuestionsAvailable}>
+                                <Button onClick={handleStartGame} className="w-full h-14 text-xl rounded-full" disabled={noQuestionsAvailable}>
                                     {noQuestionsAvailable ? 'এখন কোনো কুইজ নেই' : 'খেলা শুরু করুন'}
                                 </Button>
                             </CardContent>
@@ -256,6 +274,13 @@ export default function IslamicKnowledgePage() {
                 isOpen={showAd}
                 onAdComplete={handleAdComplete}
                 duration={settings?.ads?.duration || 5}
+                adUnitId={adUnits?.rewarded}
+            />
+
+            <InterstitialAdDialog
+                isOpen={showInterstitialAd}
+                onAdComplete={handleInterstitialAdComplete}
+                adUnitId={adUnits?.interstitial}
             />
         </div>
     );

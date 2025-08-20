@@ -9,6 +9,7 @@ import { AppHeader } from '@/components/app/app-header';
 import { cn } from '@/lib/utils';
 import { AppProvider, useAppContext } from '@/contexts/AppContext';
 import { useAuthRedirect } from '@/hooks/use-auth-redirect';
+import AdPlaceholder from '@/components/app/ad-placeholder';
 
 const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; icon: React.ElementType; label: string; isActive: boolean }) => (
     <Link href={href} className="flex flex-col items-center gap-1 text-center w-16">
@@ -21,8 +22,11 @@ const BottomNavItem = ({ href, icon: Icon, label, isActive }: { href: string; ic
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
   useAuthRedirect();
-  const { loading } = useAppContext();
+  const { loading, settings } = useAppContext();
   const pathname = usePathname();
+  
+  const adsEnabled = settings?.ads?.enabled !== false;
+  const adUnits = settings?.ads?.adUnits;
   
   if (loading) {
     return (
@@ -35,6 +39,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col min-h-screen bg-slate-50">
       <AppHeader />
+       {adsEnabled && <AdPlaceholder adUnitId={adUnits?.bannerTop} type='banner' className='sticky top-[80px] z-30' />}
       <main className="flex-1 overflow-y-auto pb-24">
         <motion.div
           className="container py-6"
@@ -47,6 +52,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         </motion.div>
       </main>
       <footer className="fixed bottom-0 left-0 right-0 bg-white shadow-[0_-2px_10px_rgba(0,0,0,0.05)] border-t">
+        {adsEnabled && <AdPlaceholder adUnitId={adUnits?.bannerBottom} type='banner' />}
         <nav className="container flex justify-around items-center h-20">
           <BottomNavItem href="/dashboard" label="হোম" icon={Home} isActive={pathname === '/dashboard'} />
           <BottomNavItem href="/tasks" label="গেমস" icon={Gamepad2} isActive={pathname.startsWith('/tasks')} />

@@ -15,6 +15,7 @@ import dynamic from 'next/dynamic';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAppContext } from '@/contexts/AppContext';
 import WatchAdDialog from '@/components/app/watch-ad-dialog';
+import InterstitialAdDialog from '@/components/app/interstitial-ad-dialog';
 
 const ConfettiEffect = dynamic(() => import('react-confetti'), { ssr: false });
 
@@ -151,7 +152,11 @@ export default function ScratchCardPage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showAd, setShowAd] = useState(false);
+    const [showInterstitialAd, setShowInterstitialAd] = useState(false);
     const { toast } = useToast();
+
+    const adsEnabled = settings?.ads?.enabled !== false;
+    const adUnits = settings?.ads?.adUnits;
 
     useEffect(() => {
         if (settings && settings.scratch) {
@@ -241,7 +246,7 @@ export default function ScratchCardPage() {
     }
 
     const handleCollectReward = () => {
-        if (settings?.ads?.enabled) {
+        if (adsEnabled) {
             setShowAd(true);
         } else {
             handleRewardCollection();
@@ -252,6 +257,19 @@ export default function ScratchCardPage() {
         setShowAd(false);
         handleRewardCollection();
     }
+    
+    const handleStartGame = () => {
+        if (adsEnabled) {
+            setShowInterstitialAd(true);
+        } else {
+            setIsGameStarted(true);
+        }
+    };
+
+    const handleInterstitialAdComplete = () => {
+        setShowInterstitialAd(false);
+        setIsGameStarted(true);
+    };
 
      if (loading) {
          return (
@@ -305,7 +323,7 @@ export default function ScratchCardPage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full">
+                                <Button onClick={handleStartGame} className="w-full h-14 text-xl rounded-full">
                                     খেলা শুরু করুন
                                 </Button>
                             </CardContent>
@@ -389,6 +407,13 @@ export default function ScratchCardPage() {
                 isOpen={showAd}
                 onAdComplete={handleAdComplete}
                 duration={settings?.ads?.duration || 5}
+                adUnitId={adUnits?.rewarded}
+            />
+
+            <InterstitialAdDialog
+                isOpen={showInterstitialAd}
+                onAdComplete={handleInterstitialAdComplete}
+                adUnitId={adUnits?.interstitial}
             />
 
         </div>

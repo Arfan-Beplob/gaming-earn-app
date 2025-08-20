@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { useAppContext } from '@/contexts/AppContext';
 import Image from 'next/image';
 import WatchAdDialog from '@/components/app/watch-ad-dialog';
+import InterstitialAdDialog from '@/components/app/interstitial-ad-dialog';
 
 interface WordLearningQuestion {
     imageUrl: string;
@@ -35,7 +36,11 @@ export default function WordLearningPage() {
     const [pendingReward, setPendingReward] = useState<number | null>(null);
     const [isCollecting, setIsCollecting] = useState(false);
     const [showAd, setShowAd] = useState(false);
+    const [showInterstitialAd, setShowInterstitialAd] = useState(false);
     const { toast } = useToast();
+
+    const adsEnabled = settings?.ads?.enabled !== false;
+    const adUnits = settings?.ads?.adUnits;
 
     const generateQuestion = (questions: WordLearningQuestion[]) => {
         if (questions.length === 0) return null;
@@ -125,7 +130,7 @@ export default function WordLearningPage() {
     }
 
     const handleCollectReward = () => {
-        if (settings?.ads?.enabled) {
+        if (adsEnabled) {
             setShowAd(true);
         } else {
             handleRewardCollection();
@@ -136,6 +141,19 @@ export default function WordLearningPage() {
         setShowAd(false);
         handleRewardCollection();
     }
+
+    const handleStartGame = () => {
+        if (adsEnabled) {
+            setShowInterstitialAd(true);
+        } else {
+            setIsGameStarted(true);
+        }
+    };
+
+    const handleInterstitialAdComplete = () => {
+        setShowInterstitialAd(false);
+        setIsGameStarted(true);
+    };
 
 
     const isGameDisabled = isSubmitting || questionsLeft <= 0 || pendingReward !== null || !currentQuestion;
@@ -190,7 +208,7 @@ export default function WordLearningPage() {
                                     </ul>
                                 </div>
 
-                                <Button onClick={() => setIsGameStarted(true)} className="w-full h-14 text-xl rounded-full" disabled={noQuestionsAvailable}>
+                                <Button onClick={handleStartGame} className="w-full h-14 text-xl rounded-full" disabled={noQuestionsAvailable}>
                                     {noQuestionsAvailable ? 'এখন কোনো প্রশ্ন নেই' : 'খেলা শুরু করুন'}
                                 </Button>
                             </CardContent>
@@ -274,6 +292,13 @@ export default function WordLearningPage() {
                 isOpen={showAd}
                 onAdComplete={handleAdComplete}
                 duration={settings?.ads?.duration || 5}
+                adUnitId={adUnits?.rewarded}
+            />
+
+            <InterstitialAdDialog
+                isOpen={showInterstitialAd}
+                onAdComplete={handleInterstitialAdComplete}
+                adUnitId={adUnits?.interstitial}
             />
 
         </div>

@@ -5,14 +5,16 @@ import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
 import { Tv } from 'lucide-react';
+import AdPlaceholder from './ad-placeholder';
 
 interface WatchAdDialogProps {
     isOpen: boolean;
     onAdComplete: () => void;
     duration?: number;
+    adUnitId?: string;
 }
 
-export default function WatchAdDialog({ isOpen, onAdComplete, duration = 5 }: WatchAdDialogProps) {
+export default function WatchAdDialog({ isOpen, onAdComplete, duration = 5, adUnitId }: WatchAdDialogProps) {
     const [countdown, setCountdown] = useState(duration);
     const [progress, setProgress] = useState(0);
 
@@ -50,6 +52,7 @@ export default function WatchAdDialog({ isOpen, onAdComplete, duration = 5 }: Wa
                     </DialogDescription>
                 </DialogHeader>
                 <div className="py-4 space-y-4">
+                    <AdPlaceholder adUnitId={adUnitId} type='rewarded' />
                     <Progress value={progress} />
                     <p className="text-4xl font-bold text-slate-700 font-mono">{countdown}</p>
                 </div>
