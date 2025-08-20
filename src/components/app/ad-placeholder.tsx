@@ -7,17 +7,16 @@ import { useEffect, useState } from "react";
 interface AdPlaceholderProps {
     type: 'banner' | 'interstitial' | 'rewarded';
     className?: string;
-    adUnitId?: string; // We'll use this later to inject real ads
-    key?: string; // To force re-render
+    adUnitId?: string;
 }
 
-export default function AdPlaceholder({ type, className, adUnitId, key }: AdPlaceholderProps) {
+export default function AdPlaceholder({ type, className, adUnitId }: AdPlaceholderProps) {
     const [viewId, setViewId] = useState(Date.now());
     
     useEffect(() => {
-        // This will create a new "view" everytime the component's key changes
+        // This will create a new "view" everytime the component re-renders due to its key changing
         setViewId(Date.now());
-    }, [key]);
+    }, []);
 
     const baseClasses = "bg-slate-200/80 border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-500 rounded-md w-full h-full";
 
